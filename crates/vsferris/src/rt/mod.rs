@@ -17,7 +17,7 @@ pub use dynamic::{
     Items, Value, boxed, callback, dynamic, no_value, optional_string_arg, out_value, string_arg,
     subscription, value_arg, value_of,
 };
-pub use host::{Level, client_api, log, outside_game, run_plain_test, run_test, server_api};
+pub use host::{Level, client_api, log, outside_game, server_api};
 pub use native::{NativeBuffer, NativePtr};
 pub use object::{
     Arg, ArgValue, Base, HasBase, Is, Null, Object, ObjectType, Subscription, Type, TypeArgument,

@@ -34,8 +34,13 @@ const HOST_SOURCES: &[(&str, &str)] = &[
     ("Runtime.cs", include_str!("../host/Runtime.cs")),
     ("Sequences.cs", include_str!("../host/Sequences.cs")),
     ("Services.cs", include_str!("../host/Services.cs")),
-    ("Testing.cs", include_str!("../host/Testing.cs")),
     ("Wasi.cs", include_str!("../host/Wasi.cs")),
+];
+
+// What only a build that runs tests has: the runner, and players speaking the game's protocol.
+const TEST_SOURCES: &[(&str, &str)] = &[
+    ("Players.cs", include_str!("../host/Players.cs")),
+    ("Testing.cs", include_str!("../host/Testing.cs")),
 ];
 
 struct ModInfo {
@@ -74,8 +79,8 @@ fn mod_info(project: &Path) -> Result<ModInfo> {
 pub struct Built {
     pub zip: PathBuf,
     pub id: String,
-    /// How many `#[vsferris::test]` functions it holds; only a test build has any.
-    pub tests: usize,
+    /// The names of its `#[vsferris::test]` functions; only a test build has any.
+    pub tests: Vec<String>,
 }
 
 /// What a build is for.
@@ -105,8 +110,8 @@ pub fn build(project: &Path, game: &Path, purpose: Purpose) -> Result<Built> {
     let tests = interface(&wasm)?
         .exports
         .iter()
-        .filter(|name| name.starts_with(glue::TEST_PREFIX))
-        .count();
+        .filter_map(|name| glue::test_export(name).map(|(_, test)| test.to_owned()))
+        .collect();
     write_sources(&work, &info.id, &wasm)?;
     let dll = compile_csharp(&work, &info.id, game)?;
 
@@ -267,6 +272,10 @@ fn write_sources(work: &Path, id: &str, wasm: &[u8]) -> Result<()> {
         id,
         vec![("GuestModule.g.cs", module), ("Glue.g.cs", glue)],
         &interface.libraries,
+        interface
+            .exports
+            .iter()
+            .any(|name| glue::test_export(name).is_some()),
     )
 }
 
@@ -276,10 +285,12 @@ pub(crate) fn write_project(
     id: &str,
     mut sources: Vec<(&'static str, String)>,
     libraries: &[String],
+    tests: bool,
 ) -> Result<()> {
     fs::create_dir_all(work)?;
     let namespace = format!("VsFerris.{id}");
-    for (name, source) in HOST_SOURCES {
+    let test_sources = if tests { TEST_SOURCES } else { &[] };
+    for (name, source) in HOST_SOURCES.iter().chain(test_sources) {
         let source = source.replace(
             &format!("namespace {NAMESPACE_PLACEHOLDER};"),
             &format!("namespace {namespace};"),

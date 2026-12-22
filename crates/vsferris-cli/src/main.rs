@@ -57,6 +57,15 @@ enum Action {
         /// Show everything the server says.
         #[arg(long)]
         verbose: bool,
+        /// Run only the tests whose name contains this.
+        #[arg(long, short)]
+        filter: Option<String>,
+        /// Give each test a server and a world of its own, which is slower.
+        #[arg(long)]
+        isolated: bool,
+        /// Generate an ordinary world instead of a flat one.
+        #[arg(long)]
+        standard_world: bool,
     },
     /// Build a mod and copy it into the game's Mods folder.
     Install {
@@ -109,7 +118,21 @@ fn main() -> Result<()> {
             println!("Built {}", built.zip.display());
             Ok(())
         }
-        Action::Test { paths, verbose } => run::test(&paths, verbose),
+        Action::Test {
+            paths,
+            verbose,
+            filter,
+            isolated,
+            standard_world,
+        } => run::test(
+            &paths,
+            &run::TestOptions {
+                verbose,
+                filter,
+                isolated,
+                standard_world,
+            },
+        ),
         Action::Install { path, data_path } => {
             let built = build::build(&path, &game::install_dir()?, Purpose::Release)?;
             let mods = data_path.map_or_else(game::data_dir, Ok)?.join("Mods");

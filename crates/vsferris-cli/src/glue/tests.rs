@@ -80,6 +80,7 @@ fn every_binding_compiles() {
             ("Glue.g.cs", glue),
         ],
         &[],
+        false,
     )
     .expect("the sources are written");
     build::compile_csharp(&work, "everything", &game::install_dir().expect("the game"))

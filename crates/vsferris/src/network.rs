@@ -37,6 +37,10 @@ impl<T: Serialize + DeserializeOwned + 'static> Channel<T> {
         }
     }
 
+    pub(crate) fn name(self) -> &'static str {
+        self.name
+    }
+
     /// Call once on each side, when it starts.
     pub fn register(self, api: impl Arg<ICoreAPI>) {
         let host = rt_import!("net_register", fn(api: u32, name: u32, length: u32));
