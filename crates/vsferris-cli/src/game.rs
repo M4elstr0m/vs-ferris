@@ -1,10 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 use std::env;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, anyhow, bail};
 
-#[path = "../../vsferris/locate.rs"]
-mod locate;
+use crate::locate;
 
 /// The folder holding the game, from `VINTAGE_STORY` or the usual places.
 pub fn install_dir() -> Result<PathBuf> {

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 use wasmparser::{MemArg, Operator, ValType};
 
 use ValType::{F32, F64, I32, I64};

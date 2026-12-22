@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! What C# gets from implicit conversions and operators.
 
 use crate::api::common::{AssetLocation, TextCommandResult};

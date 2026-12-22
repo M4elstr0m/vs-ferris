@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! A C# class for every Rust type marked `#[vsferris::class]`, with an override per method.
 
 use std::collections::{BTreeMap, BTreeSet};

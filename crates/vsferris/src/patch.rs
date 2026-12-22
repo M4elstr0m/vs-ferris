@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Changing what existing C# methods do, with Harmony: the last resort when there is nothing to
 //! override and no event.
 

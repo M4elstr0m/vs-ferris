@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Writes the C# that connects one mod to the game: a method for each binding the mod uses and a
 //! class for each C# type it extends.
 

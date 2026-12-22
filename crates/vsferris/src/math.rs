@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Positions and vectors, as plain Rust values: arithmetic on them never leaves the mod.
 //!
 //! Where C# holds the same thing as an object, `...Ref` types in [`crate::api::math_tools`]

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! C# spellings of type codes, and the expressions that move values through wasm parameters and
 //! slots.
 

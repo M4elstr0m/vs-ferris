@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! The machinery under the generated bindings: object handles, value marshalling, and the way
 //! calls travel between the mod and the game.
 

@@ -9,7 +9,7 @@
 - No CI, ever. `just check` is the gate, run locally before merging.
 - Target: Vintage Story 1.22.7, .NET 10.
 - The game is found through the `VINTAGE_STORY` environment variable (the convention used by C# mod templates), falling back to common install paths.
-- Licence: none chosen. `Cargo.toml` says `MIT OR Apache-2.0` as the Rust default; **the author has not confirmed this** and must before publishing.
+- Licence: decided later, see ADR 0024.
 
 ## Consequences
 

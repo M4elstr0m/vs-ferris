@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;

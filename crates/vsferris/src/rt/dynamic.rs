@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Calls to members that only exist once a type argument is chosen: what the generated code of
 //! generic methods and generic types is made of.
 

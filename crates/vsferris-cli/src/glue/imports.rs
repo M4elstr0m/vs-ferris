@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! One C# method per binding a mod uses, matching the wasm signature the Rust side declares.
 
 use std::fmt::Write;

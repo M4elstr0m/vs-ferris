@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Write Vintage Story mods in Rust.
 //!
 //! The whole game API is here, generated from the installed game: [`api`] for the official modding

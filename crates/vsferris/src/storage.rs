@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Keeping `serde` values in the save game and in mod configuration files, and reading them from
 //! JSON assets.
 

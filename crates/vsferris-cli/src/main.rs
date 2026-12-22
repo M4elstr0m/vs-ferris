@@ -1,8 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! `vsferris`: creates, builds, installs and runs Vintage Story mods written in Rust.
 
 mod build;
 mod game;
 mod glue;
+mod locate;
 mod scaffold;
 
 use std::path::PathBuf;

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Generates the bindings from the installed game, so they always match its version.
 
 use std::env;

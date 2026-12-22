@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 use std::collections::HashMap;
 
 use anyhow::{Result, bail, ensure};

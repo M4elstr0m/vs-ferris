@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! `vsferris new` and `vsferris init`: a mod project holding a hello world.
 
 use std::fs;
@@ -5,7 +8,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-const SDK_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../vsferris");
+const TOOL_DIR: &str = env!("CARGO_MANIFEST_DIR");
 
 /// What a project is made of; `$id` stands for the mod id.
 const MANIFEST: &str = r#"[package]
@@ -17,7 +20,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-vsferris = { path = "$sdk" }
+vsferris = $sdk
 
 [profile.release]
 panic = "abort"
@@ -144,10 +147,7 @@ fn mod_id(name: &str) -> String {
 }
 
 fn write_project(folder: &Path, id: &str) -> Result<()> {
-    let sdk = Path::new(SDK_PATH)
-        .canonicalize()
-        .context("cannot find the vsferris crate next to the vsferris tool")?;
-    let sdk = sdk.display().to_string().replace('\\', "/");
+    let sdk = sdk_dependency(Path::new(TOOL_DIR))?;
     let lang = format!("assets/{id}/lang/en.json");
 
     for (file, template) in [
@@ -168,6 +168,23 @@ fn write_project(folder: &Path, id: &str) -> Result<()> {
     Ok(())
 }
 
+// How a new mod depends on the API follows from how this tool was installed.
+fn sdk_dependency(tool: &Path) -> Result<String> {
+    let installed_from = tool.display().to_string().replace('\\', "/");
+    if installed_from.contains("/registry/src/") {
+        return Ok(format!("\"{}\"", env!("CARGO_PKG_VERSION")));
+    }
+    if installed_from.contains("/git/checkouts/") {
+        return Ok(format!("{{ git = \"{}\" }}", env!("CARGO_PKG_REPOSITORY")));
+    }
+    let checkout = tool
+        .join("../vsferris")
+        .canonicalize()
+        .context("cannot find the vsferris crate next to the vsferris tool")?;
+    let checkout = checkout.display().to_string().replace('\\', "/");
+    Ok(format!("{{ path = \"{checkout}\" }}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -177,6 +194,25 @@ mod tests {
         assert_eq!(mod_id("My-Mod 2"), "mymod2");
         assert_eq!(mod_id("1ring"), "ring");
         assert_eq!(mod_id("---"), "");
+    }
+
+    #[test]
+    fn mods_depend_on_the_api_the_way_the_tool_was_installed() {
+        let registry = Path::new("/home/a/.cargo/registry/src/index/vsferris-cli-0.1.0");
+        assert_eq!(sdk_dependency(registry).unwrap(), "\"0.1.0\"");
+        let git = Path::new("/home/a/.cargo/git/checkouts/vs-ferris/abc/crates/vsferris-cli");
+        assert!(sdk_dependency(git).unwrap().starts_with("{ git = "));
+        let checkout = sdk_dependency(Path::new(TOOL_DIR)).unwrap();
+        assert!(checkout.starts_with("{ path = "));
+    }
+
+    #[test]
+    fn the_copy_of_the_game_locator_is_current() {
+        let original = Path::new(TOOL_DIR).join("../vsferris/locate.rs");
+        assert_eq!(
+            fs::read_to_string(original).unwrap(),
+            include_str!("locate.rs")
+        );
     }
 
     #[test]

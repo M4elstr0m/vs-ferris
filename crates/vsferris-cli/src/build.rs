@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Turns a mod project into a zip: cargo to WebAssembly, the translator to C#, dotnet to a DLL.
 
 use std::fs::{self, File};
@@ -310,7 +313,17 @@ pub(crate) fn compile_csharp(work: &Path, id: &str, game: &Path) -> Result<PathB
     Ok(work.join("out").join(format!("{id}.dll")))
 }
 
+const NOTICE: &str = concat!(
+    "This mod was built with vs-ferris, Copyright (c) 2026 M4elstr0m.\n",
+    "The vs-ferris runtime inside it is under the Mozilla Public License 2.0.\n",
+    "Source: ",
+    env!("CARGO_PKG_REPOSITORY"),
+    "\n",
+);
+
 fn package(zip_path: &Path, project: &Path, dll: &Path, id: &str) -> Result<()> {
+    let notice = dll.with_file_name("vsferris.txt");
+    fs::write(&notice, NOTICE)?;
     let mut zip = ZipWriter::new(File::create(zip_path)?);
     let options = SimpleFileOptions::default();
     let mut add = |name: &str, source: &Path| -> Result<()> {
@@ -321,6 +334,8 @@ fn package(zip_path: &Path, project: &Path, dll: &Path, id: &str) -> Result<()> 
     };
 
     add("modinfo.json", &project.join("modinfo.json"))?;
+    // The licence of the runtime inside the DLL asks that players can find its source.
+    add("vsferris.txt", &notice)?;
     add(&format!("{id}.dll"), dll)?;
     let icon = project.join("modicon.png");
     if icon.is_file() {

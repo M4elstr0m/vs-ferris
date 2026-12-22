@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Memory outside the mod: what C# reaches through `IntPtr` and pointers.
 
 use std::marker::PhantomData;

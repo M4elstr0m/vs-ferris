@@ -6,7 +6,11 @@ exclude = ["crates/vsferris-cli/tests/bridge"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MPL-2.0"
+authors = ["M4elstr0m"]
+repository = "https://github.com/M4elstr0m/vs-ferris"
+keywords = ["vintage-story", "modding", "wasm", "game"]
+categories = ["game-development", "api-bindings"]
 
 [profile.release]
 panic = "abort"

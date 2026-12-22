@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Calls that start in C#: closures, and the methods of classes written in Rust.
 
 use std::any::{Any, type_name};

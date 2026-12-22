@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! What most mods use; `use vsferris::prelude::*;`.
 
 pub use crate::collections::{List, Map, Set};

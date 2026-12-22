@@ -39,7 +39,7 @@ First thing to do: `just install examples/sting`, create a creative world, run `
 - Some overload names are long.
 - The first build of the API takes about a minute; `engine` adds more and is off by default.
 - A mod built with `vsferris new` or `init` points at this checkout by path.
-- No licence chosen (ADR 0004).
+- Licensed MPL 2.0 (ADR 0024). Nothing is published to crates.io.
 
 ## Next
 

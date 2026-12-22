@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! The attributes of `vsferris`; use them through that crate.
 
 use proc_macro::TokenStream;

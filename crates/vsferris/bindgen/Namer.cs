@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 namespace Bindgen;
 
 // Rust has no overloading, so each C# overload needs its own predictable name.

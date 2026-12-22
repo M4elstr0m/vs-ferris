@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Reaching anything by name: private members, other mods, and whatever the bindings leave out.
 //!
 //! This is slower than the typed bindings and is only checked when it runs.
