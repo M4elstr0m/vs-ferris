@@ -63,8 +63,6 @@ panic = "abort"
         ),
     )?;
     fs::write(path.join(".gitignore"), "/target/\n/dist/\n")?;
-    fs::create_dir_all(path.join(".cargo"))?;
-    fs::write(path.join(".cargo/config.toml"), CARGO_CONFIG)?;
     fs::write(path.join("src/lib.rs"), STARTER)?;
     println!(
         "Created {}. Next: vsferris build {}",
@@ -73,11 +71,6 @@ panic = "abort"
     );
     Ok(())
 }
-
-// `vsferris build` sets this itself; the file is for editors and `cargo clippy`.
-const CARGO_CONFIG: &str = r#"[target.wasm32-unknown-unknown]
-rustflags = ["--cfg", 'getrandom_backend="custom"']
-"#;
 
 const STARTER: &str = r#"use vsferris::prelude::*;
 

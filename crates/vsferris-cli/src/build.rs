@@ -31,6 +31,7 @@ const HOST_SOURCES: &[(&str, &str)] = &[
     ("Runtime.cs", include_str!("../host/Runtime.cs")),
     ("Sequences.cs", include_str!("../host/Sequences.cs")),
     ("Services.cs", include_str!("../host/Services.cs")),
+    ("Wasi.cs", include_str!("../host/Wasi.cs")),
 ];
 
 struct ModInfo {
@@ -129,16 +130,11 @@ fn compile_rust(project: &Path) -> Result<(PathBuf, PathBuf)> {
             .env("CARGO_TARGET_DIR", project.join("target/bound"));
     }
     let mut child = command
-        // Gives `getrandom`, and so `rand`, the backend `vsferris` provides.
-        .args([
-            "--config",
-            "target.wasm32-unknown-unknown.rustflags=['--cfg','getrandom_backend=\"custom\"']",
-        ])
         .args([
             "build",
             "--release",
             "--target",
-            "wasm32-unknown-unknown",
+            "wasm32-wasip1",
             "--message-format=json-render-diagnostics",
         ])
         .arg("--manifest-path")
@@ -171,10 +167,10 @@ fn compile_rust(project: &Path) -> Result<(PathBuf, PathBuf)> {
     }
     ensure!(
         child.wait()?.success(),
-        "cargo build failed (is the target installed? rustup target add wasm32-unknown-unknown)"
+        "cargo build failed (is the target installed? rustup target add wasm32-wasip1)"
     );
     let wasm = wasm.context("no .wasm produced; the mod needs crate-type = [\"cdylib\"]")?;
-    // .../target/wasm32-unknown-unknown/release/mod.wasm
+    // .../target/wasm32-wasip1/release/mod.wasm
     let target_dir = wasm
         .ancestors()
         .nth(3)

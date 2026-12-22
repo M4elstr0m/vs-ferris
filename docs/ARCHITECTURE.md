@@ -14,7 +14,7 @@ game DLLs + XML docs ──crates/vsferris/bindgen (.NET, run by build.rs)──
 ## Building a mod
 
 ```
-mod/src/*.rs ──cargo (wasm32-unknown-unknown)──▶ mod.wasm
+mod/src/*.rs ──cargo (wasm32-wasip1)──▶ mod.wasm
 mod.wasm ──vsferris-translate──▶ GuestModule.g.cs
 mod.wasm imports and exports ──vsferris-cli/src/glue──▶ Glue.g.cs
 GuestModule.g.cs + Glue.g.cs + host/*.cs ──dotnet build──▶ {modid}.dll

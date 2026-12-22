@@ -88,6 +88,7 @@ impl Smoke {
         check_assets(&api);
         check_collections();
         check_reflection();
+        check_std(&api);
 
         let commands = api.chat_commands();
         commands
@@ -325,6 +326,69 @@ fn check_collections() {
     let ages: Map<String, i32> = Map::new();
     ages.insert(&"Frodo".to_owned(), &50);
     check("map", ages.get(&"Frodo".to_owned()) == Some(50));
+}
+
+// What a C# mod does with .NET, a Rust mod does with its standard library.
+fn check_std(api: &ICoreAPI) {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+    println!("SMOKE ok: {} {}", "println", "reaches the log");
+    eprintln!("standard error {} too", "arrives");
+
+    let folder = std::path::PathBuf::from(api.get_or_create_data_path("smoke"));
+    let file = folder.join("notes.txt");
+    let written = std::fs::write(&file, "one two").and_then(|()| {
+        let mut more = std::fs::OpenOptions::new().append(true).open(&file)?;
+        more.write_all(b" three")?;
+        let mut text = String::new();
+        let mut reader = std::fs::File::open(&file)?;
+        reader.seek(SeekFrom::Start(4))?;
+        reader.read_to_string(&mut text)?;
+        Ok(text)
+    });
+    check(
+        "std::fs reads and writes",
+        written.as_deref().ok() == Some("two three"),
+    );
+    check(
+        "std::fs metadata",
+        std::fs::metadata(&file).is_ok_and(|m| m.len() == 13 && m.is_file()),
+    );
+    let nested = folder.join("a/b");
+    let listed = std::fs::create_dir_all(&nested)
+        .and_then(|()| std::fs::rename(&file, nested.join("moved.txt")))
+        .and_then(|()| {
+            std::fs::read_dir(&nested)?
+                .map(|entry| Ok(entry?.file_name().to_string_lossy().into_owned()))
+                .collect::<std::io::Result<Vec<_>>>()
+        });
+    check(
+        "std::fs directories",
+        listed.as_ref().is_ok_and(|names| names == &["moved.txt"]),
+    );
+    check(
+        "std::fs removes",
+        std::fs::remove_dir_all(folder.join("a")).is_ok() && !nested.exists(),
+    );
+    check(
+        "a missing file is an error",
+        std::fs::read(folder.join("none"))
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
+    );
+
+    let before = Instant::now();
+    std::thread::sleep(Duration::from_millis(15));
+    check("std::time::Instant", before.elapsed() >= Duration::from_millis(10));
+    check(
+        "std::time::SystemTime",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .is_ok_and(|since| since.as_secs() > 1_700_000_000),
+    );
+    check("std::env", std::env::var("PWD").is_ok_and(|dir| !dir.is_empty()));
+    let set: std::collections::HashSet<u32> = (0..100).collect();
+    check("std's random hasher", set.len() == 100);
 }
 
 fn check_reflection() {

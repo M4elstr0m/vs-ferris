@@ -40,8 +40,6 @@ pub mod network;
 pub mod microblock;
 pub mod patch;
 pub mod prelude;
-#[cfg(target_arch = "wasm32")]
-mod random;
 pub mod reflect;
 pub mod rt;
 pub mod storage;

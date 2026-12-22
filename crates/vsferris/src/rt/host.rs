@@ -68,6 +68,10 @@ impl log::Log for Logger {
 extern "C" fn vsf_init() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
+        // Relative paths mean what they do to C#.
+        if let Some(directory) = std::env::var_os("PWD") {
+            let _ = std::env::set_current_dir(directory);
+        }
         std::panic::set_hook(Box::new(|panic| {
             log(Level::Error, &panic.to_string());
         }));

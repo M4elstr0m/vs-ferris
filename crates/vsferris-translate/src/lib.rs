@@ -240,6 +240,14 @@ fn write_initializer(out: &mut String, module: &Module<'_>) -> Result<()> {
     if let Some(start) = module.start {
         writeln!(out, "        {}();", function_name(module, start))?;
     }
+    // A WASI reactor sets itself up here, once per instance, before anything else runs.
+    if let Some((_, index)) = module
+        .exports
+        .iter()
+        .find(|(name, _)| *name == "_initialize")
+    {
+        writeln!(out, "        {}();", function_name(module, *index))?;
+    }
     out.push_str("    }\n\n");
     Ok(())
 }

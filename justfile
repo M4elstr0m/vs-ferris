@@ -21,7 +21,7 @@ fmt-check:
 # Lint for this machine and for the mod target
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
-    cargo clippy --target wasm32-unknown-unknown --package vsferris --package sting --package smoke --package bench --package tour -- -D warnings
+    cargo clippy --target wasm32-wasip1 --package vsferris --package sting --package smoke --package bench --package tour -- -D warnings
 
 # Unit tests and the translator's differential test (no game needed)
 test:

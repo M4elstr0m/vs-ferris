@@ -39,7 +39,7 @@ The result is an ordinary mod zip that runs wherever the game does.
 ## Requirements
 
 - Vintage Story 1.22.7
-- Rust, with `rustup target add wasm32-unknown-unknown`
+- Rust, with `rustup target add wasm32-wasip1`
 - .NET 10 SDK
 - [just](https://github.com/casey/just) (optional)
 
