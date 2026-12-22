@@ -204,9 +204,9 @@ fn body(id: &str, method: &Override, parameters: &[Param], fallback: &str) -> St
     for (i, parameter) in parameters.iter().enumerate() {
         let address = format!("call.Slots + {}", at * 8);
         // A property setter's value is C#'s `value`, not a parameter of its own.
-        let local = if matches!(method.kind.as_str(), "s" | "is") {
-            "value".to_owned()
-        } else if method.kind == "xs" && i + 1 == parameters.len() {
+        let is_value = matches!(method.kind.as_str(), "s" | "is")
+            || (method.kind == "xs" && i + 1 == parameters.len());
+        let local = if is_value {
             "value".to_owned()
         } else {
             format!("a{i}")

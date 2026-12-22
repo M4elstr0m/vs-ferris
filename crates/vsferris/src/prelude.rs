@@ -8,6 +8,7 @@ pub use log::{debug, error, info, warn};
 pub use crate::rt::{Arg, Object, ObjectType, Type, class_of, client_api, null, on, server_api};
 
 pub use crate::api::client::ICoreClientAPI;
+pub use crate::api::common::EnumChatType;
 pub use crate::api::common::entities::Entity;
 pub use crate::api::common::entities::{EntityBehavior, EntityPos, EntityProperties};
 pub use crate::api::common::{
@@ -19,6 +20,7 @@ pub use crate::api::common::{
     IBlockAccessor, ICoreAPI, IPlayer, IWorldAccessor, Item, ItemSlot, ItemStack, ModSystem,
     TextCommandCallingArgs, TextCommandResult,
 };
+pub use crate::api::config::GlobalConstants;
 pub use crate::api::datastructures::JsonObject;
 pub use crate::api::server::{ICoreServerAPI, IServerPlayer};
 #[cfg(feature = "essentials")]
