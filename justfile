@@ -10,6 +10,8 @@ default:
 # Everything that must pass before merging (there is no CI)
 check: fmt-check lint test bindings
 
+examples := "examples/warhorn examples/watchfire examples/sentinel examples/journal examples/clientcheck"
+
 # Format the code
 fmt:
     cargo fmt --all
@@ -21,7 +23,12 @@ fmt-check:
 # Lint for this machine and for the mod target
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
-    cargo clippy --target wasm32-wasip1 --package vsferris --package sting --package smoke --package bench --package tour -- -D warnings
+    cargo clippy --target wasm32-wasip1 --package vsferris --package sting --package smoke --package bench --package tour --package warhorn --package watchfire --package sentinel --package journal --package clientcheck -- -D warnings
+
+# Type check the tool for Windows and macOS (needs `rustup target add` for both)
+cross:
+    cargo clippy --target x86_64-pc-windows-gnu --package vsferris-cli -- -D warnings
+    cargo clippy --target x86_64-apple-darwin --package vsferris-cli -- -D warnings
 
 # Unit tests and the translator's differential test (no game needed)
 test:
@@ -31,9 +38,21 @@ test:
 bindings:
     cargo test --package vsferris-cli --release -- --ignored every_ --test-threads=1
 
-# Run the test mods on a real dedicated server (needs the game, about a minute)
-smoke:
+# Run the test mods on a real dedicated server (needs the game, a few minutes)
+smoke: examples-test
     cargo test --package vsferris-cli --test server -- --ignored --nocapture
+
+# Run the example mods' own tests inside the game, headless
+examples-test:
+    {{ vsferris }} test {{ examples }}
+
+# Open the game on the client self-check, in a world named vsferris-check (opens a window)
+client-check:
+    {{ vsferris }} client examples/clientcheck --world vsferris-check
+
+# Check that this machine can build mods
+doctor:
+    {{ vsferris }} doctor
 
 # The variable makes .NET optimise hot code at once, as a server that has settled has done.
 # Time calls between Rust and the game on a local server, which then stops (needs the game)

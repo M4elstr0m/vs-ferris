@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! The mesh builder of chiselled blocks. Its parameters are stack-only C# structs, which the
 //! generator cannot bind, so they are written out here.
 

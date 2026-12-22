@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Work on other CPU cores, so that a slow computation does not stall the game.
 
 use std::cell::RefCell;

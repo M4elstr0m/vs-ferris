@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 using System;
 using System.Buffers.Binary;
 using Vintagestory.API.Common;
@@ -51,6 +54,7 @@ internal sealed partial class GuestModule
     private long rt_try(int run)
     {
         var failures = Vsf.Failures;
+        var unhandled = Vsf.Unhandled;
         var call = Vsf.Begin(0);
         try
         {
@@ -65,6 +69,7 @@ internal sealed partial class GuestModule
         {
             Vsf.End(call);
         }
+        Vsf.Unhandled = unhandled;
         return Vsf.Pack(Vsf.Failures == failures ? null : Vsf.LastFailure);
     }
 

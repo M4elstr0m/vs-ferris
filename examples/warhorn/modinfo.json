@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "warhorn",
+  "name": "warhorn",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "An item: a war horn that the creatures around you hear.",
+  "dependencies": { "game": "1.22.0" }
+}

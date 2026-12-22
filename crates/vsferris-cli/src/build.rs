@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Turns a mod project into a zip: cargo to WebAssembly, the translator to C#, dotnet to a DLL.
 
 use std::fs::{self, File};
@@ -11,7 +14,7 @@ use vsferris_translate::{Options, interface, translate};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-use crate::glue;
+use crate::{game, glue};
 
 /// Where a mod project keeps the DLLs or zips of other mods it wants bindings for.
 const LIBRARIES_FOLDER: &str = "libs";
@@ -31,6 +34,7 @@ const HOST_SOURCES: &[(&str, &str)] = &[
     ("Runtime.cs", include_str!("../host/Runtime.cs")),
     ("Sequences.cs", include_str!("../host/Sequences.cs")),
     ("Services.cs", include_str!("../host/Services.cs")),
+    ("Testing.cs", include_str!("../host/Testing.cs")),
     ("Wasi.cs", include_str!("../host/Wasi.cs")),
 ];
 
@@ -66,21 +70,54 @@ fn mod_info(project: &Path) -> Result<ModInfo> {
     Ok(ModInfo { id, version })
 }
 
-/// Builds the project and returns the path of the zip, `dist/{modid}_{version}.zip`.
-pub fn build(project: &Path, game: &Path) -> Result<PathBuf> {
+/// A mod that was built.
+pub struct Built {
+    pub zip: PathBuf,
+    pub id: String,
+    /// How many `#[vsferris::test]` functions it holds; only a test build has any.
+    pub tests: usize,
+}
+
+/// What a build is for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Purpose {
+    /// The zip to ship, in `dist/`.
+    Release,
+    /// A zip that runs the mod's tests, kept out of `dist/`.
+    Test,
+}
+
+/// Builds the project into `{modid}_{version}.zip`.
+pub fn build(project: &Path, game: &Path, purpose: Purpose) -> Result<Built> {
     let project = std::path::absolute(project)?;
     let info = mod_info(&project)?;
-    let (wasm, target_dir) = compile_rust(&project)?;
+    let shared = shared_target(&project);
+    let (wasm, target_dir) = compile_rust(&project, shared.as_deref(), purpose)?;
 
-    let work = target_dir.join("vsferris").join(&info.id);
-    write_sources(&work, &info.id, &fs::read(&wasm)?)?;
+    // The C# project is the mod's own even when the Rust build is shared.
+    let own = shared.map_or(target_dir, |_| project.join("target"));
+    let (folder, output) = match purpose {
+        Purpose::Release => ("vsferris", project.join("dist")),
+        Purpose::Test => ("vsferris-test-build", own.join("vsferris-test-build")),
+    };
+    let work = own.join(folder).join(&info.id);
+    let wasm = fs::read(&wasm)?;
+    let tests = interface(&wasm)?
+        .exports
+        .iter()
+        .filter(|name| name.starts_with(glue::TEST_PREFIX))
+        .count();
+    write_sources(&work, &info.id, &wasm)?;
     let dll = compile_csharp(&work, &info.id, game)?;
 
-    let dist = project.join("dist");
-    fs::create_dir_all(&dist)?;
-    let zip = dist.join(format!("{}_{}.zip", info.id, info.version));
+    fs::create_dir_all(&output)?;
+    let zip = output.join(format!("{}_{}.zip", info.id, info.version));
     package(&zip, &project, &dll, &info.id)?;
-    Ok(zip)
+    Ok(Built {
+        zip,
+        id: info.id,
+        tests,
+    })
 }
 
 /// The mod zips a project keeps in its `libs` folder.
@@ -119,9 +156,28 @@ pub fn install(zip: &Path, mods: &Path) -> Result<PathBuf> {
     Ok(target)
 }
 
-fn compile_rust(project: &Path) -> Result<(PathBuf, PathBuf)> {
+// A mod that is its own workspace has no reason to compile the API for itself alone.
+fn shared_target(project: &Path) -> Option<PathBuf> {
+    let manifest = fs::read_to_string(project.join("Cargo.toml")).ok()?;
+    let standalone = manifest.lines().any(|line| line.trim() == "[workspace]");
+    let chosen = std::env::var_os("CARGO_TARGET_DIR").is_some();
+    let bound = project.join(LIBRARIES_FOLDER).is_dir();
+    (standalone && !chosen && !bound)
+        .then(game::cache_dir)
+        .flatten()
+        .map(|cache| cache.join("target"))
+}
+
+fn compile_rust(
+    project: &Path,
+    shared: Option<&Path>,
+    purpose: Purpose,
+) -> Result<(PathBuf, PathBuf)> {
     let manifest = project.join("Cargo.toml").canonicalize()?;
     let mut command = Command::new("cargo");
+    if let Some(shared) = shared {
+        command.env("CARGO_TARGET_DIR", shared);
+    }
     let libraries = project.join(LIBRARIES_FOLDER);
     if libraries.is_dir() {
         // Bindings of their own, so that other mods do not rebuild theirs in turn.
@@ -129,16 +185,24 @@ fn compile_rust(project: &Path) -> Result<(PathBuf, PathBuf)> {
             .env("VSFERRIS_BIND", &libraries)
             .env("CARGO_TARGET_DIR", project.join("target/bound"));
     }
-    let mut child = command
+    let verb = match purpose {
+        Purpose::Release => "build",
+        Purpose::Test => "rustc",
+    };
+    command
         .args([
-            "build",
+            verb,
             "--release",
             "--target",
             "wasm32-wasip1",
             "--message-format=json-render-diagnostics",
         ])
         .arg("--manifest-path")
-        .arg(&manifest)
+        .arg(&manifest);
+    if purpose == Purpose::Test {
+        command.args(["--lib", "--", "--cfg", "vsferris_test"]);
+    }
+    let mut child = command
         .current_dir(project)
         .env("CARGO_PROFILE_RELEASE_PANIC", "abort")
         .stdout(Stdio::piped())
@@ -167,7 +231,7 @@ fn compile_rust(project: &Path) -> Result<(PathBuf, PathBuf)> {
     }
     ensure!(
         child.wait()?.success(),
-        "cargo build failed (is the target installed? rustup target add wasm32-wasip1)"
+        "cargo build failed; if the errors are not in your code, run `vsferris doctor`"
     );
     let wasm = wasm.context("no .wasm produced; the mod needs crate-type = [\"cdylib\"]")?;
     // .../target/wasm32-wasip1/release/mod.wasm
@@ -310,7 +374,17 @@ pub(crate) fn compile_csharp(work: &Path, id: &str, game: &Path) -> Result<PathB
     Ok(work.join("out").join(format!("{id}.dll")))
 }
 
+const NOTICE: &str = concat!(
+    "This mod was built with vs-ferris, Copyright (c) 2026 M4elstr0m.\n",
+    "The vs-ferris runtime inside it is under the Mozilla Public License 2.0.\n",
+    "Source: ",
+    env!("CARGO_PKG_REPOSITORY"),
+    "\n",
+);
+
 fn package(zip_path: &Path, project: &Path, dll: &Path, id: &str) -> Result<()> {
+    let notice = dll.with_file_name("vsferris.txt");
+    fs::write(&notice, NOTICE)?;
     let mut zip = ZipWriter::new(File::create(zip_path)?);
     let options = SimpleFileOptions::default();
     let mut add = |name: &str, source: &Path| -> Result<()> {
@@ -321,6 +395,8 @@ fn package(zip_path: &Path, project: &Path, dll: &Path, id: &str) -> Result<()> 
     };
 
     add("modinfo.json", &project.join("modinfo.json"))?;
+    // The licence of the runtime inside the DLL asks that players can find its source.
+    add("vsferris.txt", &notice)?;
     add(&format!("{id}.dll"), dll)?;
     let icon = project.join("modicon.png");
     if icon.is_file() {

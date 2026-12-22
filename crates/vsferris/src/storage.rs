@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Keeping `serde` values in the save game and in mod configuration files, and reading them from
 //! JSON assets.
 
@@ -87,6 +90,19 @@ pub fn save<T: Serialize>(key: &str, value: &T) {
 /// Reads a JSON file from the `ModConfig` folder.
 pub fn load_config<T: DeserializeOwned>(file_name: &str) -> Option<T> {
     decode(file_name, read(true, file_name))
+}
+
+/// Reads the mod's settings, first writing the defaults if there is no file for players to edit.
+/// A file that cannot be read is logged, left alone and replaced by the defaults in memory.
+pub fn config_or_default<T: Default + Serialize + DeserializeOwned>(file_name: &str) -> T {
+    match read(true, file_name) {
+        Some(text) => decode(file_name, Some(text)).unwrap_or_default(),
+        None => {
+            let defaults = T::default();
+            save_config(file_name, &defaults);
+            defaults
+        }
+    }
 }
 
 /// Writes a JSON file to the `ModConfig` folder.

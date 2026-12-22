@@ -1,8 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! What most mods use; `use vsferris::prelude::*;`.
 
 pub use crate::collections::{List, Map, Set};
 pub use crate::math::{BlockPos, Vec3d, Vec3f, Vec3i};
 pub use crate::network::Channel;
+pub use crate::ui::Panel;
 pub use crate::{GameError, background, try_call};
 pub use log::{debug, error, info, warn};
 

@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "journal",
+  "name": "journal",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "A screen and the network: press J to read your tally of foes slain.",
+  "dependencies": { "game": "1.22.0" }
+}

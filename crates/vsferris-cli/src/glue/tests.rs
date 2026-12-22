@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;
@@ -116,6 +119,6 @@ fn every_override_builds() {
         format!("#![allow(warnings)]\n{checks}"),
     )
     .expect("the checks are written");
-    build::build(&work, &game::install_dir().expect("the game"))
-        .expect("every override builds into a mod");
+    let game = game::install_dir().expect("the game");
+    build::build(&work, &game, build::Purpose::Release).expect("every override builds into a mod");
 }

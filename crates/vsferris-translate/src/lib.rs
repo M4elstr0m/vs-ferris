@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Translates a compiled WebAssembly module into C# source.
 //!
 //! The output is one `internal sealed partial class`. Imports become calls to members named

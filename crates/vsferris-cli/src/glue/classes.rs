@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! A C# class for every Rust type marked `#[vsferris::class]`, with an override per method.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -77,10 +80,13 @@ fn entries(class: &mut Class, text: &str, by: &str) -> Result<()> {
     Ok(())
 }
 
+/// What starts the name of an export holding a `#[vsferris::test]`.
+pub const TEST_PREFIX: &str = "t|";
+
 fn parse(exports: &[(String, &str)]) -> Result<BTreeMap<String, Class>> {
     let mut classes: BTreeMap<String, Class> = BTreeMap::new();
     for (export, name) in exports {
-        if !name.contains('|') {
+        if !name.contains('|') || name.starts_with(TEST_PREFIX) {
             continue;
         }
         // Stubs are C# and may contain anything but the separators, so split from the ends.

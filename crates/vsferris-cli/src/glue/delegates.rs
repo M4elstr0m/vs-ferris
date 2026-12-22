@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! C# delegates that run Rust closures.
 
 use std::collections::HashMap;

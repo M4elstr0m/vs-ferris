@@ -1,0 +1,62 @@
+{
+  "code": "sentinel",
+  "class": "EntityAgent",
+  "hitboxSize": {
+    "x": 0.6,
+    "y": 1.8
+  },
+  "eyeHeight": 1.7,
+  "client": {
+    "renderer": "Shape",
+    "shape": {
+      "base": "game:entity/humanoid/seraph-faceless"
+    },
+    "behaviors": [
+      {
+        "code": "controlledphysics"
+      },
+      {
+        "code": "interpolateposition"
+      }
+    ],
+    "animations": [
+      {
+        "code": "walk",
+        "animation": "walk",
+        "blendMode": "Average"
+      },
+      {
+        "code": "idle",
+        "animation": "idle",
+        "blendMode": "Average",
+        "triggeredBy": {
+          "defaultAnim": true
+        }
+      }
+    ]
+  },
+  "server": {
+    "behaviors": [
+      {
+        "code": "controlledphysics"
+      },
+      {
+        "code": "health",
+        "currenthealth": 20,
+        "maxhealth": 20
+      },
+      {
+        "code": "taskai",
+        "aiCreatureType": "LandCreature",
+        "aitasks": [
+          {
+            "code": "keepwatch",
+            "priority": 2,
+            "slot": 0,
+            "animation": "walk"
+          }
+        ]
+      }
+    ]
+  }
+}

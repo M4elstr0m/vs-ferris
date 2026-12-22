@@ -82,3 +82,11 @@ In the first seconds of a server, before .NET has recompiled hot code, the same 
 - C# stack traces name Rust functions.
 - Panic messages are written to the game log before the trap.
 - A C# build error after changing the host or glue shows the path of the generated project.
+
+## Tests inside the game
+
+`#[vsferris::test]` compiles to an export named `t|path` only under `--cfg vsferris_test`. The glue turns those exports into a `ModSystem` that calls them once the server runs (`host/Testing.cs`), and `vsferris test` (`src/run.rs`) reads the results from the server's output.
+
+## Builds
+
+A mod that is its own workspace compiles into the user's cache, shared with the user's other mods (ADR 0025). The C# project and the zip stay in the mod.

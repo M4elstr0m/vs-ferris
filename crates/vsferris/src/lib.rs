@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Write Vintage Story mods in Rust.
 //!
 //! The whole game API is here, generated from the installed game: [`api`] for the official modding
@@ -45,6 +48,7 @@ pub mod reflect;
 pub mod rt;
 pub mod storage;
 mod task;
+pub mod ui;
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
@@ -55,4 +59,4 @@ pub const GENERATED_DIR: &str = env!("OUT_DIR");
 pub use errors::{GameError, try_call};
 pub use rt::{Null, Object, Subscription, Type, class_of, client_api, null, on, server_api};
 pub use task::background;
-pub use vsferris_macros::{class, implements};
+pub use vsferris_macros::{class, implements, test};

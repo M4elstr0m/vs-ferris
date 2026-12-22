@@ -5,8 +5,11 @@ Every snippet here comes from [`examples/tour`](../examples/tour/src/lib.rs), wh
 ## Start
 
 ```bash
+vsferris doctor
 vsferris new mymod
-vsferris install mymod
+cd mymod
+vsferris test
+vsferris install
 ```
 
 `vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one (or the one given), keeps the files already there, and takes `--id` when the folder's name should not be the mod id. Both write a hello world: a greeting for whoever joins, a `/hello` command and its strings in `assets/<modid>/lang/en.json`.
@@ -329,6 +332,47 @@ std::fs::write(folder.join("ledger.txt"), "opened\n")?;
 - A panic is logged and contained, and the game carries on with the base behaviour. State may be left half updated.
 - Borrowing a `RefCell` across a call into the game can panic if the game calls you back. Take what you need, drop the borrow, then call.
 
-## Testing your logic
+## Testing
 
-Mods also build natively, so functions that do not touch the game can be unit tested with `cargo test`. Calling the game from a test panics.
+Functions that do not touch the game can be unit tested with `cargo test`. For the rest, mark a function `#[vsferris::test]` and run `vsferris test`: a headless server loads the mod with an empty world and calls each test.
+
+```rust,ignore
+#[vsferris::test]
+fn the_horn_is_an_item_of_ours(api: ICoreServerAPI) {
+    let horn = api.world().get_item("warhorn:warhorn").expect("the horn");
+    assert!(horn.rust_state::<Horn>().is_some());
+}
+```
+
+- A test takes nothing or an `ICoreServerAPI`. It fails on a panic, or when a call into the game throws outside `try_call`.
+- Errors logged outside the tests, such as a broken asset, fail the run too.
+- Tests run one after another on the server's main thread. There is no player, and no waiting for later ticks. The game only runs AI near a player, so tick a task manager yourself.
+- Test builds are kept out of `dist/`; a shipped mod holds no tests.
+
+## While working
+
+| Command | Does |
+|---|---|
+| `vsferris server --watch` | a local server that rebuilds and restarts when a file changes; what you type goes to its console |
+| `vsferris client --world trial` | starts the game with the mod and opens that world, creating it in creative mode |
+| `vsferris doctor` | checks the game, .NET and the Rust target |
+
+The compiled API is shared by all your mods, in `~/.cache/vsferris` (safe to delete), so only the first one takes long.
+
+## Shortcuts
+
+The API keeps the game's names. A few everyday things have short forms:
+
+| Short | For |
+|---|---|
+| `stack.code()` | the `"game:stick"` of an `ItemStack` |
+| `world.item_stack("game:stick", 4)` | a stack of an item or block by code |
+| `world.spawn_creature("game:drifter-normal", at)` | creating, placing and spawning an entity |
+| `world.drop_stack(&stack, at)`, `world.sound_at(sound, at)` | dropping and sounding |
+| `player.tell("..")`, `player.give(&stack)`, `player.held_stack()` | chat and inventory |
+| `storage::config_or_default("mymod.json")` | settings, written out for players the first time |
+| `Panel::new("mymod:x").title("..").text("..").button("..", ..)` | a simple dialog or HUD |
+
+## Complete examples
+
+[`warhorn`](../examples/warhorn) is an item, [`watchfire`](../examples/watchfire) a block with a block entity, [`sentinel`](../examples/sentinel) a creature with AI and [`journal`](../examples/journal) a screen with networking. Each has its assets and tests.

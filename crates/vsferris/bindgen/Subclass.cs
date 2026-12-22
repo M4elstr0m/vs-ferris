@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 using System.Reflection;
 using System.Text;
 
@@ -90,7 +93,7 @@ internal sealed partial class Emitter
         var arms = new StringBuilder();
         ClassArms(arms, typeof(object), Array.Empty<Param>(), "", "crate::rt::Object", new List<string>());
         Arm(arms, member);
-        WriteMacro("Object", "", arms, "");
+        WriteMacro("Object", "", arms, "", new[] { member.Rust });
         checks.Add("n|C0|global::System.Object|||");
         checks.Add("o|C0" + Tail(member) + "|with_this");
         CheckRust("Object", null, "global::System.Object", new() { member }, Array.Empty<Param>());
@@ -177,7 +180,7 @@ internal sealed partial class Emitter
         }
         foreach (var member in info.Introduced) Arm(arms, member);
         var fallback = info.Parent.Type == null ? "Object" : info.Parent.Type.Rust;
-        WriteMacro(type.Rust, gate, arms, fallback);
+        WriteMacro(type.Rust, gate, arms, fallback, info.Introduced.Select(m => m.Rust));
 
         if (info.Introduced.Count > 0) DocumentOverrides(type, info.Introduced);
     }
@@ -433,7 +436,7 @@ internal sealed partial class Emitter
         arms.Append("            #[unsafe(export_name = concat!(\"i|\", $id, ").Append(Quote(marker)).Append("))]\n");
         arms.Append("            extern \"C\" fn shim() {}\n        };\n    };\n");
         foreach (var member in members) Arm(arms, member);
-        WriteMacro(type.Rust, gate, arms, null);
+        WriteMacro(type.Rust, gate, arms, null, members.Select(m => m.Rust));
 
         var id = "C" + checkedClasses++;
         checks.Add($"n|{id}|global::System.Object|||");
@@ -525,19 +528,18 @@ internal sealed partial class Emitter
         return string.Join(';', names);
     }
 
-    private void WriteMacro(string name, string gate, StringBuilder arms, string fallback)
+    // An unknown name falls off the end of the chain silently; `@overrides` is what reports it.
+    private void WriteMacro(string name, string gate, StringBuilder arms, string fallback, IEnumerable<string> names)
     {
+        var parent = string.IsNullOrEmpty(fallback) ? "::core::option::Option::None" : $"::core::option::Option::Some(&$crate::__vs_{fallback}!(@overrides))";
         macros.Append(gate).Append("#[doc(hidden)]\n#[macro_export]\nmacro_rules! __vs_").Append(name).Append(" {\n");
         macros.Append(arms);
-        if (string.IsNullOrEmpty(fallback))
-        {
-            macros.Append("    (@fn $name:ident $($rest:tt)*) => {\n        ::core::compile_error!(::core::concat!(\"`")
-                .Append(name).Append("` has no overridable member named `\", ::core::stringify!($name), \"`\"));\n    };\n");
-        }
-        else
-        {
-            macros.Append("    (@fn $($rest:tt)*) => {\n        $crate::__vs_").Append(fallback).Append("!(@fn $($rest)*);\n    };\n");
-        }
+        macros.Append("    (@overrides) => {\n        $crate::rt::Overrides {\n            class: ").Append(Quote(name))
+            .Append(",\n            names: &[").Append(string.Join(", ", names.Select(Quote))).Append("],\n            parent: ")
+            .Append(parent).Append(",\n        }\n    };\n");
+        macros.Append(string.IsNullOrEmpty(fallback)
+            ? "    (@fn $($rest:tt)*) => {};\n"
+            : $"    (@fn $($rest:tt)*) => {{\n        $crate::__vs_{fallback}!(@fn $($rest)*);\n    }};\n");
         macros.Append("}\n\n");
     }
 
@@ -729,7 +731,7 @@ internal sealed partial class Emitter
     private void Arm(StringBuilder arms, Member member)
     {
         var tail = Tail(member);
-        arms.Append("    (@fn ").Append(member.Rust).Append(" $mode:ident $t:ty, $id:literal) => {\n        const _: () = {\n");
+        arms.Append("    (@fn ").Append(member.Rust).Append(" $mode:ident $t:ty, $id:literal, $at:ident) => {\n        const _: () = {\n");
         arms.Append("            #[unsafe(export_name = concat!(\"o|\", $id, ").Append(Quote(tail)).Append(", \"|\", ::core::stringify!($mode)))]\n");
         arms.Append("            extern \"C\" fn shim(instance: u32, slots: *mut u64) {\n");
         arms.Append("                unsafe {\n                    $crate::rt::invoke::<$t>(instance, |object| {\n");
@@ -747,7 +749,7 @@ internal sealed partial class Emitter
             index += param.Kind.Width;
         }
         arms.Append("                        ").Append(member.Result.Shape == Shape.Void ? "" : "let result = ")
-            .Append("$crate::__vs_call!($mode, <$t>::").Append(member.Rust).Append(", object, slots").Append(passed).Append(");\n");
+            .Append("$crate::__vs_call!($mode, <$t>::$at, object, slots").Append(passed).Append(");\n");
         arms.Append(writeback);
         if (member.Result.Shape != Shape.Void)
             arms.Append("                        $crate::rt::Slot::store(result, slots.add(").Append(index).Append("));\n");

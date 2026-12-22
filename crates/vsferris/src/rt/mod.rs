@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! The machinery under the generated bindings: object handles, value marshalling, and the way
 //! calls travel between the mod and the game.
 
@@ -6,6 +9,7 @@ mod dynamic;
 mod host;
 mod native;
 mod object;
+mod overrides;
 mod slot;
 
 pub use callbacks::{Handler, RustClass, class_of, closure, create, instantiate, invoke, on, this};
@@ -13,12 +17,13 @@ pub use dynamic::{
     Items, Value, boxed, callback, dynamic, no_value, optional_string_arg, out_value, string_arg,
     subscription, value_arg, value_of,
 };
-pub use host::{Level, client_api, log, outside_game, server_api};
+pub use host::{Level, client_api, log, outside_game, run_plain_test, run_test, server_api};
 pub use native::{NativeBuffer, NativePtr};
 pub use object::{
     Arg, ArgValue, Base, HasBase, Is, Null, Object, ObjectType, Subscription, Type, TypeArgument,
     null, object, raw, raw_option, required,
 };
+pub use overrides::Overrides;
 pub use slot::{
     ArrayArg, OptionSlot, Primitive, Slot, StrArray, Writable, optional_slice, optional_str,
     optional_strs, slice_parts, str_array, str_parts, string,

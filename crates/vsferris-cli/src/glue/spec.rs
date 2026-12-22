@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! The type codes written by the binding generator into import and export names.
 
 use anyhow::{Context, Result, bail};

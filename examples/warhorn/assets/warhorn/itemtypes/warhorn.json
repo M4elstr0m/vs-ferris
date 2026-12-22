@@ -1,0 +1,21 @@
+{
+  "code": "warhorn",
+  "class": "Warhorn",
+  "maxstacksize": 1,
+  "creativeinventory": {
+    "general": [
+      "*"
+    ],
+    "items": [
+      "*"
+    ]
+  },
+  "shape": {
+    "base": "game:item/bone"
+  },
+  "textures": {
+    "bone": {
+      "base": "game:block/creature/bone"
+    }
+  }
+}

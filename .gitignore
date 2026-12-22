@@ -1,6 +1,7 @@
-/target/
+target/
 **/bin/
 **/obj/
 *.zip
 .claude/settings.local.json
 /dist/
+examples/*/dist/

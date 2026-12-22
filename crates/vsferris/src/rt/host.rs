@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! Logging, panics and the game's two API objects.
 
 use std::sync::Once;
@@ -36,6 +39,16 @@ fn api<T: ObjectType>(side: i32) -> Option<T> {
 /// The server API, once a mod system has started on the server.
 pub fn server_api() -> Option<ICoreServerAPI> {
     api(0)
+}
+
+#[doc(hidden)]
+pub fn run_test(test: fn(ICoreServerAPI)) {
+    test(server_api().expect("tests run on the server"));
+}
+
+#[doc(hidden)]
+pub fn run_plain_test(test: fn()) {
+    test();
 }
 
 /// The client API, once a mod system has started on the client.

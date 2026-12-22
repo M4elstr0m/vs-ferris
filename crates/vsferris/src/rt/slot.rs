@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 M4elstr0m
+
 //! How values are laid out in the 8-byte slots that carry arguments between C# and Rust, and the
 //! forms in which strings and arrays cross.
 //!
