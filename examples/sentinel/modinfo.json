@@ -1,9 +1,0 @@
-{
-  "type": "code",
-  "modid": "sentinel",
-  "name": "sentinel",
-  "version": "0.1.0",
-  "authors": ["vs-ferris"],
-  "description": "A creature: a sentinel that goes to meet any foe.",
-  "dependencies": { "game": "1.22.0" }
-}

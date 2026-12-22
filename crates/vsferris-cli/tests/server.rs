@@ -1,4 +1,4 @@
-//! Runs the smoke, sting and tour mods on a real dedicated server. Needs the game, so it is ignored
+//! Runs the smoke, pincer and tour mods on a real dedicated server. Needs the game, so it is ignored
 //! by default; run it with `just smoke`.
 
 use std::io::{BufRead, BufReader, Write};
@@ -88,7 +88,7 @@ fn mods_work_on_a_real_server() {
         .args([
             "server",
             "examples/smoke",
-            "examples/sting",
+            "examples/pincer",
             "examples/tour",
             "crates/vsferris-cli/tests/bridge",
         ])

@@ -1,0 +1,11 @@
+{
+  "code": "conch",
+  "class": "Conch",
+  "maxstacksize": 1,
+  "creativeinventory": {
+    "general": ["*"],
+    "items": ["*"]
+  },
+  "shape": { "base": "game:block/aquatic/seashell/conch" },
+  "textures": { "color": { "base": "game:block/creature/aquatic/seashell/cinnamon" } }
+}

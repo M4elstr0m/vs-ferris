@@ -1,9 +1,0 @@
-{
-  "type": "code",
-  "modid": "watchfire",
-  "name": "watchfire",
-  "version": "0.1.0",
-  "authors": ["vs-ferris"],
-  "description": "A block: a fire that counts the foes around it.",
-  "dependencies": { "game": "1.22.0" }
-}

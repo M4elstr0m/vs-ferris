@@ -15,10 +15,10 @@ fn check(name: &str, passed: bool) {
 }
 
 #[derive(Default)]
-struct Elf;
+struct Crab;
 
 #[vsferris::class(Race)]
-impl Elf {
+impl Crab {
     fn strength(&self, level: i32) -> i32 {
         level * 7
     }
@@ -46,8 +46,8 @@ impl Bridge {
         let seen = Rc::new(Cell::new(false));
         let heard = seen.clone();
         Races::on_registered(move |race| heard.set(race.is_some()));
-        Races::register(&Elf.instantiate("elf".to_owned()));
-        check("a rust class derives from the other mod's", Races::describe_all() == "elf of strength 14");
+        Races::register(&Crab.instantiate("crab".to_owned()));
+        check("a rust class derives from the other mod's", Races::describe_all() == "crab of strength 14");
         check("the other mod's event reaches rust", seen.get());
 
         let mut filled = [0.0_f32; 4];

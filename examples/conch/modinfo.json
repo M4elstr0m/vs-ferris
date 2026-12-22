@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "conch",
+  "name": "conch",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "A conch: blow it and every creature around hears the call.",
+  "dependencies": { "game": "1.22.0" }
+}
