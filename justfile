@@ -8,7 +8,7 @@ default:
     @just --list
 
 # Everything that must pass before merging (there is no CI)
-check: fmt-check lint test
+check: fmt-check lint test bindings
 
 # Format the code
 fmt:
@@ -27,13 +27,17 @@ lint:
 test:
     cargo test --workspace
 
+# Compile the C# behind every binding the API offers (needs the game, about a minute)
+bindings:
+    cargo test --package vsferris-cli --release -- --ignored every_binding
+
 # Run the test mods on a real dedicated server (needs the game, about a minute)
 smoke:
     cargo test --package vsferris-cli --test server -- --ignored --nocapture
 
 # Generate the API reference in target/doc
 docs:
-    cargo doc --no-deps --package vsferris --package vsferris-abi --package vsferris-translate
+    cargo doc --no-deps --package vsferris --package vsferris-translate
 
 # Generate the API reference and open it in a browser
 docs-open:

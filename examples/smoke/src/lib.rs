@@ -1,11 +1,13 @@
-//! A server-side test mod: it calls the API against a real world and logs `SMOKE ok:` or
+//! A server-side test mod: it uses the API against a real world and logs `SMOKE ok:` or
 //! `SMOKE FAIL:` for every expectation. Run it with `just smoke`.
+
+use std::cell::{Cell, RefCell};
 
 use serde::{Deserialize, Serialize};
 use vsferris::prelude::*;
+use vsferris::{patch, storage};
 
 const DRIFTER: &str = "game:drifter-normal";
-const ROCK: &str = "game:rock-granite";
 const BEACON: &str = "smoke:beacon";
 const NUMBERS: Channel<u32> = Channel::new("smoke:numbers");
 
@@ -25,199 +27,333 @@ struct Record {
 
 #[derive(Default)]
 struct Smoke {
-    ticks: u32,
-    ticks_when_unregistered: u32,
-    listener: Option<vsferris::ListenerId>,
-    spawned: Vec<Entity>,
-    drifter: Option<Entity>,
+    ticks: Cell<u32>,
+    ticks_when_unregistered: Cell<u32>,
+    listener: Cell<i64>,
+    spawned: RefCell<Vec<Entity>>,
+    drifter: RefCell<Option<Entity>>,
 }
 
-impl ModSystem for Smoke {
-    fn start(&mut self, api: &mut Api<Self>) {
-        api.register_collectible_behavior("SmokeInfo", Info);
-        api.register_block_behavior("SmokeBeacon", Beacon);
-        api.register_entity_behavior::<Tracker>("SmokeTracker");
-        api.network().register_channel(NUMBERS);
+#[vsferris::class(ModSystem)]
+impl Smoke {
+    fn start(&self, api: ICoreAPI) {
+        api.register_collectible_behavior_class("SmokeInfo", &class_of::<Info>());
+        api.register_block_behavior_class("SmokeBeacon", &class_of::<Beacon>());
+        api.register_entity_behavior_class("SmokeTracker", &class_of::<Tracker>());
+        AiTaskRegistry::register::<Patrol>("smokepatrol");
+        NUMBERS.register(&api);
     }
 
-    fn start_server_side(&mut self, api: &mut ServerApi<Self>) {
-        api.event().on_entity_spawn(Self::saw_spawn);
-        self.listener = Some(
-            api.event()
-                .register_game_tick_listener(Duration::from_millis(100), Self::tick),
-        );
-        api.event()
-            .register_callback(Duration::from_secs(3), Self::run_checks);
+    fn start_server_side(&self, api: ICoreServerAPI) {
+        api.event().on_entity_spawn(on(Self::saw_spawn));
+        self.listener
+            .set(api.event().register_game_tick_listener(on(Self::tick), 100));
+        api.event().register_callback(on(Self::run_checks), 3000);
 
-        let record = Record {
-            name: "épée".to_owned(),
-            values: vec![1.5, -2.0],
-        };
-        api.store_data("record", &record);
-        check("save data", api.get_data("record") == Some(record.clone()));
-        api.store_mod_config(&record, "vsferris-smoke.json");
-        check(
-            "mod config",
-            api.load_mod_config("vsferris-smoke.json") == Some(record),
-        );
-        check(
-            "missing config is none",
-            api.load_mod_config::<Record>("vsferris-absent.json")
-                .is_none(),
-        );
+        check_storage();
+        check_collections();
+        check_reflection();
 
-        api.chat_command("smokepanic")
-            .requires_privilege(privilege::CONTROL_SERVER)
-            .handle_with(|_, _| panic!("deliberate panic from the smoke mod"));
-        api.chat_command("smokecheck")
-            .with_description("Reports whether the mod survived")
-            .requires_privilege(privilege::CONTROL_SERVER)
-            .handle_with(|smoke, call| {
-                TextCommandResult::success(format!(
-                    "SMOKE ok: command after panic, {} ticks, args {:?}",
-                    smoke.ticks, call.args
-                ))
+        let commands = api.chat_commands();
+        commands
+            .create_with_name("smokepanic")
+            .requires_privilege("controlserver")
+            .handle_with(|_| -> TextCommandResult {
+                panic!("deliberate panic from the smoke mod")
             });
+        let parsers = commands.parsers().expect("command parsers");
+        commands
+            .create_with_name("smokecheck")
+            .with_description("Reports whether the mod survived")
+            .requires_privilege("controlserver")
+            .with_args((&parsers.all("rest"),))
+            .handle_with(on(Self::smoke_check));
     }
 }
 
 impl Smoke {
-    fn tick(&mut self, delta_time: f32) {
-        if self.ticks == 0 {
+    fn tick(&self, delta_time: f32) {
+        if self.ticks.get() == 0 {
             check("tick listener", delta_time > 0.0);
         }
-        self.ticks += 1;
+        self.ticks.set(self.ticks.get() + 1);
     }
 
-    fn saw_spawn(&mut self, entity: Entity) {
-        self.spawned.push(entity);
+    fn saw_spawn(&self, entity: Entity) {
+        self.spawned.borrow_mut().push(entity);
     }
 
-    fn run_checks(&mut self) {
-        let Some(spawn) = world::default_spawn_position() else {
-            return check("spawn position", false);
-        };
-        let above = spawn.block_pos().up(3);
-
-        check("set block", world::set_block(above, ROCK));
-        check(
-            "read block",
-            world::block_at(above).as_deref() == Some(ROCK),
+    fn smoke_check(&self, call: TextCommandCallingArgs) -> TextCommandResult {
+        let rest = call.get_at(0).map(|r| r.to_string()).unwrap_or_default();
+        let words: Vec<&str> = rest.split_whitespace().collect();
+        let message = format!(
+            "SMOKE ok: command after panic, {} ticks, args {words:?}",
+            self.ticks.get()
         );
-        check("unknown block", !world::set_block(above, "game:nonsense"));
-        check("place behavior block", world::set_block(above, BEACON));
-        check("remove behavior block", world::set_block(above, "game:air"));
+        info!("{message}");
+        TextCommandResult::success_with(&message, null)
+    }
 
-        let Some(drifter) = world::spawn_entity(DRIFTER, spawn) else {
-            return check("spawn entity", false);
-        };
-        self.drifter = Some(drifter);
-        check("entity code", drifter.code().as_deref() == Some(DRIFTER));
+    fn run_checks(&self, _: f32) {
+        let api = server_api().expect("the server API");
+        let world = api.world();
+        let blocks = world.block_accessor();
+        let spawn = world.default_spawn_position().xyz();
+        let above = spawn.block_pos().offset(0, 3, 0);
+
+        let rock = world.get_block("game:rock-granite").expect("granite");
+        blocks.set_block(rock.block_id(), above);
+        check("set and read block", blocks.get_block_by_pos(above) == rock);
+        check("unknown block", world.get_block("game:nonsense").is_none());
+
+        let beacon = world.get_block(BEACON).expect("the beacon block");
+        blocks.set_block(beacon.block_id(), above);
+        blocks.set_block(0, above);
+
+        let kind = world.get_entity_type(DRIFTER).expect("the drifter type");
+        let drifter = world.class_registry().create_entity(&kind);
+        drifter.pos().set_pos_of_vec3d(spawn);
+        world.spawn_entity(&drifter);
+        check(
+            "entity code",
+            drifter
+                .code()
+                .is_some_and(|code| code.to_string() == DRIFTER),
+        );
         check(
             "entity position",
-            drifter
-                .position()
-                .is_some_and(|p| p.distance_to(spawn) < 2.0),
+            drifter.pos().xyz().distance_to(spawn) < 2.0,
         );
-        check("entity alive", drifter.is_alive());
-        check("entity health", drifter.health().is_some_and(|h| h > 0.0));
-        drifter.set_health(8.0);
-        check("set health", drifter.health() == Some(8.0));
-        drifter.damage(4.0);
-        check(
-            "damage altered by entity behavior",
-            drifter.health() == Some(6.0),
-        );
-        drifter.set_attribute("mood", &42_u32);
+        check("entity alive", drifter.alive());
+
+        let health = drifter
+            .get_behavior_as::<EntityBehaviorHealth>()
+            .expect("the health behavior");
+        check("entity health", health.health() > 0.0);
+        health.set_health(8.0);
+        check("set health", health.health() == 8.0);
+        let blow = DamageSource::new();
+        blow.set_source(EnumDamageSource::Internal);
+        blow.set_type(EnumDamageType::BluntAttack);
+        drifter.receive_damage(&blow, 4.0);
+        check("damage altered by entity behavior", health.health() == 6.0);
+
+        drifter.watched_attributes().set_int("mood", 42);
         check(
             "entity attribute",
-            drifter.attribute("mood") == Some(42_u32),
+            drifter.watched_attributes().get_int("mood") == 42,
         );
+
+        let tracker = drifter
+            .get_behavior("SmokeTracker")
+            .and_then(|behavior| behavior.state::<Tracker>());
+        check(
+            "state of a behavior written in Rust",
+            tracker.is_some_and(|tracker| tracker.hits.get() == 1),
+        );
+
         check(
             "entities around",
-            world::entities_around(spawn, 5.0).contains(&drifter),
+            world
+                .get_entities_around(spawn, 5.0, 5.0)
+                .iter()
+                .any(|found| found == drifter),
         );
-        check("spawn item", world::spawn_item("game:stick", 3, spawn));
-        check("hour of day", (0.0..48.0).contains(&world::hour_of_day()));
-        world::play_sound_at("game:sounds/effect/anvilhit", spawn);
-        check("no players online", world::all_online_players().is_empty());
+
+        let stick = world.get_item("game:stick").expect("the stick item");
+        let stack = ItemStack::new_with_by_item(&stick, 3);
+        check(
+            "spawn item",
+            world.spawn_item_entity_by_position(&stack, spawn).is_some(),
+        );
+        check(
+            "hour of day",
+            (0.0..48.0).contains(&world.calendar().hour_of_day()),
+        );
+        check("no players online", world.all_online_players().is_empty());
+        check_patching(&stack);
         NUMBERS.broadcast(&7);
 
-        Self::server_api()
-            .event()
-            .register_callback(Duration::from_secs(2), Self::check_events);
+        *self.drifter.borrow_mut() = Some(drifter);
+        api.event().register_callback(on(Self::check_events), 2000);
     }
 
-    fn check_events(&mut self) {
-        let drifter = self.drifter;
-        check(
-            "spawn event",
-            drifter.is_some_and(|d| self.spawned.contains(&d)),
-        );
-        if let Some(drifter) = drifter {
+    fn check_events(&self, _: f32) {
+        let api = server_api().expect("the server API");
+        if let Some(drifter) = self.drifter.borrow().as_ref() {
+            check("spawn event", self.spawned.borrow().contains(drifter));
+            let patrol = drifter
+                .get_behavior_as::<EntityBehaviorTaskAI>()
+                .and_then(|ai| ai.task_manager());
+            check(
+                "AI task written in Rust is installed",
+                patrol.as_ref().is_some_and(|tasks| {
+                    tasks
+                        .all_tasks()
+                        .iter()
+                        .any(|task| task.state::<Patrol>().is_some())
+                }),
+            );
+            // The game only thinks for creatures near a player, and there is none here.
+            if let Some(tasks) = patrol {
+                for _ in 0..3 {
+                    tasks.on_game_tick(0.05);
+                }
+            }
             drifter.die();
-            check("entity dies", !drifter.is_alive());
+            check("entity dies", !drifter.alive());
         }
-        check("ticks keep coming", self.ticks > 10);
+        check("ticks keep coming", self.ticks.get() > 10);
 
-        let mut api = Self::server_api();
-        if let Some(listener) = self.listener.take() {
-            api.event().unregister(listener);
-        }
-        self.ticks_when_unregistered = self.ticks;
         api.event()
-            .register_callback(Duration::from_secs(1), Self::finish);
+            .unregister_game_tick_listener(self.listener.get());
+        self.ticks_when_unregistered.set(self.ticks.get());
+        api.event().register_callback(on(Self::finish), 1000);
     }
 
-    fn finish(&mut self) {
+    fn finish(&self, _: f32) {
         check(
             "unregistered listener stops",
-            self.ticks == self.ticks_when_unregistered,
+            self.ticks.get() == self.ticks_when_unregistered.get(),
         );
         info!("SMOKE done");
     }
 }
 
+fn check_storage() {
+    let record = Record {
+        name: "épée".to_owned(),
+        values: vec![1.5, -2.0],
+    };
+    storage::save("record", &record);
+    check(
+        "save data",
+        storage::load::<Record>("record") == Some(record.clone()),
+    );
+    storage::save_config("vsferris-smoke.json", &record);
+    check(
+        "mod config",
+        storage::load_config::<Record>("vsferris-smoke.json") == Some(record),
+    );
+    check(
+        "missing config is none",
+        storage::load_config::<Record>("vsferris-absent.json").is_none(),
+    );
+}
+
+fn check_collections() {
+    let names: List<String> = ["Frodo", "Sam"].into_iter().map(String::from).collect();
+    check(
+        "list",
+        names.len() == 2 && names.to_vec() == ["Frodo", "Sam"],
+    );
+    let ages: Map<String, i32> = Map::new();
+    ages.insert(&"Frodo".to_owned(), &50);
+    check("map", ages.get(&"Frodo".to_owned()) == Some(50));
+}
+
+fn check_reflection() {
+    let builder = Type::named("System.Text.StringBuilder")
+        .and_then(|class| class.construct(&[]))
+        .expect("a StringBuilder");
+    builder.call_dynamic("Append", &["mellon".into()]);
+    check("call a method by name", builder.to_string() == "mellon");
+    check(
+        "read a property by name",
+        builder
+            .get_dynamic("Length")
+            .and_then(|length| length.unbox::<i32>())
+            == Some(6),
+    );
+}
+
+fn check_patching(stack: &ItemStack) {
+    let patched = patch::method("Vintagestory.API.Common.ItemStack", "GetName")
+        .postfix(|call| call.set_result(Object::from("Sting")));
+    check("Harmony patch", stack.get_name() == "Sting");
+    patched.cancel();
+    check("patch removed", stack.get_name() != "Sting");
+}
+
+#[derive(Default)]
 struct Info;
 
-impl CollectibleBehavior for Info {}
+#[vsferris::class(CollectibleBehavior)]
+impl Info {}
 
+#[derive(Default)]
 struct Beacon;
 
-impl BlockBehavior for Beacon {
-    fn on_block_placed(&mut self, _position: BlockPos) {
+#[vsferris::class(BlockBehavior)]
+impl Beacon {
+    fn on_block_placed(&self, _: IWorldAccessor, _: BlockPos, _: &mut EnumHandling) {
         check("block behavior placed", true);
     }
 
-    fn on_block_removed(&mut self, _position: BlockPos) {
+    fn on_block_removed(&self, _: IWorldAccessor, _: BlockPos, _: &mut EnumHandling) {
         check("block behavior removed", true);
     }
 }
 
 #[derive(Default)]
 struct Tracker {
-    ticked: bool,
+    ticked: Cell<bool>,
+    hits: Cell<u32>,
 }
 
-impl EntityBehavior for Tracker {
-    fn on_entity_spawn(&mut self, _entity: Entity) {
+#[vsferris::class(EntityBehavior)]
+impl Tracker {
+    fn property_name(&self) -> String {
+        "SmokeTracker".to_owned()
+    }
+
+    fn on_entity_spawn(&self) {
         check("entity behavior spawn", true);
     }
 
-    fn on_game_tick(&mut self, _entity: Entity, _delta_time: f32) {
-        if !self.ticked {
-            self.ticked = true;
+    fn on_game_tick(&self, _delta_time: f32) {
+        if !self.ticked.replace(true) {
             check("entity behavior tick", true);
         }
     }
 
-    fn on_entity_receive_damage(&mut self, _entity: Entity, damage: &mut Damage) {
-        damage.amount /= 2.0;
+    fn on_entity_receive_damage(&self, _source: Option<DamageSource>, damage: &mut f32) {
+        self.hits.set(self.hits.get() + 1);
+        *damage /= 2.0;
     }
 
-    fn on_entity_death(&mut self, _entity: Entity) {
+    fn on_entity_death(&self, _source: Option<DamageSource>) {
         check("entity behavior death", true);
     }
 }
 
-vsferris::mod_system!(Smoke);
+#[derive(Default)]
+struct Patrol {
+    started: Cell<bool>,
+    continued: Cell<bool>,
+}
+
+#[vsferris::class(AiTaskBase)]
+impl Patrol {
+    fn should_execute(&self) -> bool {
+        !self.started.get()
+    }
+
+    fn start_execute(&self, this: &AiTaskBase) {
+        self.started.set(true);
+        check("AI task starts", true);
+        let (Some(entity), Some(path)) = (this.entity(), this.path_traverser()) else {
+            return check("AI task sees its entity", false);
+        };
+        let goal = entity.pos().xyz() + Vec3d::new(3.0, 0.0, 0.0);
+        let accepted = path.walk_towards(goal, 0.03, 0.5, || {}, || {});
+        check("AI task sets off along a path", accepted);
+    }
+
+    fn continue_execute(&self, _delta_time: f32) -> bool {
+        if !self.continued.replace(true) {
+            check("AI task keeps running", true);
+        }
+        true
+    }
+}

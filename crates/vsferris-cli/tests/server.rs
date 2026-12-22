@@ -91,6 +91,8 @@ fn mods_work_on_a_real_server() {
         "entity behavior spawn",
         "entity behavior tick",
         "entity behavior death",
+        "AI task starts",
+        "AI task keeps running",
         "args [\"one\", \"two\"]",
     ] {
         assert!(

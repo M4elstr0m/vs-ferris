@@ -3,6 +3,13 @@
     "file": "game:entities/lore/drifter.json",
     "side": "server",
     "op": "add",
+    "path": "/server/behaviors/8/aitasks/-",
+    "value": { "code": "smokepatrol", "priority": 10, "slot": 5 }
+  },
+  {
+    "file": "game:entities/lore/drifter.json",
+    "side": "server",
+    "op": "add",
     "path": "/server/behaviors/0",
     "value": { "code": "SmokeTracker" }
   }
