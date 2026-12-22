@@ -3,7 +3,10 @@
 
 use std::marker::PhantomData;
 
-use crate::rt::{Object, Slot, Subscription, closure, object, raw_option, rt_import, str_parts};
+use crate::collections::List;
+use crate::rt::{
+    Object, ObjectType, Slot, Subscription, closure, object, raw_option, rt_import, str_parts,
+};
 
 /// The call being patched.
 pub struct PatchCall(Object);
@@ -41,6 +44,16 @@ impl PatchCall {
     pub fn set_result(&self, value: impl Into<Option<Object>>) {
         self.write(-2, value.into());
     }
+
+    /// In a finalizer, what the method threw.
+    pub fn exception(&self) -> Option<Object> {
+        self.read(-3)
+    }
+
+    /// In a finalizer, replaces what is thrown; `None` swallows it.
+    pub fn set_exception(&self, value: impl Into<Option<Object>>) {
+        self.write(-3, value.into());
+    }
 }
 
 /// A method to patch.
@@ -73,7 +86,7 @@ impl<'a> Method<'a> {
         self
     }
 
-    fn apply(self, postfix: bool, run: impl Fn(*mut u64) + 'static) -> Subscription {
+    fn apply(self, kind: i32, run: impl Fn(*mut u64) + 'static) -> Subscription {
         let host = rt_import!(
             "patch",
             fn(
@@ -83,7 +96,7 @@ impl<'a> Method<'a> {
                 name_length: u32,
                 parameters: u32,
                 count: u32,
-                postfix: i32,
+                kind: i32,
                 handler: u32,
             ) -> u32
         );
@@ -98,7 +111,7 @@ impl<'a> Method<'a> {
                 name.1,
                 parameters.ptr(),
                 parameters.len(),
-                postfix as i32,
+                kind,
                 closure(run),
             )
         })
@@ -106,7 +119,7 @@ impl<'a> Method<'a> {
 
     /// Runs before the method. Returning `false` skips the method.
     pub fn prefix(self, handler: impl Fn(&PatchCall) -> bool + 'static) -> Subscription {
-        self.apply(false, move |slots| {
+        self.apply(0, move |slots| {
             // SAFETY: the host passes the call in the first slot and reads the answer back.
             unsafe {
                 let call = PatchCall(<Object as Slot>::load(slots));
@@ -118,10 +131,31 @@ impl<'a> Method<'a> {
 
     /// Runs after the method.
     pub fn postfix(self, handler: impl Fn(&PatchCall) + 'static) -> Subscription {
-        self.apply(true, move |slots| {
-            // SAFETY: as above.
+        self.apply(1, observe(handler))
+    }
+
+    /// Runs after the method even if it threw, like a `finally` block.
+    pub fn finalizer(self, handler: impl Fn(&PatchCall) + 'static) -> Subscription {
+        self.apply(2, observe(handler))
+    }
+
+    /// Rewrites the method's IL: the handler edits the list of Harmony's `CodeInstruction`s,
+    /// which [`crate::rt::Type::named`] and `construct` make more of. It runs while patching.
+    pub fn transpiler(self, handler: impl Fn(&List<Object>) + 'static) -> Subscription {
+        self.apply(3, move |slots| {
+            // SAFETY: the host passes the call in the first slot.
             let call = PatchCall(unsafe { <Object as Slot>::load(slots) });
-            handler(&call);
+            if let Some(code) = call.instance() {
+                handler(&List::from_object(code));
+            }
         })
+    }
+}
+
+fn observe(handler: impl Fn(&PatchCall) + 'static) -> impl Fn(*mut u64) + 'static {
+    move |slots| {
+        // SAFETY: the host passes the call in the first slot.
+        let call = PatchCall(unsafe { <Object as Slot>::load(slots) });
+        handler(&call);
     }
 }
