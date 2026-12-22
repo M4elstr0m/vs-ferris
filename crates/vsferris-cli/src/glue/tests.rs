@@ -104,11 +104,14 @@ fn every_override_builds() {
         r#"{ "type": "code", "modid": "everyoverride", "name": "everyoverride", "version": "0.1.0" }"#,
     )
     .expect("the mod info is written");
-    fs::copy(
-        Path::new(vsferris::GENERATED_DIR).join("check.rs"),
+    let checks = fs::read_to_string(Path::new(vsferris::GENERATED_DIR).join("check.rs"))
+        .expect("the generator writes check.rs");
+    // Stubs that use none of their arguments: thousands of warnings would bury real errors.
+    fs::write(
         work.join("src/lib.rs"),
+        format!("#![allow(warnings)]\n{checks}"),
     )
-    .expect("the generator writes check.rs");
+    .expect("the checks are written");
     build::build(&work, &game::install_dir().expect("the game"))
         .expect("every override builds into a mod");
 }

@@ -4,6 +4,8 @@
 use std::cell::{Cell, RefCell};
 
 use serde::{Deserialize, Serialize};
+use vsferris::api::math_tools::IRandom;
+use vsferris::api::server::{ITreeGenerator, TreeGenParams};
 use vsferris::prelude::*;
 use vsferris::{patch, storage};
 
@@ -41,6 +43,7 @@ impl Smoke {
         api.register_collectible_behavior_class("SmokeInfo", &class_of::<Info>());
         api.register_block_behavior_class("SmokeBeacon", &class_of::<Beacon>());
         api.register_entity_behavior_class("SmokeTracker", &class_of::<Tracker>());
+        api.register_block_entity_class("SmokeWatch", &class_of::<Watch>());
         AiTaskRegistry::register::<Patrol>("smokepatrol");
         NUMBERS.register(&api);
     }
@@ -110,7 +113,9 @@ impl Smoke {
 
         let beacon = world.get_block(BEACON).expect("the beacon block");
         blocks.set_block(beacon.block_id(), above);
+        check_block_entity(&world, above);
         blocks.set_block(0, above);
+        check_interface(&world, above);
 
         let kind = world.get_entity_type(DRIFTER).expect("the drifter type");
         let drifter = world.class_registry().create_entity(&kind);
@@ -298,6 +303,101 @@ fn check_reflection() {
             .and_then(|length| length.unbox::<i32>())
             == Some(6),
     );
+}
+
+fn check_block_entity(world: &IWorldAccessor, position: BlockPos) {
+    let entity = world.block_accessor().get_block_entity(position);
+    let Some((entity, watch)) =
+        entity.and_then(|entity| Some((entity.clone(), entity.state::<Watch>()?)))
+    else {
+        return check("block entity written in Rust", false);
+    };
+    check("block entity written in Rust", watch.initialized.get());
+
+    watch.seen.set(7);
+    let tree = TreeAttribute::new();
+    entity.to_tree_attributes(&tree);
+    check(
+        "block entity saves",
+        tree.get_int("seen") == 7 && tree.get_int("posx") == position.x,
+    );
+    tree.set_int("seen", 9);
+    entity.from_tree_attributes(&tree, world);
+    check("block entity loads", watch.seen.get() == 9);
+}
+
+fn check_interface(world: &IWorldAccessor, position: BlockPos) {
+    let grower = Grower::default().instantiate();
+    let generator = grower.cast::<ITreeGenerator>();
+    check("class implements an interface", generator.is_some());
+    if let Some(generator) = generator {
+        generator.grow_tree(
+            &world.block_accessor(),
+            position,
+            &TreeGenParams::new(),
+            null,
+        );
+        check(
+            "the game calls an interface method written in Rust",
+            grower
+                .state::<Grower>()
+                .is_some_and(|grower| grower.grown.get() == Some(position)),
+        );
+    }
+}
+
+#[derive(Default)]
+struct Grower {
+    grown: Cell<Option<BlockPos>>,
+}
+
+#[vsferris::class]
+impl Grower {}
+
+#[vsferris::implements(ITreeGenerator)]
+impl Grower {
+    fn grow_tree(
+        &self,
+        _blocks: IBlockAccessor,
+        position: BlockPos,
+        _parameters: Option<TreeGenParams>,
+        _random: Option<IRandom>,
+    ) {
+        self.grown.set(Some(position));
+    }
+}
+
+#[derive(Default)]
+struct Watch {
+    initialized: Cell<bool>,
+    seen: Cell<i32>,
+}
+
+#[vsferris::class(BlockEntity)]
+impl Watch {
+    fn initialize(&self, this: &BlockEntity, api: ICoreAPI) {
+        this.base().initialize(api);
+        self.initialized.set(true);
+    }
+
+    fn to_tree_attributes(&self, this: &BlockEntity, tree: Option<ITreeAttribute>) {
+        this.base().to_tree_attributes(tree.clone());
+        if let Some(tree) = tree {
+            tree.set_int("seen", self.seen.get());
+        }
+    }
+
+    fn from_tree_attributes(
+        &self,
+        this: &BlockEntity,
+        tree: Option<ITreeAttribute>,
+        world: IWorldAccessor,
+    ) {
+        this.base().from_tree_attributes(tree.clone(), world);
+        if let Some(tree) = tree {
+            self.seen.set(tree.get_int("seen"));
+        }
+    }
 }
 
 fn check_patching(stack: &ItemStack) {

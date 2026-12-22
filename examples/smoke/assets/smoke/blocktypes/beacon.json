@@ -1,5 +1,6 @@
 {
   "code": "beacon",
+  "entityClass": "SmokeWatch",
   "behaviors": [{ "name": "SmokeBeacon" }],
   "textures": { "all": { "base": "game:block/stone/rock/granite1" } }
 }

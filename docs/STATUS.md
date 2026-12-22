@@ -12,7 +12,7 @@ Not bound: native pointers (146), `Span` parameters (115, most with an array twi
 
 - Translator: native-versus-translated comparisons match.
 - Every binding and every overridable member compiles to C# against the game (`just bindings`).
-- On a real dedicated server (`just smoke`), from Rust: storage, config, JSON assets, collections, reflection and generic calls, chat commands with arguments, ticks and callbacks, events, block read and write, spawning, health, damage and attributes, subclasses of block, collectible and entity behaviors, an AI task that pathfinds, item and block entity classes registering, Harmony patching, recovery from a panic.
+- On a real dedicated server (`just smoke`), from Rust: storage, config, JSON assets, collections, reflection and generic calls, chat commands with arguments, ticks and callbacks, events, block read and write, spawning, health, damage and attributes, subclasses of block, collectible and entity behaviors, a block entity that saves and loads, an interface the game calls into, an AI task that pathfinds, Harmony patching, recovery from a panic.
 
 ## Not verified (needs a person in the game)
 
