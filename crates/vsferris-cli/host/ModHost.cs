@@ -35,24 +35,24 @@ internal sealed partial class ModHost
         lock (gate)
         {
             guest = new GuestModule(this);
-            var built = unchecked((uint)guest.export_ferris_fingerprint());
+            var built = unchecked((uint)guest.export_vsferris_fingerprint());
             if (built != Protocol.Fingerprint)
             {
                 Error("built with a vsferris crate that does not match the vsferris tool; update both and rebuild");
                 guest = null;
                 return;
             }
-            Guarded("start", () => guest.export_ferris_load(api.Side == EnumAppSide.Server ? 0 : 1));
+            Guarded("start", () => guest.export_vsferris_load(api.Side == EnumAppSide.Server ? 0 : 1));
         }
     }
 
-    public void AssetsLoaded() => Guarded("assets loaded", () => guest.export_ferris_assets_loaded());
+    public void AssetsLoaded() => Guarded("assets loaded", () => guest.export_vsferris_assets_loaded());
 
-    public void StartSide() => Guarded("start side", () => guest.export_ferris_start_side());
+    public void StartSide() => Guarded("start side", () => guest.export_vsferris_start_side());
 
     public void Dispose()
     {
-        Guarded("dispose", () => guest.export_ferris_dispose());
+        Guarded("dispose", () => guest.export_vsferris_dispose());
         lock (gate) guest = null;
         lock (BySide)
         {
@@ -67,7 +67,7 @@ internal sealed partial class ModHost
         {
             if (guest == null) return;
             var checkpoint = guest.Save();
-            var mark = guest.export_ferris_mark();
+            var mark = guest.export_vsferris_mark();
             try
             {
                 run();
@@ -75,7 +75,7 @@ internal sealed partial class ModHost
             catch (Exception exception)
             {
                 guest.Restore(checkpoint);
-                guest.export_ferris_recover(mark);
+                guest.export_vsferris_recover(mark);
                 Error($"{what} failed: {exception}");
             }
         }
@@ -87,9 +87,9 @@ internal sealed partial class ModHost
         Guarded("event handler", () =>
         {
             var bytes = payload?.ToArray() ?? Array.Empty<byte>();
-            var input = guest.export_ferris_input(bytes.Length);
+            var input = guest.export_vsferris_input(bytes.Length);
             bytes.CopyTo(guest.Memory.AsSpan(input));
-            var packed = unchecked((ulong)guest.export_ferris_dispatch(unchecked((int)handler)));
+            var packed = unchecked((ulong)guest.export_vsferris_dispatch(unchecked((int)handler)));
             reply = guest.Memory.AsSpan((int)(packed >> 32), (int)(uint)packed).ToArray();
         });
         return new Reader(reply);
