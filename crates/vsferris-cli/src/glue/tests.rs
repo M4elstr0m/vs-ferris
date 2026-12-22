@@ -78,3 +78,37 @@ fn every_binding_compiles() {
     build::compile_csharp(&work, "everything", &game::install_dir().expect("the game"))
         .expect("every binding compiles");
 }
+
+#[test]
+#[ignore = "needs a Vintage Story install and several minutes"]
+fn every_override_builds() {
+    let sdk = Path::new(env!("CARGO_MANIFEST_DIR")).join("../vsferris");
+    let sdk = sdk.display().to_string().replace('\\', "/");
+    let work = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/every-override");
+    fs::create_dir_all(work.join("src")).expect("the folder is made");
+    fs::write(
+        work.join("Cargo.toml"),
+        format!(
+            "[package]\nname = \"everyoverride\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n\
+             [lib]\ncrate-type = [\"cdylib\"]\n\n\
+             [dependencies]\nvsferris = {{ path = \"{sdk}\", features = [\"engine\"] }}\n\n\
+             # The checks are behind the same features as the types they override.\n\
+             [features]\ndefault = [\"essentials\", \"survival\", \"creative\", \"engine\"]\n\
+             essentials = []\nsurvival = []\ncreative = []\nengine = []\n\n\
+             [profile.release]\npanic = \"abort\"\nopt-level = 1\n\n[workspace]\n"
+        ),
+    )
+    .expect("the manifest is written");
+    fs::write(
+        work.join("modinfo.json"),
+        r#"{ "type": "code", "modid": "everyoverride", "name": "everyoverride", "version": "0.1.0" }"#,
+    )
+    .expect("the mod info is written");
+    fs::copy(
+        Path::new(vsferris::GENERATED_DIR).join("check.rs"),
+        work.join("src/lib.rs"),
+    )
+    .expect("the generator writes check.rs");
+    build::build(&work, &game::install_dir().expect("the game"))
+        .expect("every override builds into a mod");
+}

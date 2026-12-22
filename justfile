@@ -27,9 +27,9 @@ lint:
 test:
     cargo test --workspace
 
-# Compile the C# behind every binding the API offers (needs the game, about a minute)
+# Build every binding and override the API offers, one at a time (needs the game, a few minutes)
 bindings:
-    cargo test --package vsferris-cli --release -- --ignored every_binding
+    cargo test --package vsferris-cli --release -- --ignored every_ --test-threads=1
 
 # Run the test mods on a real dedicated server (needs the game, about a minute)
 smoke:
