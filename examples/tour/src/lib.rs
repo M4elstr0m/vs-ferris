@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use vsferris::api::client::{ElementBounds, ElementStdBounds, GlKeys, GuiElementSwitch};
 use vsferris::api::datastructures::FastSmallDictionary;
 use vsferris::api::util::ArrayExtensions;
-use vsferris::game_content::{EnumMapAppSide, IWorldMapManager, WorldMapManager};
+use vsferris::game_content::{IWorldMapManager, MapAppSide, WorldMapManager};
 use vsferris::prelude::*;
 use vsferris::{patch, storage};
 
@@ -32,19 +32,19 @@ struct Tour {
 
 #[vsferris::class(ModSystem)]
 impl Tour {
-    fn start(&self, api: ICoreAPI) {
+    fn start(&self, api: Api) {
         api.register_item_class("Horn", &class_of::<Horn>());
         api.register_entity_behavior_class("Morale", &class_of::<Morale>());
         api.register_block_entity_class("Borrowck", &class_of::<Borrowck>());
         AiTaskRegistry::register::<Stalk>("stalk");
-        if let Some(maps) = api.mod_loader().get_mod_system_as::<WorldMapManager>() {
+        if let Some(maps) = api.mod_loader().mod_system_as::<WorldMapManager>() {
             maps.register_map_layer::<Realms>("realms", 0.6);
         }
         WARNINGS.register(&api);
     }
 
-    fn start_server_side(&self, api: ICoreServerAPI) {
-        api.event().on_did_break_block(on(Self::count));
+    fn start_server_side(&self, api: ServerApi) {
+        api.event().on_block_broken(on(Self::count));
         api.chat_commands()
             .create_with_name("broken")
             .with_description("How many blocks were broken")
@@ -58,7 +58,7 @@ impl Tour {
             );
         }
         self.broken.set(storage::load("broken").unwrap_or_default());
-        api.event().on_game_world_save(on(Self::keep));
+        api.event().on_world_save(on(Self::keep));
 
         patch::method("Vintagestory.API.Common.EntityAgent", "ReceiveDamage").prefix(|call| {
             let name = call.instance().map(|entity| entity.to_string());
@@ -67,7 +67,7 @@ impl Tour {
         });
     }
 
-    fn start_client_side(&self, api: ICoreClientAPI) {
+    fn start_client_side(&self, api: ClientApi) {
         WARNINGS.on_server_message(&api, |warning| {
             if let Some(api) = client_api() {
                 api.show_chat_message(&format!("Bugs at {:.0} blocks", warning.distance));
@@ -87,7 +87,7 @@ impl Tour {
 }
 
 impl Tour {
-    fn count(&self, _player: IServerPlayer, _old_block: i32, _selection: BlockSelection) {
+    fn count(&self, _player: ServerPlayer, _old_block: i32, _selection: BlockSelection) {
         self.broken.set(self.broken.get() + 1);
     }
 
@@ -114,21 +114,21 @@ impl Horn {
         _block: Option<BlockSelection>,
         _entity: Option<EntitySelection>,
         _first: bool,
-        handling: &mut EnumHandHandling,
+        handling: &mut HandHandling,
     ) {
         let Some(blower) = by_entity else { return };
         let world = blower.world();
         let here = blower.pos().xyz();
         world.sound_at("game:sounds/creature/drifter-aggro", here);
-        for foe in world.get_entities_around(here, 30.0, 10.0).iter() {
+        for foe in world.entities_around(here, 30.0, 10.0).iter() {
             if let Some(morale) = foe
-                .get_behavior("Morale")
+                .behavior("Morale")
                 .and_then(|behavior| behavior.rust_state::<Morale>())
             {
                 morale.frighten();
             }
         }
-        *handling = EnumHandHandling::PreventDefault;
+        *handling = HandHandling::PreventDefault;
         debug!("{:?} blew the horn", this.code().map(|c| c.to_string()));
     }
 }
@@ -169,16 +169,16 @@ struct Borrowck {
 
 #[vsferris::class(BlockEntity)]
 impl Borrowck {
-    fn initialize(&self, this: &BlockEntity, api: ICoreAPI) {
+    fn initialize(&self, this: &BlockEntity, api: Api) {
         this.base().initialize(api.clone());
-        if api.side() == EnumAppSide::Server {
+        if api.side() == AppSide::Server {
             let fire = this.clone();
             this.register_game_tick_listener(
                 move |_| {
-                    let near =
-                        fire.api()
-                            .world()
-                            .get_entities_around(fire.pos().center(), 16.0, 8.0);
+                    let near = fire
+                        .api()
+                        .world()
+                        .entities_around(fire.pos().center(), 16.0, 8.0);
                     debug!("{} creatures near the fire", near.len());
                 },
                 1000,
@@ -193,12 +193,7 @@ impl Borrowck {
         }
     }
 
-    fn from_tree_attributes(
-        &self,
-        this: &BlockEntity,
-        tree: Option<ITreeAttribute>,
-        world: IWorldAccessor,
-    ) {
+    fn from_tree_attributes(&self, this: &BlockEntity, tree: Option<ITreeAttribute>, world: World) {
         this.base().from_tree_attributes(tree.clone(), world);
         if let Some(tree) = tree {
             self.seen.set(tree.get_int("seen"));
@@ -246,7 +241,7 @@ fn prey(task: &AiTaskBase) -> Option<Entity> {
     let hunter = task.entity()?;
     let here = hunter.pos().xyz();
     task.world()
-        .get_entities_around(here, 24.0, 6.0)
+        .entities_around(here, 24.0, 6.0)
         .iter()
         .find(|other| other.code().is_some_and(|code| code == "game:player"))
 }
@@ -256,7 +251,7 @@ struct Compass;
 
 #[vsferris::class(HudElement)]
 impl Compass {
-    fn new(_api: ICoreClientAPI) -> Self {
+    fn new(_api: ClientApi) -> Self {
         Self
     }
 
@@ -288,7 +283,7 @@ struct Realms;
 
 #[vsferris::class(MapLayer)]
 impl Realms {
-    fn new(_api: ICoreAPI, _map: IWorldMapManager) -> Self {
+    fn new(_api: Api, _map: IWorldMapManager) -> Self {
         Self
     }
 
@@ -300,14 +295,14 @@ impl Realms {
         "realms".to_owned()
     }
 
-    fn data_side(&self) -> EnumMapAppSide {
-        EnumMapAppSide::Client
+    fn data_side(&self) -> MapAppSide {
+        MapAppSide::Client
     }
 }
 
 /// Heavy work away from the game: the cheapest way across a grid of walking costs.
 #[allow(dead_code)]
-fn plan_a_route(api: &ICoreServerAPI, costs: Vec<Vec<u32>>) {
+fn plan_a_route(api: &ServerApi, costs: Vec<Vec<u32>>) {
     fn cheapest(costs: Vec<Vec<u32>>) -> u32 {
         let mut row = vec![u32::MAX; costs.first().map_or(0, Vec::len)];
         for (y, line) in costs.iter().enumerate() {
@@ -336,10 +331,10 @@ fn plan_a_route(api: &ICoreServerAPI, costs: Vec<Vec<u32>>) {
 
 /// Calls that may fail, such as into a mod that may not be there.
 #[allow(dead_code)]
-fn greet_another_mod(api: &ICoreServerAPI) {
+fn greet_another_mod(api: &ServerApi) {
     let outcome = try_call(|| {
         api.mod_loader()
-            .get_mod_system("Other.ModSystem")
+            .mod_system("Other.ModSystem")
             .and_then(|system| system.call_dynamic("Greet", &["hello".into()]))
     });
     if let Err(error) = outcome {
@@ -355,13 +350,13 @@ struct Toggle;
 impl Toggle {}
 
 #[allow(dead_code)]
-fn a_toggle(api: ICoreClientAPI, bounds: ElementBounds) -> GuiElementSwitch {
+fn a_toggle(api: ClientApi, bounds: ElementBounds) -> GuiElementSwitch {
     Toggle.instantiate(api, |on| info!("toggled: {on}"), Some(bounds), 30.0, 4.0)
 }
 
 /// The standard library works, and generics take their types from Rust.
 #[allow(dead_code)]
-fn keep_a_ledger(api: &ICoreServerAPI) -> std::io::Result<()> {
+fn keep_a_ledger(api: &ServerApi) -> std::io::Result<()> {
     let folder = std::path::PathBuf::from(api.get_or_create_data_path("tour"));
     std::fs::write(folder.join("ledger.txt"), "opened\n")?;
 

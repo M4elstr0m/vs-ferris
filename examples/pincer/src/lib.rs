@@ -16,11 +16,11 @@ struct Pincer;
 
 #[vsferris::class(ModSystem)]
 impl Pincer {
-    fn start(&self, api: ICoreAPI) {
+    fn start(&self, api: Api) {
         api.register_collectible_behavior_class("PincerInfo", &class_of::<PincerInfo>());
     }
 
-    fn start_server_side(&self, api: ICoreServerAPI) {
+    fn start_server_side(&self, api: ServerApi) {
         api.event()
             .register_game_tick_listener(on(Self::update_glow), 500);
     }
@@ -64,9 +64,9 @@ fn is_bug(code: &str) -> bool {
     BUGS.iter().any(|bug| code.starts_with(bug))
 }
 
-fn bug_near(world: &IWorldAccessor, position: Vec3d) -> bool {
+fn bug_near(world: &World, position: Vec3d) -> bool {
     world
-        .get_entities_around(position, RANGE, RANGE)
+        .entities_around(position, RANGE, RANGE)
         .iter()
         .filter(|entity| entity.alive())
         .filter_map(|entity| entity.code())
@@ -78,11 +78,11 @@ struct PincerInfo;
 
 #[vsferris::class(CollectibleBehavior)]
 impl PincerInfo {
-    fn get_held_item_info(
+    fn held_item_info(
         &self,
         slot: Option<ItemSlot>,
         description: Option<StringBuilder>,
-        _world: IWorldAccessor,
+        _world: World,
         _with_debug_info: bool,
     ) {
         let (Some(stack), Some(description)) =

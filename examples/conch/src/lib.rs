@@ -11,7 +11,7 @@ struct ConchMod;
 
 #[vsferris::class(ModSystem)]
 impl ConchMod {
-    fn start(&self, api: ICoreAPI) {
+    fn start(&self, api: Api) {
         api.register_item_class("Conch", &class_of::<Conch>());
     }
 }
@@ -29,20 +29,20 @@ impl Conch {
         _block: Option<BlockSelection>,
         _entity: Option<EntitySelection>,
         first: bool,
-        handling: &mut EnumHandHandling,
+        handling: &mut HandHandling,
     ) {
         let Some(blower) = by_entity else { return };
-        if first && blower.world().side() == EnumAppSide::Server {
+        if first && blower.world().side() == AppSide::Server {
             blow(&blower.world(), blower.pos().xyz());
         }
-        *handling = EnumHandHandling::PreventDefault;
+        *handling = HandHandling::PreventDefault;
     }
 }
 
 /// Sounds the conch, and marks the creatures that hear it.
-fn blow(world: &IWorldAccessor, at: Vec3d) {
+fn blow(world: &World, at: Vec3d) {
     world.sound_at(CALL, at);
-    for creature in world.get_entities_around(at, REACH, REACH).iter() {
+    for creature in world.entities_around(at, REACH, REACH).iter() {
         creature.watched_attributes().set_bool(HEARD, true);
     }
 }

@@ -110,7 +110,7 @@ internal sealed class Model
         var definition = new TypeDef
         {
             Clr = type,
-            Rust = Names.TypeName(type),
+            Rust = Naming.TypeName(type),
             // A namespace named after its assembly is not said twice.
             Module = under == null ? Names.Module(type.Namespace)
                 : under.Concat(Names.Module(type.Namespace).SkipWhile((part, i) => i == 0 && part == under[^1])).ToArray(),
@@ -149,9 +149,19 @@ internal sealed class Model
         // Type names double as macro names, so they are unique across all modules.
         var taken = new HashSet<string> { "Object", "Type", "Option", "Vec", "String", "Box", "Result", "Some", "None" };
         var wrappers = Wrappers.Values.OrderBy(t => t.Clr.FullName, StringComparer.Ordinal).ToList();
-        foreach (var definition in Types.Concat(Enums).Concat(wrappers))
+        foreach (var definition in Types.Concat(Enums).Concat(wrappers)
+            .OrderBy(d => Rank(d.Clr))
+            .ThenByDescending(d => Naming.Chosen(d.Clr))
+            .ThenByDescending(d => d.Rust == Naming.Prefixed(d.Clr))
+            .ThenBy(d => d.Clr.IsEnum)
+            .ThenBy(d => d.Clr.FullName, StringComparer.Ordinal))
         {
             var wanted = definition.Rust;
+            if (taken.Add(wanted)) continue;
+            definition.Rust = Naming.Prefixed(definition.Clr);
+            if (definition.Rust != wanted && taken.Add(definition.Rust)) continue;
+            if (Rank(definition.Clr) == 2) definition.Rust = "Engine" + wanted;
+            wanted = definition.Rust;
             for (var index = 2; !taken.Add(definition.Rust); index++) definition.Rust = wanted + index;
         }
 
@@ -191,6 +201,14 @@ internal sealed class Model
             }
         }
     }
+
+    // Who gets a contested short name: the API, then the game's mods, then its engine.
+    private static int Rank(Type type) => type.Assembly.GetName().Name switch
+    {
+        "VintagestoryLib" => 2,
+        "VSEssentials" or "VSSurvivalMod" or "VSCreativeMod" => 1,
+        _ => 0,
+    };
 
     private bool Visible(TypeDef from, Type type) =>
         ByType.TryGetValue(type, out var to) && Implies(from.Feature, to.Feature);

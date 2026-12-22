@@ -4,7 +4,7 @@
 //! The mesh builder of chiselled blocks. Its parameters are stack-only C# structs, which the
 //! generator cannot bind, so they are written out here.
 
-use crate::api::client::{ICoreClientAPI, MeshData};
+use crate::api::client::{ClientApi, MeshData};
 use crate::api::math_tools::BlockFacing;
 use crate::game_content::{BlockEntityMicroBlockVoxelMaterial, RefList};
 use crate::math::Vec3i;
@@ -12,7 +12,7 @@ use crate::rt::{NativePtr, Object, ObjectType, closure, raw, rt_import};
 
 /// C#'s `BlockEntityMicroBlock.GenFaceInfo`: the face being meshed.
 pub struct MicroblockFace {
-    pub api: ICoreClientAPI,
+    pub api: ClientApi,
     pub mesh: MeshData,
     /// Four numbers in native memory: `originalBounds`.
     pub original_bounds: NativePtr,

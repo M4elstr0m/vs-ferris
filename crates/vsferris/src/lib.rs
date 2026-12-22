@@ -15,7 +15,7 @@
 //!
 //! #[vsferris::class(ModSystem)]
 //! impl Hello {
-//!     fn start_server_side(&self, api: ICoreServerAPI) {
+//!     fn start_server_side(&self, api: ServerApi) {
 //!         api.logger().notification("Hello from Rust", &[]);
 //!     }
 //! }

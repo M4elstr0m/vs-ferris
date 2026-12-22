@@ -3,7 +3,7 @@
 
 //! End to end tests: what `#[vsferris::test]` functions run with, under `vsferris test`.
 //!
-//! A test is a function of nothing, of the [server API](ICoreServerAPI) or of a [`Test`], and may
+//! A test is a function of nothing, of the [server API](ServerApi) or of a [`Test`], and may
 //! be `async`. While it waits, the server goes on ticking, so that timers fire, block entities
 //! update and creatures think. It can bring in players of its own with [`Test::join`]: each one
 //! connects to the server and speaks the game's protocol, as a person's game does.
@@ -28,8 +28,8 @@ use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 use crate::api::common::entities::Entity;
-use crate::api::common::{EntityPlayer, EnumGameMode, ItemStack};
-use crate::api::server::{ICoreServerAPI, IServerPlayer};
+use crate::api::common::{EntityPlayer, GameMode, ItemStack};
+use crate::api::server::{ServerApi, ServerPlayer};
 use crate::math::{BlockPos, Vec3d};
 use crate::network::Channel;
 use crate::rt::{object, rt_import, server_api, str_parts, string};
@@ -44,7 +44,7 @@ pub struct Test(());
 
 impl Test {
     /// The server the test runs on.
-    pub fn api(self) -> ICoreServerAPI {
+    pub fn api(self) -> ServerApi {
         server_api().expect("tests run on the server")
     }
 
@@ -109,7 +109,7 @@ impl Test {
             panic!("{name} could not join: {}", player.why_lost());
         }
         if let Some(data) = player.server().world_data() {
-            data.set_current_game_mode(EnumGameMode::Survival);
+            data.set_current_game_mode(GameMode::Survival);
         }
         player.move_to(self.origin().center()).await;
         player
@@ -134,7 +134,7 @@ impl TestPlayer {
     }
 
     /// The player as the server has it, to look at or to change.
-    pub fn server(&self) -> IServerPlayer {
+    pub fn server(&self) -> ServerPlayer {
         let host = rt_import!("bot_player", fn(bot: i32) -> u32);
         object(unsafe { host(self.id) })
             .unwrap_or_else(|| panic!("{} is no longer on the server", self.name))
@@ -443,7 +443,7 @@ impl TestArgument for Test {
     }
 }
 
-impl TestArgument for ICoreServerAPI {
+impl TestArgument for ServerApi {
     fn provide(test: Test) -> Self {
         test.api()
     }

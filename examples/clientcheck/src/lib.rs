@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
-use vsferris::api::client::{EnumRenderStage, GlKeys, IRenderer};
+use vsferris::api::client::{GlKeys, RenderStage, Renderer};
 use vsferris::prelude::*;
 
 const PING: Channel<Ping> = Channel::new("clientcheck:ping");
@@ -32,12 +32,12 @@ struct ClientCheck;
 
 #[vsferris::class(ModSystem)]
 impl ClientCheck {
-    fn start(&self, api: ICoreAPI) {
+    fn start(&self, api: Api) {
         PING.register(&api);
         PONG.register(&api);
     }
 
-    fn start_server_side(&self, api: ICoreServerAPI) {
+    fn start_server_side(&self, api: ServerApi) {
         PING.on_client_message(&api, |player, Ping| {
             PONG.send_to(
                 &player,
@@ -48,18 +48,17 @@ impl ClientCheck {
         });
     }
 
-    fn start_client_side(&self, api: ICoreClientAPI) {
+    fn start_client_side(&self, api: ClientApi) {
         let results = Results::default();
 
         let frames = Rc::new(Cell::new(0u32));
         let renderer = Frames {
             drawn: Rc::clone(&frames),
         };
-        let renderer = renderer.instantiate().cast::<IRenderer>();
+        let renderer = renderer.instantiate().cast::<Renderer>();
         note(&results, "a renderer made in Rust", renderer.is_some());
         if let Some(renderer) = renderer {
-            api.event()
-                .register_renderer(&renderer, EnumRenderStage::Ortho);
+            api.event().register_renderer(&renderer, RenderStage::Ortho);
         }
 
         let answers = Rc::clone(&results);
@@ -119,7 +118,7 @@ impl ClientCheck {
 }
 
 // The server's half of what needs a player.
-fn check_player(player: &IServerPlayer) -> Vec<(String, bool)> {
+fn check_player(player: &ServerPlayer) -> Vec<(String, bool)> {
     let results = Results::default();
     let told = try_call(|| player.tell("Client check: the server says hello."));
     note(&results, "a chat line from the server", told.is_ok());
@@ -136,7 +135,7 @@ fn check_player(player: &IServerPlayer) -> Vec<(String, bool)> {
     results.take()
 }
 
-fn report(api: &ICoreClientAPI, results: &[(String, bool)]) {
+fn report(api: &ClientApi, results: &[(String, bool)]) {
     for (name, passed) in results {
         if *passed {
             info!("CLIENTCHECK ok: {name}");
@@ -158,9 +157,9 @@ struct Frames {
 #[vsferris::class]
 impl Frames {}
 
-#[vsferris::implements(IRenderer)]
+#[vsferris::implements(Renderer)]
 impl Frames {
-    fn on_render_frame(&self, _delta_time: f32, _stage: EnumRenderStage) {
+    fn on_render_frame(&self, _delta_time: f32, _stage: RenderStage) {
         self.drawn.set(self.drawn.get().saturating_add(1));
     }
 
@@ -179,7 +178,7 @@ struct Board;
 
 #[vsferris::class(HudElement)]
 impl Board {
-    fn new(_api: ICoreClientAPI) -> Self {
+    fn new(_api: ClientApi) -> Self {
         Self
     }
 

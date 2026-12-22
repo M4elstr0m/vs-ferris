@@ -14,6 +14,8 @@ internal sealed class Namer
         "new", "instantiate", "arg",
     };
 
+    public static bool IsReserved(string name) => Array.IndexOf(Reserved, name) >= 0;
+
     private readonly HashSet<string> used = new(Reserved);
     private readonly Dictionary<string, List<(string Name, string Type)>> primaries = new();
 
@@ -39,7 +41,7 @@ internal sealed class Namer
     {
         var wanted = shortName == stem
             ? stem + "_with"
-            : shortName + "_and_" + string.Join("_", optional.Take(3).Select(p => p.Name));
+            : shortName + "_and_" + string.Join("_", Naming.Coordinates(optional.Select(p => p.Name).ToList()).Take(2));
         return used.Add(wanted) ? wanted : Claim(stem + "_with", parameters);
     }
 
@@ -57,14 +59,30 @@ internal sealed class Namer
         var lookup = name.StartsWith("get", StringComparison.Ordinal) || name.StartsWith("find", StringComparison.Ordinal)
             || name.StartsWith("remove", StringComparison.Ordinal) || name.StartsWith("has", StringComparison.Ordinal)
             || name.StartsWith("try", StringComparison.Ordinal);
-        var extra = parameters.Where(p => primary.All(q => q.Name != p.Name)).Select(p => p.Name).Take(3).ToList();
+        var added = parameters.Where(p => primary.All(q => q.Name != p.Name)).Select(p => p.Name).ToList();
         var joint = lookup || parameters.Count <= primary.Count ? "_by_" : "_with_";
-        if (extra.Count > 0 && used.Add(name + joint + string.Join("_", extra)))
-            return name + joint + string.Join("_", extra);
+        // Two words say which overload it is; a third only when two are not enough.
+        var extra = Naming.Coordinates(added);
+        // `play_sound_at_player`, not `play_sound_at_by_at_player`.
+        if (extra.Count > 0 && extra[0].Split('_') is [var first, _, ..] && first is "at" or "by" or "for" or "from" or "to" or "on" or "in")
+        {
+            var stem = name.EndsWith("_" + first, StringComparison.Ordinal) ? name[..^(first.Length + 1)] : name;
+            var worded = stem + "_" + extra[0];
+            if (used.Add(worded)) return worded;
+        }
+        for (var words = 2; words <= 3; words++)
+        {
+            if (extra.Count > 0 && used.Add(name + joint + string.Join("_", extra.Take(words))))
+                return name + joint + string.Join("_", extra.Take(words));
+        }
 
-        var changed = parameters.Where((p, i) => i >= primary.Count || primary[i].Type != p.Type).Select(p => p.Type).Take(3).ToList();
-        if (changed.Count > 0 && used.Add(name + "_of_" + string.Join("_", changed)))
-            return name + "_of_" + string.Join("_", changed);
+        var changed = parameters.Where((p, i) => i >= primary.Count || primary[i].Type != p.Type).Select(p => p.Type).Distinct().Take(3).ToList();
+        if (changed.Count > 0 && used.Add(name + "_" + string.Join("_", changed)))
+            return name + "_" + string.Join("_", changed);
+
+        var all = parameters.Select(p => p.Type).ToList();
+        if (all.Count is > 0 and <= 3 && used.Add(name + "_" + string.Join("_", all)))
+            return name + "_" + string.Join("_", all);
 
         for (var index = 2; ; index++)
         {

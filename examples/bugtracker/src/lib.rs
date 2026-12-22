@@ -29,12 +29,12 @@ struct BugTracker {
 
 #[vsferris::class(ModSystem)]
 impl BugTracker {
-    fn start(&self, api: ICoreAPI) {
+    fn start(&self, api: Api) {
         ASK.register(&api);
         TALLY.register(&api);
     }
 
-    fn start_server_side(&self, api: ICoreServerAPI) {
+    fn start_server_side(&self, api: ServerApi) {
         self.tally.set(storage::load(KEY).unwrap_or_default());
 
         let tally = Rc::clone(&self.tally);
@@ -54,7 +54,7 @@ impl BugTracker {
         });
     }
 
-    fn start_client_side(&self, api: ICoreClientAPI) {
+    fn start_client_side(&self, api: ClientApi) {
         let screen = Screen::default();
         let shown = Rc::clone(&screen.tally);
         let dialog = screen.instantiate(api.clone());
@@ -118,7 +118,7 @@ impl Screen {
 
 #[vsferris::class(GuiDialog)]
 impl Screen {
-    fn new(_api: ICoreClientAPI) -> Self {
+    fn new(_api: ClientApi) -> Self {
         Self::default()
     }
 

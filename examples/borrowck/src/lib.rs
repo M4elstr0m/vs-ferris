@@ -13,7 +13,7 @@ struct BorrowckMod;
 
 #[vsferris::class(ModSystem)]
 impl BorrowckMod {
-    fn start(&self, api: ICoreAPI) {
+    fn start(&self, api: Api) {
         api.register_block_class("Borrowck", &class_of::<Checker>());
         api.register_block_entity_class("Borrowck", &class_of::<Watch>());
     }
@@ -28,20 +28,20 @@ impl Checker {
     fn on_block_interact_start(
         &self,
         this: &Block,
-        world: IWorldAccessor,
-        by_player: Option<IPlayer>,
+        world: World,
+        by_player: Option<Player>,
         selection: Option<BlockSelection>,
     ) -> bool {
         let watch = selection
             .as_ref()
-            .and_then(|at| world.block_accessor().get_block_entity(at.position()))
+            .and_then(|at| world.block_accessor().block_entity(at.position()))
             .and_then(|entity| entity.rust_state::<Watch>());
         let Some(watch) = watch else {
             return this
                 .base()
                 .on_block_interact_start(world, by_player, selection);
         };
-        if let Some(player) = by_player.and_then(|player| player.cast::<IServerPlayer>()) {
+        if let Some(player) = by_player.and_then(|player| player.cast::<ServerPlayer>()) {
             let most = watch.most.get();
             player.tell(&Lang::get("borrowck:report", &[most.into()]));
         }
@@ -56,9 +56,9 @@ struct Watch {
 }
 
 impl Watch {
-    fn look(&self, world: &IWorldAccessor, from: Vec3d) {
+    fn look(&self, world: &World, from: Vec3d) {
         let bugs = world
-            .get_entities_around(from, REACH, REACH)
+            .entities_around(from, REACH, REACH)
             .iter()
             .filter(|entity| entity.alive())
             .filter_map(|entity| entity.code())
@@ -70,9 +70,9 @@ impl Watch {
 
 #[vsferris::class(BlockEntity)]
 impl Watch {
-    fn initialize(&self, this: &BlockEntity, api: ICoreAPI) {
+    fn initialize(&self, this: &BlockEntity, api: Api) {
         this.base().initialize(api.clone());
-        if api.side() != EnumAppSide::Server {
+        if api.side() != AppSide::Server {
             return;
         }
         let checker = this.clone();
@@ -93,12 +93,7 @@ impl Watch {
         }
     }
 
-    fn from_tree_attributes(
-        &self,
-        this: &BlockEntity,
-        tree: Option<ITreeAttribute>,
-        world: IWorldAccessor,
-    ) {
+    fn from_tree_attributes(&self, this: &BlockEntity, tree: Option<ITreeAttribute>, world: World) {
         this.base().from_tree_attributes(tree.clone(), world);
         if let Some(tree) = tree {
             self.most.set(tree.get_int("most"));
@@ -115,7 +110,7 @@ async fn a_player_places_it_and_reads_its_report(test: Test) {
     player.place_block(at).await;
     let entity = world
         .block_accessor()
-        .get_block_entity(at)
+        .block_entity(at)
         .expect("a block entity");
     let watch = entity.rust_state::<Watch>().expect("ours");
 

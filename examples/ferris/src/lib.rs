@@ -13,7 +13,7 @@ struct FerrisMod;
 
 #[vsferris::class(ModSystem)]
 impl FerrisMod {
-    fn start(&self, _api: ICoreAPI) {
+    fn start(&self, _api: Api) {
         AiTaskRegistry::register::<HuntBugs>("huntbugs");
     }
 }
@@ -63,7 +63,7 @@ impl HuntBugs {
 fn nearest_bug(crab: &EntityAgent) -> Option<Entity> {
     let here = crab.pos().xyz();
     crab.world()
-        .get_entities_around(here, SIGHT, 8.0)
+        .entities_around(here, SIGHT, 8.0)
         .iter()
         .filter(|other| other.alive())
         .filter(|other| {

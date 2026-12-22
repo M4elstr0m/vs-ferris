@@ -27,7 +27,7 @@ pub fn class(arguments: TokenStream, item: TokenStream) -> TokenStream {
     expand(&block, &base, true).into()
 }
 
-/// Implements a C# interface: `#[implements(IRenderer)] impl Outline { ... }`.
+/// Implements a C# interface: `#[implements(Renderer)] impl Outline { ... }`.
 ///
 /// The type also needs `#[class]` or `#[class(SomeBase)]` on one of its `impl` blocks.
 #[proc_macro_attribute]
@@ -42,7 +42,7 @@ pub fn implements(arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// with `assert!`, by returning an `Err`, when a call into the game throws outside `try_call`, or
 /// by taking longer than its time limit: 30 seconds, or what `timeout = 60` says.
 ///
-/// The function takes nothing, an `ICoreServerAPI` or a `vsferris::testing::Test`, and may be
+/// The function takes nothing, a `ServerApi` or a `vsferris::testing::Test`, and may be
 /// `async`. The server keeps ticking while it waits, and `Test::join` brings in players: see the
 /// `vsferris::testing` module. It is left out of the mods you ship.
 ///
@@ -75,7 +75,7 @@ pub fn test(arguments: TokenStream, item: TokenStream) -> TokenStream {
         _ => {
             return syn::Error::new_spanned(
                 &function.sig.inputs,
-                "a test takes nothing, an ICoreServerAPI or a Test",
+                "a test takes nothing, a ServerApi or a Test",
             )
             .to_compile_error()
             .into();

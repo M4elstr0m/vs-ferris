@@ -176,7 +176,7 @@ handlers!(A, B, C, D, E);
 handlers!(A, B, C, D, E, F2);
 
 /// Turns a method of the current object into a closure, for events and callbacks:
-/// `api.event().on_player_join(on(Self::greet))`.
+/// `api.event().on_player_connecting(on(Self::greet))`.
 pub fn on<M: 'static, Arguments, Result, F: Handler<M, Arguments, Result>>(
     method: F,
 ) -> F::Closure {

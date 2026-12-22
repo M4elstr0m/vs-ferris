@@ -59,9 +59,9 @@ struct MyMod;
 
 #[vsferris::class(ModSystem)]
 impl MyMod {
-    fn start_server_side(&self, api: ICoreServerAPI) {
+    fn start_server_side(&self, api: ServerApi) {
         info!("{}", Lang::get("$id:hello-world", &[]));
-        api.event().on_player_now_playing(on(Self::greet));
+        api.event().on_player_loaded(on(Self::greet));
         api.chat_commands()
             .create_with_name("hello")
             .with_description(&Lang::get("$id:command-hello", &[]))
@@ -71,12 +71,12 @@ impl MyMod {
 }
 
 impl MyMod {
-    fn greet(&self, player: IServerPlayer) {
+    fn greet(&self, player: ServerPlayer) {
         let greeting = Lang::get("$id:greeting", &[player.player_name().into()]);
         player.send_message(
             GlobalConstants::general_chat_group(),
             &greeting,
-            EnumChatType::Notification,
+            ChatType::Notification,
         );
     }
 

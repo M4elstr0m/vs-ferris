@@ -9,7 +9,7 @@ use std::mem::ManuallyDrop;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::api::common::ICoreAPI;
+use crate::api::common::Api;
 use crate::rt::{Arg, Slot, closure, rt_import};
 
 /// Runs `work` on another core, then `done` with its result on the game's main thread.
@@ -29,7 +29,7 @@ use crate::rt::{Arg, Slot, closure, rt_import};
 /// });
 /// ```
 pub fn background<I, O>(
-    api: impl Arg<ICoreAPI>,
+    api: impl Arg<Api>,
     input: I,
     work: fn(I) -> O,
     done: impl FnOnce(O) + 'static,

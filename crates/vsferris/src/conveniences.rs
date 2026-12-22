@@ -4,11 +4,9 @@
 //! What C# gets from implicit conversions and operators.
 
 use crate::api::common::entities::Entity;
-use crate::api::common::{
-    AssetLocation, EnumChatType, IPlayer, IWorldAccessor, ItemStack, TextCommandResult,
-};
+use crate::api::common::{AssetLocation, ChatType, ItemStack, Player, TextCommandResult, World};
 use crate::api::config::GlobalConstants;
-use crate::api::server::IServerPlayer;
+use crate::api::server::ServerPlayer;
 use crate::math::Vec3d;
 use crate::rt::null;
 
@@ -52,13 +50,13 @@ impl ItemStack {
     }
 }
 
-impl IWorldAccessor {
+impl World {
     /// A stack of the item or block with this code, if there is one.
     pub fn item_stack(&self, code: &str, size: i32) -> Option<ItemStack> {
-        match self.get_item(code) {
+        match self.item(code) {
             Some(item) => Some(ItemStack::new_with_item_and_stacksize(&item, size)),
             None => self
-                .get_block(code)
+                .block(code)
                 .map(|block| ItemStack::new_with_block_and_stacksize(&block, size)),
         }
     }
@@ -70,20 +68,20 @@ impl IWorldAccessor {
 
     /// Puts a new creature of this type, such as `"game:drifter-normal"`, into the world.
     pub fn spawn_creature(&self, code: &str, at: Vec3d) -> Option<Entity> {
-        let kind = self.get_entity_type(code)?;
+        let kind = self.entity_type(code)?;
         let creature = self.class_registry().create_entity(&kind);
-        creature.pos().set_pos_of_vec3d(at);
+        creature.pos().set_pos_vec3d(at);
         self.spawn_entity(&creature);
         Some(creature)
     }
 
     /// Plays a sound, such as `"game:sounds/creature/drifter-aggro"`, to all who are near.
     pub fn sound_at(&self, sound: &str, at: Vec3d) {
-        self.play_sound_at_with_location_posx_posy(sound, at.x, at.y, at.z);
+        self.play_sound_at_with_location_xyz(sound, at.x, at.y, at.z);
     }
 }
 
-impl IPlayer {
+impl Player {
     /// What the player holds in the selected hotbar slot.
     pub fn held_stack(&self) -> Option<ItemStack> {
         self.inventory_manager().active_hotbar_slot()?.itemstack()
@@ -95,13 +93,13 @@ impl IPlayer {
     }
 }
 
-impl IServerPlayer {
+impl ServerPlayer {
     /// Writes a line in the player's general chat.
     pub fn tell(&self, message: &str) {
         self.send_message(
             GlobalConstants::general_chat_group(),
             message,
-            EnumChatType::Notification,
+            ChatType::Notification,
         );
     }
 }

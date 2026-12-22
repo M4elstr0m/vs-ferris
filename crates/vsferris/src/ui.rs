@@ -4,8 +4,8 @@
 //! A plain panel of text and buttons, for screens that need nothing finer.
 
 use crate::api::client::{
-    CairoFont, ElementBounds, ElementStdBounds, EnumButtonStyle, EnumTextOrientation, GuiComposer,
-    ICoreClientAPI,
+    ButtonStyle, CairoFont, ClientApi, ElementBounds, ElementStdBounds, GuiComposer,
+    TextOrientation,
 };
 
 const ROW: i32 = 30;
@@ -69,7 +69,7 @@ impl Panel {
     }
 
     /// Builds the panel; `None` if the game cannot lay out a dialog yet.
-    pub fn compose(self, api: &ICoreClientAPI) -> Option<GuiComposer> {
+    pub fn compose(self, api: &ClientApi) -> Option<GuiComposer> {
         let dialog = ElementStdBounds::autosized_main_dialog()?;
         let background = ElementStdBounds::dialog_background()?;
         // The title bar covers the first row.
@@ -106,8 +106,8 @@ impl Panel {
                         true
                     },
                     &bounds,
-                    EnumButtonStyle::Normal,
-                    EnumTextOrientation::Center,
+                    ButtonStyle::Normal,
+                    TextOrientation::Center,
                 ),
             };
         }

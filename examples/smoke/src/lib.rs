@@ -5,13 +5,13 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
-use vsferris::api::common::EnumInteractMode;
+use vsferris::api::common::InteractMode;
 use vsferris::api::datastructures::{FastSmallDictionary, JsonObject};
 use vsferris::api::math_tools::IRandom;
-use vsferris::api::server::{EnumWorldGenPass, ITreeGenerator, TreeGenParams};
+use vsferris::api::server::{TreeGenParams, TreeGenerator, WorldGenPass};
 use vsferris::api::util::{ArrayExtensions, ObjectCacheUtil};
 use vsferris::game_content::RefList;
-use vsferris::game_content::{EnumMapAppSide, IWorldMapManager, WorldMapManager};
+use vsferris::game_content::{IWorldMapManager, MapAppSide, WorldMapManager};
 use vsferris::prelude::*;
 use vsferris::rt::NativeBuffer;
 use vsferris::{patch, storage};
@@ -49,7 +49,7 @@ struct Smoke {
 
 #[vsferris::class(ModSystem)]
 impl Smoke {
-    fn start(&self, api: ICoreAPI) {
+    fn start(&self, api: Api) {
         api.register_collectible_behavior_class("SmokeInfo", &class_of::<Info>());
         api.register_block_behavior_class("SmokeBeacon", &class_of::<Beacon>());
         api.register_entity_behavior_class("SmokeTracker", &class_of::<Tracker>());
@@ -59,13 +59,13 @@ impl Smoke {
         api.register_item_class("SmokeThing", &class_of::<Thing>());
         // A layer of the world map, chosen by type as C# does.
         api.mod_loader()
-            .get_mod_system_as::<WorldMapManager>()
+            .mod_system_as::<WorldMapManager>()
             .expect("the world map")
             .register_map_layer::<Realms>("smokerealms", 2.0);
         NUMBERS.register(&api);
     }
 
-    fn start_server_side(&self, api: ICoreServerAPI) {
+    fn start_server_side(&self, api: ServerApi) {
         api.event().on_entity_spawn(on(Self::saw_spawn));
         self.listener
             .set(api.event().register_game_tick_listener(on(Self::tick), 100));
@@ -145,12 +145,12 @@ impl Smoke {
         let spawn = world.default_spawn_position().xyz();
         let above = spawn.block_pos().offset(0, 3, 0);
 
-        let rock = world.get_block("game:rock-granite").expect("granite");
+        let rock = world.block("game:rock-granite").expect("granite");
         blocks.set_block(rock.block_id(), above);
-        check("set and read block", blocks.get_block_by_pos(above) == rock);
-        check("unknown block", world.get_block("game:nonsense").is_none());
+        check("set and read block", blocks.block_by_pos(above) == rock);
+        check("unknown block", world.block("game:nonsense").is_none());
 
-        let beacon = world.get_block(BEACON).expect("the beacon block");
+        let beacon = world.block(BEACON).expect("the beacon block");
         blocks.set_block(beacon.block_id(), above);
         check_block_entity(&world, above);
         blocks.set_block(0, above);
@@ -158,9 +158,9 @@ impl Smoke {
 
         check_helpers(&world, spawn);
 
-        let kind = world.get_entity_type(DRIFTER).expect("the drifter type");
+        let kind = world.entity_type(DRIFTER).expect("the drifter type");
         let drifter = world.class_registry().create_entity(&kind);
-        drifter.pos().set_pos_of_vec3d(spawn);
+        drifter.pos().set_pos_vec3d(spawn);
         world.spawn_entity(&drifter);
         check(
             "entity code",
@@ -173,14 +173,14 @@ impl Smoke {
         check("entity alive", drifter.alive());
 
         let health = drifter
-            .get_behavior_as::<EntityBehaviorHealth>()
+            .behavior_as::<EntityBehaviorHealth>()
             .expect("the health behavior");
         check("entity health", health.health() > 0.0);
         health.set_health(8.0);
         check("set health", health.health() == 8.0);
         let blow = DamageSource::new();
         blow.set_source(EnumDamageSource::Internal);
-        blow.set_type(EnumDamageType::BluntAttack);
+        blow.set_type(DamageType::BluntAttack);
         drifter.receive_damage(&blow, 4.0);
         check("damage altered by entity behavior", health.health() == 6.0);
 
@@ -191,7 +191,7 @@ impl Smoke {
         );
 
         let tracker = drifter
-            .get_behavior("SmokeTracker")
+            .behavior("SmokeTracker")
             .and_then(|behavior| behavior.rust_state::<Tracker>());
         check(
             "state of a behavior written in Rust",
@@ -201,12 +201,12 @@ impl Smoke {
         check(
             "entities around",
             world
-                .get_entities_around(spawn, 5.0, 5.0)
+                .entities_around(spawn, 5.0, 5.0)
                 .iter()
                 .any(|found| found == drifter),
         );
 
-        let stick = world.get_item("game:stick").expect("the stick item");
+        let stick = world.item("game:stick").expect("the stick item");
         let stack = ItemStack::new_with_item_and_stacksize(&stick, 3);
         check(
             "spawn item",
@@ -234,12 +234,12 @@ impl Smoke {
             self.renamed
                 .borrow()
                 .as_ref()
-                .is_some_and(|stack| stack.get_name() == "Clawblade"),
+                .is_some_and(|stack| stack.name() == "Clawblade"),
         );
         if let Some(drifter) = self.drifter.borrow().as_ref() {
             check("spawn event", self.spawned.borrow().contains(drifter));
             let patrol = drifter
-                .get_behavior_as::<EntityBehaviorTaskAI>()
+                .behavior_as::<EntityBehaviorTaskAi>()
                 .and_then(|ai| ai.task_manager());
             check(
                 "AI task written in Rust is installed",
@@ -314,7 +314,7 @@ struct Quest {
     reward: u32,
 }
 
-fn check_assets(api: &ICoreAPI) {
+fn check_assets(api: &Api) {
     check(
         "JSON asset",
         storage::load_asset::<Quest>(api, "smoke:config/quests/borrow.json")
@@ -338,7 +338,7 @@ fn check_collections() {
 }
 
 // What a C# mod does with .NET, a Rust mod does with its standard library.
-fn check_std(api: &ICoreAPI) {
+fn check_std(api: &Api) {
     use std::io::{Read, Seek, SeekFrom, Write};
     use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -414,7 +414,7 @@ fn check_idioms() {
     );
     check(
         "an enum prints its name",
-        format!("{:?}", EnumChatType::Notification) == "EnumChatType::Notification",
+        format!("{:?}", ChatType::Notification) == "ChatType::Notification",
     );
     let names: List<String> = ["Claw", "Shell"].into_iter().map(String::from).collect();
     let mut joined = String::new();
@@ -429,7 +429,7 @@ fn check_idioms() {
 }
 
 // What needs a type argument chosen in Rust.
-fn check_generics(api: &ICoreAPI) {
+fn check_generics(api: &Api) {
     let small = FastSmallDictionary::<String, i32>::new(2);
     let one = "one".to_owned();
     small.add_with_key_value(&one, &1);
@@ -509,9 +509,9 @@ fn check_patch_kinds() {
     transpiler.cancel();
 }
 
-fn check_generic_override(world: &IWorldAccessor) {
-    let thing = world.get_item("smoke:thing").expect("the thing");
-    let found = thing.get_collectible_interface::<Item>();
+fn check_generic_override(world: &World) {
+    let thing = world.item("smoke:thing").expect("the thing");
+    let found = thing.collectible_interface::<Item>();
     check(
         "a generic virtual method written in Rust",
         found.is_some_and(|found| found.item_id() == thing.item_id()),
@@ -524,7 +524,7 @@ struct Thing;
 
 #[vsferris::class(Item)]
 impl Thing {
-    fn get_collectible_interface(&self, this: &Item, asked: Type) -> Option<Object> {
+    fn collectible_interface(&self, this: &Item, asked: Type) -> Option<Object> {
         // The game asks for its own interfaces while it loads; only answer for what this is.
         asked
             .to_string()
@@ -552,8 +552,8 @@ fn check_reflection() {
     );
 }
 
-fn check_block_entity(world: &IWorldAccessor, position: BlockPos) {
-    let entity = world.block_accessor().get_block_entity(position);
+fn check_block_entity(world: &World, position: BlockPos) {
+    let entity = world.block_accessor().block_entity(position);
     let Some((entity, watch)) =
         entity.and_then(|entity| Some((entity.clone(), entity.rust_state::<Watch>()?)))
     else {
@@ -573,9 +573,9 @@ fn check_block_entity(world: &IWorldAccessor, position: BlockPos) {
     check("block entity loads", watch.seen.get() == 9);
 }
 
-fn check_interface(world: &IWorldAccessor, position: BlockPos) {
+fn check_interface(world: &World, position: BlockPos) {
     let grower = Grower::default().instantiate();
-    let generator = grower.cast::<ITreeGenerator>();
+    let generator = grower.cast::<TreeGenerator>();
     check("class implements an interface", generator.is_some());
     if let Some(generator) = generator {
         generator.grow_tree(
@@ -601,11 +601,11 @@ struct Grower {
 #[vsferris::class]
 impl Grower {}
 
-#[vsferris::implements(ITreeGenerator)]
+#[vsferris::implements(TreeGenerator)]
 impl Grower {
     fn grow_tree(
         &self,
-        _blocks: IBlockAccessor,
+        _blocks: BlockAccessor,
         position: BlockPos,
         _parameters: Option<TreeGenParams>,
         _random: Option<IRandom>,
@@ -622,7 +622,7 @@ struct Watch {
 
 #[vsferris::class(BlockEntity)]
 impl Watch {
-    fn initialize(&self, this: &BlockEntity, api: ICoreAPI) {
+    fn initialize(&self, this: &BlockEntity, api: Api) {
         this.base().initialize(api);
         self.initialized.set(true);
     }
@@ -634,12 +634,7 @@ impl Watch {
         }
     }
 
-    fn from_tree_attributes(
-        &self,
-        this: &BlockEntity,
-        tree: Option<ITreeAttribute>,
-        world: IWorldAccessor,
-    ) {
+    fn from_tree_attributes(&self, this: &BlockEntity, tree: Option<ITreeAttribute>, world: World) {
         this.base().from_tree_attributes(tree.clone(), world);
         if let Some(tree) = tree {
             self.seen.set(tree.get_int("seen"));
@@ -650,9 +645,9 @@ impl Watch {
 fn check_patching(stack: &ItemStack) {
     let patched = patch::method("Vintagestory.API.Common.ItemStack", "GetName")
         .postfix(|call| call.set_result(Object::from("Pincer")));
-    check("Harmony patch", stack.get_name() == "Pincer");
+    check("Harmony patch", stack.name() == "Pincer");
     patched.cancel();
-    check("patch removed", stack.get_name() != "Pincer");
+    check("patch removed", stack.name() != "Pincer");
 }
 
 // Drops the subscription and makes .NET collect garbage: the patch must survive both.
@@ -675,11 +670,11 @@ struct Beacon;
 
 #[vsferris::class(BlockBehavior)]
 impl Beacon {
-    fn on_block_placed(&self, _: IWorldAccessor, _: BlockPos, _: &mut EnumHandling) {
+    fn on_block_placed(&self, _: World, _: BlockPos, _: &mut Handling) {
         check("block behavior placed", true);
     }
 
-    fn on_block_removed(&self, _: IWorldAccessor, _: BlockPos, _: &mut EnumHandling) {
+    fn on_block_removed(&self, _: World, _: BlockPos, _: &mut Handling) {
         check("block behavior removed", true);
     }
 }
@@ -754,7 +749,7 @@ fn primes_below(limit: u32) -> usize {
 }
 
 // What fails inside `try_call` comes back as an error and the mod carries on.
-fn check_failures(api: &ICoreServerAPI) {
+fn check_failures(api: &ServerApi) {
     let constructed = Rc::new(Cell::new(0));
     let count = constructed.clone();
     patch::constructor("Vintagestory.API.Common.DamageSource")
@@ -797,13 +792,13 @@ impl Npc {
         by: Option<EntityAgent>,
         slot: Option<ItemSlot>,
         hit: Vec3d,
-        mode: EnumInteractMode,
+        mode: InteractMode,
     ) {
         let _ = (by, slot, hit, mode);
         self.greeted.set(self.greeted.get() + 1);
     }
 
-    fn get_info_text(&self) -> String {
+    fn info_text(&self) -> String {
         "A traveller".to_owned()
     }
 }
@@ -813,7 +808,7 @@ struct Realms;
 
 #[vsferris::class(MapLayer)]
 impl Realms {
-    fn new(_api: ICoreAPI, _sink: IWorldMapManager) -> Self {
+    fn new(_api: Api, _sink: IWorldMapManager) -> Self {
         Self
     }
 
@@ -821,8 +816,8 @@ impl Realms {
         "Realms".to_owned()
     }
 
-    fn data_side(&self) -> EnumMapAppSide {
-        EnumMapAppSide::Server
+    fn data_side(&self) -> MapAppSide {
+        MapAppSide::Server
     }
 
     fn layer_group_code(&self) -> String {
@@ -839,10 +834,10 @@ const DEPTH: i32 = 3;
 
 impl Smoke {
     // Adds to chunks as they are generated, on the game's world generation thread.
-    fn generate_something(&self, api: &ICoreServerAPI) {
+    fn generate_something(&self, api: &ServerApi) {
         let planted = api
             .world()
-            .get_block(PLANTED)
+            .block(PLANTED)
             .expect("the block to plant")
             .block_id();
         let generated = self.generated.clone();
@@ -859,7 +854,7 @@ impl Smoke {
                     .set_at(DEPTH * 32 * 32, planted);
                 generated.set(Some((request.chunk_x(), request.chunk_z())));
             },
-            EnumWorldGenPass::TerrainFeatures,
+            WorldGenPass::TerrainFeatures,
             "standard",
         );
         // More of the world, so that generation happens after the handler is in place.
@@ -871,20 +866,20 @@ impl Smoke {
         let world = api.world();
         let found = self.generated.get().is_some_and(|(x, z)| {
             let pos = BlockPos::new(x * 32, DEPTH, z * 32);
-            let block = world.block_accessor().get_block_by_pos(pos);
+            let block = world.block_accessor().block_by_pos(pos);
             block.code().is_some_and(|code| code == PLANTED)
         });
         check("world generation from rust", found);
 
-        let kind = world.get_entity_type("smoke:npc");
+        let kind = world.entity_type("smoke:npc");
         let npc = world
             .class_registry()
             .create_entity(&kind.expect("the npc type"));
         npc.pos()
-            .set_pos_of_vec3d(world.default_spawn_position().xyz());
+            .set_pos_vec3d(world.default_spawn_position().xyz());
         world.spawn_entity(&npc);
         let hit = npc.pos().xyz();
-        npc.on_interact(null, null, hit, EnumInteractMode::Interact);
+        npc.on_interact(null, null, hit, InteractMode::Interact);
         check(
             "an entity class of the mod",
             npc.rust_state::<Npc>()
@@ -892,7 +887,7 @@ impl Smoke {
         );
         check(
             "its override answers the game",
-            npc.get_info_text() == "A traveller",
+            npc.info_text() == "A traveller",
         );
         check(
             "its attributes",
@@ -904,7 +899,7 @@ impl Smoke {
 }
 
 // The hand-written shortcuts that need no player.
-fn check_helpers(world: &IWorldAccessor, at: Vec3d) {
+fn check_helpers(world: &World, at: Vec3d) {
     let sticks = world.item_stack("game:stick", 3);
     check(
         "an item stack by code",
