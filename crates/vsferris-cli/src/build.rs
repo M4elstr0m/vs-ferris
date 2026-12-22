@@ -126,6 +126,11 @@ fn compile_rust(project: &Path) -> Result<(PathBuf, PathBuf)> {
             .env("CARGO_TARGET_DIR", project.join("target/bound"));
     }
     let mut child = command
+        // Gives `getrandom`, and so `rand`, the backend `vsferris` provides.
+        .args([
+            "--config",
+            "target.wasm32-unknown-unknown.rustflags=['--cfg','getrandom_backend=\"custom\"']",
+        ])
         .args([
             "build",
             "--release",

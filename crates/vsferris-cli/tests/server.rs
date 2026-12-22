@@ -154,6 +154,10 @@ fn mods_work_on_a_real_server() {
         "AI task keeps running",
         "args [\"one\", \"two\"]",
         "BRIDGE ok: members of a generic base class",
+        "SMOKE ok: background jobs",
+        "SMOKE ok: a panic is caught",
+        "SMOKE ok: a C# failure is caught",
+        "SMOKE ok: the rand crate works",
     ] {
         assert!(
             log.iter().any(|line| line.contains(expected)),

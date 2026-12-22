@@ -252,8 +252,9 @@ impl Smoke {
         );
         check("background jobs", self.jobs.get() == 4);
         info!("SMOKE done");
-        // Refused, and logged, so it comes after the checks that expect a clean log.
+        // What follows fails on purpose and is logged, so it comes after the clean log.
         let api = server_api().expect("the server");
+        check_failures(&api);
         background(
             &api,
             (),
@@ -531,4 +532,28 @@ fn primes_below(limit: u32) -> usize {
     (2..limit)
         .filter(|n| (2..).take_while(|d| d * d <= *n).all(|d| n % d != 0))
         .count()
+}
+
+// What fails inside `try_call` comes back as an error and the mod carries on.
+fn check_failures(api: &ICoreServerAPI) {
+    check(
+        "a panic is caught",
+        try_call(|| -> u32 { panic!("expected by the smoke test") }).is_err(),
+    );
+    check(
+        "a sound call passes",
+        try_call(|| api.world().seed()).is_ok(),
+    );
+    let missing = try_call(|| {
+        api.world()
+            .block_accessor()
+            .call_dynamic("NoSuchMethod", &[])
+    });
+    check("a C# failure is caught", missing.is_err());
+
+    let rolls: Vec<u8> = (0..32).map(|_| rand::random_range(1..=6)).collect();
+    check(
+        "the rand crate works",
+        rolls.iter().all(|r| (1..=6).contains(r)) && rolls.iter().any(|r| *r != rolls[0]),
+    );
 }

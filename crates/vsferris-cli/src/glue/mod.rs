@@ -69,7 +69,8 @@ fn guard(member: &str, name: &str, signature: &Signature) -> String {
         .map(|index| format!("a{index}"))
         .collect();
     let result = signature.result.unwrap_or("void");
-    let together = if name == "log" {
+    // A background job may log and draw random numbers, nothing else.
+    let together = if matches!(name, "log" | "random") {
         ""
     } else {
         "Together();\n        "

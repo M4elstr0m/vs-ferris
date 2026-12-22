@@ -9,5 +9,6 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+rand = "0.9.5"
 serde = { version = "1.0.230", features = ["derive"] }
 vsferris = { path = "../../crates/vsferris" }

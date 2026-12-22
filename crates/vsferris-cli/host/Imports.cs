@@ -48,6 +48,29 @@ internal sealed partial class GuestModule
         }, "{0}", message);
     }
 
+    private long rt_try(int run)
+    {
+        var failures = Vsf.Failures;
+        var call = Vsf.Begin(0);
+        try
+        {
+            export_vsf_run(run);
+        }
+        catch (Exception exception)
+        {
+            Vsf.Fail(call, "try_call", exception);
+            Vsf.Remember(exception);
+        }
+        finally
+        {
+            Vsf.End(call);
+        }
+        return Vsf.Pack(Vsf.Failures == failures ? null : Vsf.LastFailure);
+    }
+
+    private void rt_random(int destination, int length) =>
+        Random.Shared.NextBytes(memory.AsSpan(destination, length));
+
     private int rt_api(int side) => Vsf.Add(side == 0 ? (object)Vsf.Server : Vsf.Client);
 
     private void rt_unsubscribe(int subscription) => ((Subscription)Vsf.Get(subscription)).Cancel();

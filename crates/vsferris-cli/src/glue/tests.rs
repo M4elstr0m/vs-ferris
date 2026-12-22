@@ -26,6 +26,7 @@ fn stand_in(exports: &[String], namespace: &str) -> String {
          internal void export_vsf_closure(int id, int slots) {{ }}\n    \
          internal int export_vsf_alloc(int size, int align) => 0;\n    \
          internal void export_vsf_free(int pointer, int size, int align) {{ }}\n    \
+         internal void export_vsf_run(int run) {{ }}\n    \
          internal long export_vsf_job(int trampoline, int work, int pointer, int length) => 0;\n"
     );
     for (index, name) in exports.iter().enumerate() {

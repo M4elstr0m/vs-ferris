@@ -85,8 +85,21 @@ internal static partial class Vsf
 
     // A failed call into the game answers Rust with a default rather than unwinding through it,
     // which would leave whatever Rust was holding half done.
-    public static void Threw(string what, Exception exception) =>
+    public static void Threw(string what, Exception exception)
+    {
+        Remember(exception);
         Any?.Logger.Error("{0}", $"[{ModId}] {what} threw: {exception}");
+    }
+
+    // How many calls into the game have failed, and why the last one did, for `try_call`.
+    public static int Failures;
+    public static string LastFailure;
+
+    public static void Remember(Exception exception)
+    {
+        Failures++;
+        LastFailure = exception.InnerException?.Message ?? exception.Message;
+    }
 
     public static T Increment<T>(T value)
     {
