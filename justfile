@@ -1,0 +1,60 @@
+# Recipes call cargo and dotnet directly so that they work on Linux, macOS and Windows.
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+vsferris := "cargo run --quiet --package vsferris-cli --"
+
+# List the recipes
+default:
+    @just --list
+
+# Everything that must pass before merging (there is no CI)
+check: fmt-check lint test
+
+# Format the code
+fmt:
+    cargo fmt --all
+
+# Fail if the code is not formatted
+fmt-check:
+    cargo fmt --all --check
+
+# Lint for this machine and for the mod target
+lint:
+    cargo clippy --workspace --all-targets -- -D warnings
+    cargo clippy --target wasm32-unknown-unknown --package vsferris --package sting --package smoke -- -D warnings
+
+# Unit tests and the translator's differential test (no game needed)
+test:
+    cargo test --workspace
+
+# Run the test mods on a real dedicated server (needs the game, about a minute)
+smoke:
+    cargo test --package vsferris-cli --test server -- --ignored --nocapture
+
+# Generate the API reference in target/doc
+docs:
+    cargo doc --no-deps --package vsferris --package vsferris-abi --package vsferris-translate
+
+# Generate the API reference and open it in a browser
+docs-open:
+    cargo doc --no-deps --package vsferris --open
+
+# Install the vsferris command on this machine
+install-cli:
+    cargo install --path crates/vsferris-cli
+
+# Create a new mod project
+new path:
+    {{ vsferris }} new "{{ path }}"
+
+# Build a mod into its dist folder
+build path="examples/sting":
+    {{ vsferris }} build "{{ path }}"
+
+# Build a mod and copy it into the game's Mods folder
+install path="examples/sting":
+    {{ vsferris }} install "{{ path }}"
+
+# Run a mod on a throwaway local server
+server path="examples/sting":
+    {{ vsferris }} server "{{ path }}"
