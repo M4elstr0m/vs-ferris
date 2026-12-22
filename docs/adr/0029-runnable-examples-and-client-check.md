@@ -11,7 +11,7 @@ The only examples were test mods and snippets without assets. A game client cann
 
 - Four small, complete mods with assets: `warhorn` (item), `watchfire` (block and block entity), `sentinel` (creature with AI), `journal` (screen, hot key, network, save). Each has `#[vsferris::test]` checks, run by `just examples-test` and as part of `just smoke`. Models and textures are referenced from the game, never copied.
 - `clientcheck` exercises what needs a client or a player and writes `CLIENTCHECK` lines. A person runs it with `just client-check`.
-- An override's signature errors are reported at the method: the generated shim calls it through the author's own identifier.
+- The generated shim calls an override through the author's own identifier, so a wrong signature also notes the method. The error's first line still points at the attribute.
 
 ## Consequences
 

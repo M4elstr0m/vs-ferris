@@ -25,6 +25,11 @@ lint:
     cargo clippy --workspace --all-targets -- -D warnings
     cargo clippy --target wasm32-wasip1 --package vsferris --package sting --package smoke --package bench --package tour --package warhorn --package watchfire --package sentinel --package journal --package clientcheck -- -D warnings
 
+# Type check the tool for Windows and macOS (needs `rustup target add` for both)
+cross:
+    cargo clippy --target x86_64-pc-windows-gnu --package vsferris-cli -- -D warnings
+    cargo clippy --target x86_64-apple-darwin --package vsferris-cli -- -D warnings
+
 # Unit tests and the translator's differential test (no game needed)
 test:
     cargo test --workspace

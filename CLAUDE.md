@@ -8,6 +8,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 
 - The command is `vsferris` (never `ferris`). The project is `vs-ferris`.
 - No CI. `just check` before merging; `just smoke` after touching the host, translator or API (it needs the game).
+- Never run `just client-check` or `vsferris client` without `--dry-run`: they open the game on the author's desktop.
 - Commit as you go, Conventional Commits, one coherent change each. Branches `type/short-description`, merged into `main` with `--no-ff`. Do not push unless asked. Co-author lines are allowed here.
 - Record every decision as a new ADR and list it in the ADR index.
 - Hand-written public API items get doc comments (generated ones carry the game's). Elsewhere, comment only what is not obvious.
@@ -26,6 +27,8 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 | `crates/vsferris-cli` | The `vsferris` command; `src/glue` writes each mod's C#, `host/` holds its runtime |
 | `examples/smoke` | Server test mod |
 | `examples/sting` | The test case from the original request |
+| `examples/{warhorn,watchfire,sentinel,journal}` | Small complete mods with their own in-game tests |
+| `examples/clientcheck` | What only a client can show; a person runs it with `just client-check` |
 | `examples/tour` | The code of the guide |
 | `examples/bench` | What calls cost |
 | `crates/vsferris-cli/tests/otherlib`, `tests/bridge` | A C# mod and the Rust mod that binds it, run by `just smoke` |

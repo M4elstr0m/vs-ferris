@@ -8,26 +8,39 @@ Every public and protected member the generator counts is bound (40,352 of 40,35
 
 Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the environment work. A mod can also bind other mods' DLLs, run work on other cores, catch game failures, patch with Harmony (prefix, postfix, finalizer, transpiler) and use `rand`.
 
-`vsferris new` and `vsferris init` write a hello world with translated strings.
+`vsferris new` and `vsferris init` write a hello world with translated strings and a test.
+
+## Around the API
+
+- `vsferris test` runs `#[vsferris::test]` functions on a headless server; `server --watch`, `client` and `doctor` serve daily work (ADR 0027).
+- Shortcuts for items, players, spawning, sounds, settings and simple screens (ADR 0028).
+- Examples with assets and tests: `warhorn`, `watchfire`, `sentinel`, `journal` (ADR 0029).
+- A misspelled override names the class and the nearest method.
+- Mods share one compiled API (ADR 0025): the first mod's first build takes about a minute, the next a few seconds.
+- MPL 2.0, and the four crates package for crates.io. Nothing is published there (ADR 0024).
 
 ## Verified
 
 - Translator: native-versus-translated comparisons match.
 - Every binding and every overridable member compiles to C# against the game (`just bindings`).
+- The example mods' own tests (`just examples-test`): item, block entity, AI task, save game, spawning.
+- Watch mode restarts a running server after a change; a failing test, a failing game call and a passing one are told apart.
 - On a real dedicated server (`just smoke`), from Rust: storage, config, JSON assets, collections, reflection and generic calls, chat commands with arguments, ticks and callbacks, events, block read and write, spawning, health, damage and attributes, subclasses of block, collectible and entity behaviors, a block entity that saves and loads, an interface the game calls into, an AI task that pathfinds, an entity class, a world map layer, world generation on the game's thread, background jobs and their isolation, `try_call`, `rand`, the standard library (files, directories, clock, sleep, environment, printing), generic methods and types with closures and arrays written back, a generic virtual method, native memory, all four kinds of Harmony patch (constructors included), recovery from a panic. The project `vsferris init` writes builds, loads and answers its command.
 - Against a C# mod built for the test (`crates/vsferris-cli/tests/otherlib`): deriving from its class, its events, arrays and spans it fills, a constructor taking a callback, a generic base class.
 
 ## Not verified (needs a person in the game)
 
+- **`just client-check` has never been run.** It reports screens, keys, rendering, sound, messages and player inventory.
+- `vsferris client` has only been printed (`--dry-run`), never launched.
 - **A client at all**: single player start-up, joining, GUI dialogs, HUD, hotkeys, renderers, particles, shaders.
 - Sting itself: the variant swap, the blue light, the tooltip.
 - Anything with a connected player: messages, held items, player events.
 - Network message delivery.
 - `microblock::generate_cuboid_mesh`, which needs a client.
 - Bindings not exercised by the tests compile but have not run. Non-public members bind through `UnsafeAccessor`, which .NET resolves on first use.
-- Windows and macOS.
+- Windows and macOS: the tool type-checks for both (`just cross`) and has never run on either.
 
-First thing to do: `just install examples/sting`, create a creative world, run `/giveitem sting:sting-dull`, hold it, and spawn a drifter nearby. Then `just install examples/tour` and press `K`.
+First thing to do: `just client-check`, wait for the `CLIENTCHECK done` line in chat, press `K`. Then `vsferris client examples/sting --world trial`, run `/giveitem sting:sting-dull`, hold it, and spawn a drifter nearby.
 
 ## Known limits
 
@@ -38,12 +51,14 @@ First thing to do: `just install examples/sting`, create a creative world, run `
 - A handle held by Rust keeps its C# object alive; a C# object held by the state of its own Rust class is never collected.
 - Some overload names are long.
 - The first build of the API takes about a minute; `engine` adds more and is off by default.
-- A mod built with `vsferris new` or `init` points at this checkout by path.
+- A mod made by a tool installed from this checkout depends on it by path; by `cargo install --git`, on the repository.
+- Tests cannot wait for later ticks and have no player.
 - Licensed MPL 2.0 (ADR 0024). Nothing is published to crates.io.
 
 ## Next
 
-1. Play-test on a client; fix what it shows.
-2. Friendlier helpers over the generated API where LOTR work proves it verbose (GUI composing, entity spawning, sounds).
-3. Better names for the longest overloads.
-4. Worldgen from Rust, tried for real.
+1. Run `just client-check` and play the examples; fix what they show.
+2. Publish to crates.io, when the author wants to.
+3. Run it on Windows and macOS.
+4. Tests that can wait for ticks.
+5. Worldgen from Rust, tried for real.
