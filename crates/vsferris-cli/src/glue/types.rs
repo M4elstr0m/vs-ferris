@@ -24,11 +24,19 @@ pub fn name(code: &Code) -> String {
         .into(),
         Code::Text => "string".into(),
         Code::Array(element) => format!("{}[]", name(element)),
+        Code::Span { writable, element } => format!(
+            "System.{}Span<{}>",
+            if *writable { "" } else { "ReadOnly" },
+            name(element)
+        ),
         Code::Nullable(inner) => format!("{}?", name(inner)),
         Code::Enum { name, .. }
         | Code::Vector(name)
         | Code::Delegate { name, .. }
         | Code::Generic(name)
+        | Code::Pointer(name)
+        | Code::TypeToken(name)
+        | Code::Open(name)
         | Code::Object(name) => name.clone(),
     }
 }
@@ -36,7 +44,7 @@ pub fn name(code: &Code) -> String {
 /// The type of a value passed directly as one wasm value.
 pub fn wasm(code: &Code) -> &'static str {
     match code {
-        Code::Scalar('l' | 'L') | Code::Enum { wide: true, .. } => "long",
+        Code::Scalar('l' | 'L') | Code::Enum { wide: true, .. } | Code::Pointer(_) => "long",
         Code::Scalar('f') => "float",
         Code::Scalar('d') => "double",
         _ => "int",
@@ -52,6 +60,7 @@ pub fn lift(code: &Code, value: &str) -> String {
             _ => format!("unchecked(({}){value})", name(code)),
         },
         Code::Enum { name, .. } => format!("unchecked(({name}){value})"),
+        Code::Pointer(name) => format!("unchecked(({name})(nint){value})"),
         _ => value.to_owned(),
     }
 }
@@ -71,6 +80,7 @@ pub fn lower(code: &Code, value: &str) -> String {
                 if *wide { "long" } else { "int" }
             )
         }
+        Code::Pointer(_) => format!("unchecked((long)(nint)({value}))"),
         _ => value.to_owned(),
     }
 }
@@ -100,6 +110,12 @@ pub fn write(code: &Code, address: &str, value: &str) -> String {
         Code::Scalar(_) => format!("Vsf.Put({address}, {value});"),
         Code::Enum { .. } => format!("Vsf.Put({address}, unchecked((long)({value})));"),
         Code::Text => format!("Vsf.PutString({address}, {value});"),
+        Code::Pointer(_) => format!("Vsf.Put({address}, {});", lower(code, value)),
+        Code::Span { element, .. } => write(
+            &Code::Array(element.clone()),
+            address,
+            &format!("{value}.ToArray()"),
+        ),
         Code::Vector(_) => format!("Vsf.PutValue({address}, {value});"),
         Code::Array(element) => match element.as_ref() {
             Code::Text => format!("Vsf.PutStrings({address}, {value});"),
@@ -111,7 +127,8 @@ pub fn write(code: &Code, address: &str, value: &str) -> String {
             name(code),
             write(inner, &format!("{address} + 8"), "optional.Value")
         ),
-        Code::Delegate { .. } | Code::Generic(_) | Code::Object(_) => {
+        Code::TypeToken(name) => format!("Vsf.PutObject({address}, typeof({name}));"),
+        Code::Delegate { .. } | Code::Generic(_) | Code::Open(_) | Code::Object(_) => {
             format!("Vsf.PutObject({address}, {value});")
         }
     }
@@ -129,7 +146,8 @@ pub enum Ownership {
 pub fn read(code: &Code, address: &str, ownership: Ownership) -> String {
     let taken = ownership == Ownership::Taken;
     match code {
-        Code::Void => "default".into(),
+        // Spans are only ever written, and copied back with `CopyTo`.
+        Code::Void | Code::Span { .. } => "default".into(),
         Code::Scalar(scalar) => match scalar {
             'z' => format!("Vsf.Slot({address}) != 0"),
             'i' => format!("Vsf.SlotInt({address})"),
@@ -139,6 +157,7 @@ pub fn read(code: &Code, address: &str, ownership: Ownership) -> String {
             _ => format!("unchecked(({})Vsf.Slot({address}))", name(code)),
         },
         Code::Enum { name, .. } => format!("unchecked(({name})Vsf.Slot({address}))"),
+        Code::Pointer(name) => format!("unchecked(({name})(nint)Vsf.Slot({address}))"),
         Code::Text if taken => format!("Vsf.TakeString({address})"),
         Code::Text => format!("Vsf.BorrowString({address})"),
         Code::Vector(vector) => format!("Vsf.Slot{}({address})", vector_kind(vector)),
@@ -155,7 +174,11 @@ pub fn read(code: &Code, address: &str, ownership: Ownership) -> String {
             name(code),
             read(inner, &format!("{address} + 8"), ownership)
         ),
-        Code::Delegate { name, .. } | Code::Generic(name) | Code::Object(name) => {
+        Code::Delegate { name, .. }
+        | Code::Generic(name)
+        | Code::TypeToken(name)
+        | Code::Open(name)
+        | Code::Object(name) => {
             let value = if taken { "Take" } else { "Get" };
             cast(name, &format!("Vsf.{value}(Vsf.SlotInt({address}))"))
         }

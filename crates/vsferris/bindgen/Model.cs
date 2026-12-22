@@ -193,11 +193,12 @@ internal sealed class Model
         if (primitive != null) return new Kind { Shape = primitive.Value, Clr = type };
         if (type == typeof(void)) return new Kind { Shape = Shape.Void, Clr = type };
         if (type == typeof(string)) return new Kind { Shape = Shape.Str, Clr = type };
-        if (type.IsPointer) { reason = "pointer"; return null; }
+        // An address crosses as a number.
+        if ((type.IsPointer && IsPublicType(type)) || type == typeof(IntPtr) || type == typeof(UIntPtr))
+            return new Kind { Shape = Shape.Pointer, Clr = type };
         if (type.IsByRefLike) return Span(type, context, ref reason, depth);
         if (!IsPublicType(type)) { reason = "uses a type that is not public"; return null; }
         if (type.IsGenericParameter) return new Kind { Shape = Shape.Generic, Clr = type };
-        if (type == typeof(IntPtr) || type == typeof(UIntPtr)) { reason = "native pointer"; return null; }
 
         var nullable = System.Nullable.GetUnderlyingType(type);
         if (nullable != null)
@@ -243,8 +244,11 @@ internal sealed class Model
             if (element == typeof(char) && type.GetGenericTypeDefinition() == typeof(ReadOnlySpan<>))
                 return new Kind { Shape = Shape.Str, Clr = typeof(string), Span = true };
             var item = element.IsGenericParameter ? null : Classify(element, context, out _, depth + 1);
+            var writable = type.GetGenericTypeDefinition() == typeof(Span<>);
             if (item != null && (item.IsPrimitive || item.Shape == Shape.Str))
-                return new Kind { Shape = Shape.Array, Clr = element.MakeArrayType(), Items = new[] { item }, Span = true };
+                return new Kind { Shape = Shape.Array, Clr = element.MakeArrayType(), Items = new[] { item }, Span = true, WritableSpan = writable };
+            if (item != null && item.Shape is Shape.Object or Shape.Enum)
+                return new Kind { Shape = Shape.List, Clr = element.MakeArrayType(), Items = new[] { item }, Span = true, WritableSpan = writable };
         }
         reason = "stack-only type such as Span";
         return null;

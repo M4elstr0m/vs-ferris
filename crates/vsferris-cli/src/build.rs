@@ -23,6 +23,7 @@ const HOST_SOURCES: &[(&str, &str)] = &[
     ("Imports.cs", include_str!("../host/Imports.cs")),
     ("Jobs.cs", include_str!("../host/Jobs.cs")),
     ("Marshal.cs", include_str!("../host/Marshal.cs")),
+    ("Native.cs", include_str!("../host/Native.cs")),
     ("Patching.cs", include_str!("../host/Patching.cs")),
     ("Reflection.cs", include_str!("../host/Reflection.cs")),
     ("Runtime.cs", include_str!("../host/Runtime.cs")),
@@ -253,6 +254,7 @@ fn project_file(id: &str, libraries: &[String]) -> String {
     <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>none</DebugType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <MSBuildWarningsAsMessages>MSB3246;MSB3277;MSB3243</MSBuildWarningsAsMessages>
   </PropertyGroup>

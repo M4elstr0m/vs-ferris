@@ -678,7 +678,12 @@ internal sealed partial class Emitter
         }
         var generics = method.IsGenericMethodDefinition ? method.GetGenericArguments() : Type.EmptyTypes;
         var result = model.Classify(method.ReturnType, type, out reason);
-        if (result is { Span: true }) (result, reason) = (null, "returns a Span");
+        // A returned Span is handed over as a copy of what it views.
+        if (result is { Span: true })
+        {
+            if (result.Shape == Shape.Array && method.IsPublic) result.Open = "R" + result.Code;
+            else (result, reason) = (null, "returns a Span");
+        }
         var spans = parameters.Any(p => p.Kind.Span);
         if (spans && !method.IsPublic) (result, reason) = (null, "non-public member taking a Span");
         if (result == null)

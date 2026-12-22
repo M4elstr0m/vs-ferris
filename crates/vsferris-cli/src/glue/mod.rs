@@ -51,8 +51,8 @@ pub fn generate(interface: &Interface, namespace: &str) -> Result<String> {
          extern alias VSSurvivalMod;\nextern alias VSCreativeMod;\n\
          using System;\n\
          using System.Runtime.CompilerServices;\n\nnamespace {namespace};\n\n\
-         internal sealed partial class GuestModule\n{{\n{}{guards}}}\n\n\
-         internal static class Delegates\n{{\n{}}}\n\n{classes}",
+         internal sealed unsafe partial class GuestModule\n{{\n{}{guards}}}\n\n\
+         internal static unsafe class Delegates\n{{\n{}}}\n\n{classes}",
         imports.methods,
         delegates.source(),
     ))

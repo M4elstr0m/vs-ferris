@@ -263,6 +263,7 @@ internal static partial class Vsf
         var target = Nullable.GetUnderlyingType(to) ?? to;
         if (target.IsInstanceOfType(value)) return value;
         if (target.IsEnum) return Enum.ToObject(target, value);
+        if (value is IntPtr handle && target == typeof(UIntPtr)) return unchecked((UIntPtr)(ulong)(long)handle);
         if (value is IConvertible && typeof(IConvertible).IsAssignableFrom(target)) return System.Convert.ChangeType(value, target);
 
         if (value is IDictionary map)
@@ -337,6 +338,7 @@ internal static partial class Vsf
             case 'd': PutDouble(slot, System.Convert.ToDouble(value)); return;
             case '$': PutString(slot, value?.ToString()); return;
             case 'e': case 'E': Put(slot, value == null ? 0 : System.Convert.ToInt64(value)); return;
+            case 'p': Put(slot, value is UIntPtr unsigned ? unchecked((long)(ulong)unsigned) : value is IntPtr address ? (long)address : 0); return;
             case 'V':
                 if (code.EndsWith("Vec3d}")) PutValue(slot, (Vec3d)value);
                 else if (code.EndsWith("Vec3f}")) PutValue(slot, (Vec3f)value);
@@ -405,6 +407,7 @@ internal static partial class Vsf
             case 'd': return SlotDouble(slot);
             case '$': return BorrowString(slot);
             case 'e': case 'E': return Enum.ToObject(Named(code[2..^1]), Slot(slot));
+            case 'p': return (IntPtr)Slot(slot);
             case 'V':
                 if (code.EndsWith("Vec3d}")) return SlotVec3d(slot);
                 if (code.EndsWith("Vec3f}")) return SlotVec3f(slot);

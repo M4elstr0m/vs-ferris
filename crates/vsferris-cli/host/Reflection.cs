@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 
 namespace VsFerrisMod;
 
@@ -178,6 +179,48 @@ internal static partial class Vsf
             if (fits) return (candidate, arguments);
         }
         throw new MissingMethodException($"nothing called {what} takes these {values.Length} arguments");
+    }
+
+    // ---- `base.` calls of generic overrides ----
+
+    private static readonly ConcurrentDictionary<(Type, MethodInfo), Func<object, object[], object>> Bases = new();
+
+    // Reflection would dispatch back to the override, so the base method is called by hand.
+    public static object CallBase(object self, string name, Type[] types, object[] values)
+    {
+        MethodInfo found = null;
+        for (var current = self.GetType().BaseType; found == null && current != null; current = current.BaseType)
+        {
+            found = current.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                .FirstOrDefault(m => m.Name == name && m.IsGenericMethodDefinition
+                    && m.GetGenericArguments().Length == types.Length && m.GetParameters().Length == values.Length);
+        }
+        if (found == null || found.IsAbstract) return null;
+        var method = found.MakeGenericMethod(types);
+        var parameters = method.GetParameters();
+        for (var i = 0; i < values.Length; i++) values[i] = Convert(values[i], parameters[i].ParameterType);
+        return Bases.GetOrAdd((self.GetType(), method), key => Caller(key.Item1, key.Item2))(self, values);
+    }
+
+    private static Func<object, object[], object> Caller(Type type, MethodInfo method)
+    {
+        var caller = new DynamicMethod("base", typeof(object), new[] { typeof(object), typeof(object[]) }, type, true);
+        var il = caller.GetILGenerator();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Castclass, type);
+        var parameters = method.GetParameters();
+        for (var i = 0; i < parameters.Length; i++)
+        {
+            il.Emit(OpCodes.Ldarg_1);
+            il.Emit(OpCodes.Ldc_I4, i);
+            il.Emit(OpCodes.Ldelem_Ref);
+            il.Emit(OpCodes.Unbox_Any, parameters[i].ParameterType);
+        }
+        il.Emit(OpCodes.Call, method);
+        if (method.ReturnType == typeof(void)) il.Emit(OpCodes.Ldnull);
+        else if (method.ReturnType.IsValueType || method.ReturnType.IsGenericParameter) il.Emit(OpCodes.Box, method.ReturnType);
+        il.Emit(OpCodes.Ret);
+        return caller.CreateDelegate<Func<object, object[], object>>();
     }
 
     // ---- Generic methods the bindings call with a type chosen in Rust ----

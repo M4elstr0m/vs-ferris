@@ -3,11 +3,13 @@
 
 mod callbacks;
 mod host;
+mod native;
 mod object;
 mod slot;
 
 pub use callbacks::{Handler, RustClass, class_of, closure, create, instantiate, invoke, on, this};
 pub use host::{Level, client_api, log, outside_game, server_api};
+pub use native::{NativeBuffer, NativePtr};
 pub use object::{
     Arg, ArgValue, Base, HasBase, Is, Null, Object, ObjectType, Subscription, Type, TypeArgument,
     null, object, raw, raw_option, required,

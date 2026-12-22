@@ -163,7 +163,7 @@ internal sealed partial class Emitter
             {
                 if (!isAbstract) continue;
                 if (member != null)
-                    entries.Add(string.Join(Field, "R", member.Rust, member.Kind, member.Name, string.Join(",", member.Parameters.Select(p => p.Code))));
+                    entries.Add(string.Join(Field, "R", member.Rust, member.Kind, member.Name, string.Join(",", member.Parameters.Select(p => p.OverrideCode))));
                 else if (stub != null) entries.Add(string.Join(Field, "S", stub));
             }
             if (info.Slots.Values.All(s => !s.Abstract || s.Member != null || s.Stub != null))
@@ -546,15 +546,16 @@ internal sealed partial class Emitter
     private static string Stem(Member member)
     {
         if (member.Kind is "xg" or "xs") return member.Kind == "xg" ? "get_at" : "set_at";
-        var name = Names.Snake(member.Name);
+        var name = Names.Snake(member.Name.Split('<')[0]);
         return member.Kind is "s" or "is" ? "set_" + name : name;
     }
 
     private Member Describe(TypeDef type, MethodInfo method, string kind, Type declaring, string name)
     {
-        if (method.IsGenericMethodDefinition || method.ReturnType.IsByRef) return null;
+        if (method.ReturnType.IsByRef) return null;
+        if (method.IsGenericMethodDefinition) return DescribeGeneric(type, method, kind, declaring, name);
         var parameters = Parameters(method, type, out _);
-        if (parameters == null || parameters.Any(p => p.Kind.Span || p.Kind.Shape == Shape.Generic)) return null;
+        if (parameters == null || parameters.Any(p => p.Kind.Shape == Shape.Generic || (p.Kind.Span && (kind != "m" || p.Kind.Shape != Shape.Array || p.ByRef || p.Out)))) return null;
         var result = model.Classify(method.ReturnType, type, out _);
         if (result == null || result.Span || result.Shape == Shape.Generic) return null;
         if (result.Shape == Shape.Delegate) result = new Kind { Shape = Shape.Object, Clr = method.ReturnType };
@@ -574,6 +575,52 @@ internal sealed partial class Emitter
             Access = Access(method),
             Doc = type.Docs.Member(method),
         };
+    }
+
+    // Rust receives the chosen types as values, and whatever mentions them as plain objects.
+    private Member DescribeGeneric(TypeDef type, MethodInfo method, string kind, Type declaring, string name)
+    {
+        if (method.GetParameters().Any(p => p.ParameterType.IsByRef)) return null;
+        var generics = method.GetGenericArguments();
+        var used = new HashSet<string> { "this", "value" };
+        var parameters = generics.Select(g => new Param
+        {
+            Name = Claim("type_" + Names.Snake(g.Name)),
+            Kind = new Kind { Shape = Shape.Object, Clr = typeof(Type), Open = "t{" + g.Name + "}" },
+        }).ToList();
+        foreach (var info in method.GetParameters())
+        {
+            var param = info.ParameterType.ContainsGenericParameters
+                ? new Param { Kind = Open(info.ParameterType) }
+                : model.Parameter(info, type, out _);
+            if (param == null || param.Kind.Span) return null;
+            if (param.Kind.Shape == Shape.Delegate) param.Kind = new Kind { Shape = Shape.Object, Clr = param.Kind.Clr };
+            param.Name = Claim(Names.Identifier(Names.Snake(info.Name ?? "value")));
+            parameters.Add(param);
+        }
+        var result = method.ReturnType.ContainsGenericParameters ? Open(method.ReturnType) : model.Classify(method.ReturnType, type, out _);
+        if (result == null || result.Span) return null;
+        if (result.Shape == Shape.Delegate) result = new Kind { Shape = Shape.Object, Clr = method.ReturnType };
+        return new Member
+        {
+            Kind = kind,
+            Owner = type,
+            Declaring = declaring,
+            Name = name + "<" + string.Join(",", generics.Select(g => g.Name)) + ">",
+            Parameters = parameters,
+            Result = result,
+            Abstract = method.IsAbstract,
+            Access = Access(method),
+            Doc = type.Docs.Member(method),
+        };
+
+        static Kind Open(Type open) => new() { Shape = Shape.Object, Clr = typeof(object), Open = "x{" + Names.CSharp(open) + "}" };
+
+        string Claim(string wanted)
+        {
+            while (!used.Add(wanted)) wanted += "_";
+            return wanted;
+        }
     }
 
     private Member DescribeAccessor(TypeDef type, PropertyInfo property, MethodInfo accessor, bool getter, string kind, Type declaring)
@@ -612,18 +659,19 @@ internal sealed partial class Emitter
         return head + " " + body;
     }
 
+    // A generic method always has its types.
     private static string CallbackArgument(Param param) =>
-        Types.Owned(param.Kind, Types.IsService(param.Kind.Clr));
+        Types.Owned(param.Kind, Types.IsService(param.Kind.Clr) || param.Kind.Open?.StartsWith('t') == true);
 
     private static string ParameterType(Param param) =>
-        (param.ByRef || param.Out ? "&mut " : "") + CallbackArgument(param);
+        (param.ByRef || param.Out || param.Kind.WritableSpan ? "&mut " : "") + CallbackArgument(param);
 
     private static string ResultType(Member member) =>
         member.Result.Shape == Shape.Void ? "" : " -> " + Types.Owned(member.Result, Types.IsService(member.Result.Clr));
 
     private static string Tail(Member member)
     {
-        var codes = string.Join(",", member.Parameters.Select(p => p.Code));
+        var codes = string.Join(",", member.Parameters.Select(p => p.OverrideCode));
         return $"|{member.Kind}|{Names.CSharp(member.Declaring)}|{member.Name}|{codes}|{member.Result.Code}|{member.Access}";
     }
 
@@ -651,8 +699,14 @@ internal sealed partial class Emitter
         foreach (var param in member.Parameters)
         {
             codes.Add(param.Code);
-            arguments.Add(param.Name + ": " + ParameterType(param));
             var owned = CallbackArgument(param);
+            if (param.Kind.WritableSpan)
+            {
+                arguments.Add($"{param.Name}: &mut [{Types.Bare(param.Kind.Items[0])}]");
+                lowering.Argument(param, param.Name);
+                continue;
+            }
+            arguments.Add(param.Name + ": " + ParameterType(param));
             if (param.ByRef || param.Out)
             {
                 // Out values travel both ways here: the override may have prepared them.
@@ -662,7 +716,7 @@ internal sealed partial class Emitter
             lowering.Owned(param, param.Name, !owned.StartsWith("Option<", StringComparison.Ordinal));
         }
         var resultType = Types.Owned(member.Result, Types.IsService(member.Result.Clr));
-        var kind = member.Kind switch { "g" => "BG", "s" => "BS", "xg" => "BXG", "xs" => "BXS", _ => "B" };
+        var kind = member.Kind switch { "g" => "BG", "s" => "BS", "xg" => "BXG", "xs" => "BXS", _ => member.Name.EndsWith('>') ? "BX" : "B" };
         var spec = Spec(kind, type.Clr, member.Name, codes, member.Result.Code, member.Access);
         Import(spec);
         Doc(text, member.Doc, $"`base.{member.Name}`.", "    ");
@@ -685,7 +739,7 @@ internal sealed partial class Emitter
         for (var i = 0; i < member.Parameters.Count; i++)
         {
             var param = member.Parameters[i];
-            var byReference = param.ByRef || param.Out;
+            var byReference = param.ByRef || param.Out || param.Kind.WritableSpan;
             arms.Append("                        let ").Append(byReference ? "mut " : "").Append('a').Append(i).Append(" = <")
                 .Append(Macro(CallbackArgument(param))).Append(" as $crate::rt::Slot>::load(slots.add(").Append(index).Append("));\n");
             passed.Append(byReference ? ", &mut a" : ", a").Append(i);

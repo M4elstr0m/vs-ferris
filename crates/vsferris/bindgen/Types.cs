@@ -29,6 +29,7 @@ internal static class Types
         Shape.F32 => "f32",
         Shape.F64 => "f64",
         Shape.Char => "char",
+        Shape.Pointer => "crate::rt::NativePtr",
         Shape.Str => "String",
         Shape.Enum => kind.Def?.Path ?? (kind.Is64BitEnum ? "i64" : "i32"),
         Shape.Value => "crate::math::" + kind.Clr.Name,

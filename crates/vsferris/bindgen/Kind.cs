@@ -3,7 +3,7 @@ namespace Bindgen;
 internal enum Shape
 {
     Void, Bool, I8, U8, I16, U16, I32, U32, I64, U64, F32, F64, Char,
-    Str, Object, Enum, Value, Array, Nullable, Delegate, List, Map, Set, Generic,
+    Str, Object, Enum, Value, Array, Nullable, Delegate, List, Map, Set, Generic, Pointer,
 }
 
 // How one C# type crosses the boundary.
@@ -17,6 +17,10 @@ internal sealed class Kind
     public Kind Result;
     // A Span the game declares, crossing as the array it converts from.
     public bool Span;
+    // Replaces the code of a generic method's parts, which only exist once C# names its types.
+    public string Open;
+    // A Span the game may write into.
+    public bool WritableSpan;
 
     public bool IsPrimitive => Shape is >= Shape.Bool and <= Shape.Char;
 
@@ -25,7 +29,7 @@ internal sealed class Kind
     public int Width => Shape switch { Shape.Value => 5, Shape.Nullable => 2, Shape.Void => 0, _ => 1 };
 
     /// <summary>The type code understood by the glue generator and by the host's marshaller.</summary>
-    public string Code => Shape switch
+    public string Code => Open ?? Shape switch
     {
         Shape.Void => "v",
         Shape.Bool => "z",
@@ -48,6 +52,7 @@ internal sealed class Kind
         Shape.Delegate => "F{" + Names.CSharp(Clr) + "}("
             + string.Join(",", Parameters.Select(p => p.Code)) + ")" + Result.Code,
         Shape.Generic => "g{" + Clr.Name + "}",
+        Shape.Pointer => "p{" + Names.CSharp(Clr) + "}",
         _ => "o{" + Names.CSharp(Clr) + "}",
     };
 
@@ -72,4 +77,7 @@ internal sealed class Param
     public bool NullDefault;
 
     public string Code => (Out ? ">" : ByRef ? "&" : In ? "^" : "") + Kind.Code;
+
+    /// <summary>As Code, but saying what a C# override has to declare.</summary>
+    public string OverrideCode => Kind.Span && Kind.Shape == Shape.Array ? (Kind.WritableSpan ? "S" : "R") + Kind.Code : Code;
 }
