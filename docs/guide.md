@@ -9,13 +9,15 @@ vsferris new mymod
 vsferris install mymod
 ```
 
+`vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one (or the one given), keeps the files already there, and takes `--id` when the folder's name should not be the mod id. Both write a hello world: a greeting for whoever joins, a `/hello` command and its strings in `assets/<modid>/lang/en.json`.
+
 A project is laid out like any Vintage Story mod:
 
 ```
 mymod/
   modinfo.json    required; "modid" is lowercase letters and digits
   modicon.png     optional
-  assets/         JSON, textures, shapes, sounds, exactly as in any mod
+  assets/         JSON, textures, shapes, sounds, lang files, exactly as in any mod
   src/lib.rs      your code
   Cargo.toml      crate-type = ["cdylib"]
 ```

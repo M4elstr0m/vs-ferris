@@ -56,6 +56,10 @@ install-cli:
 new path:
     {{ vsferris }} new "{{ path }}"
 
+# Make a folder a mod project, keeping what is in it
+init path:
+    {{ vsferris }} init "{{ path }}"
+
 # Build a mod into its dist folder
 build path="examples/sting":
     {{ vsferris }} build "{{ path }}"

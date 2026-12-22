@@ -10,6 +10,22 @@ use std::time::{Duration, Instant};
 
 const PATIENCE: Duration = Duration::from_secs(300);
 
+// What `vsferris init` writes must build and run as it is.
+fn scaffold_a_mod(root: &Path) -> std::path::PathBuf {
+    let folder = root.join("target/scaffold/hellomod");
+    for part in ["Cargo.toml", "modinfo.json", "src", "assets", "dist"] {
+        let path = folder.join(part);
+        let _ = std::fs::remove_dir_all(&path).or_else(|_| std::fs::remove_file(&path));
+    }
+    let made = Command::new(env!("CARGO_BIN_EXE_vsferris"))
+        .arg("init")
+        .arg(&folder)
+        .status()
+        .expect("cannot run vsferris");
+    assert!(made.success(), "`vsferris init` failed");
+    folder
+}
+
 // Compiles the C# mod that `tests/bridge` binds and leaves its zip in that project's `libs`.
 fn build_the_other_mod(root: &Path) {
     let source = root.join("crates/vsferris-cli/tests/otherlib");
@@ -66,6 +82,7 @@ fn mods_work_on_a_real_server() {
         std::fs::remove_dir_all(&data).expect("cannot clear the old test world");
     }
     build_the_other_mod(&root);
+    let hello = scaffold_a_mod(&root);
     let mut server = Command::new(env!("CARGO_BIN_EXE_vsferris"))
         .current_dir(&root)
         .args([
@@ -74,6 +91,9 @@ fn mods_work_on_a_real_server() {
             "examples/sting",
             "examples/tour",
             "crates/vsferris-cli/tests/bridge",
+        ])
+        .arg(&hello)
+        .args([
             "--port",
             "42499",
         ])
@@ -123,6 +143,8 @@ fn mods_work_on_a_real_server() {
         finished = wait_for("deliberate panic", &mut log);
         writeln!(console, "/smokecheck one two").expect("console closed");
         finished &= wait_for("command after panic", &mut log);
+        writeln!(console, "/hello").expect("console closed");
+        finished &= wait_for("Hello, world!", &mut log);
     }
     let _ = writeln!(console, "/stop");
     let stopped = (0..600).any(|_| {
@@ -158,6 +180,7 @@ fn mods_work_on_a_real_server() {
         "SMOKE ok: a panic is caught",
         "SMOKE ok: a C# failure is caught",
         "SMOKE ok: the rand crate works",
+        "[hellomod] Hello, world!",
     ] {
         assert!(
             log.iter().any(|line| line.contains(expected)),
