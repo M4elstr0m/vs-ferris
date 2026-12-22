@@ -106,7 +106,7 @@ internal sealed partial class GuestModule
     {
         var key = Vsf.Str(name, length);
         string text = null;
-        if (configuration != 0) text = Vsf.Any.LoadModConfig<JsonObject>(key)?.ToString();
+        if (configuration != 0) text = Vsf.Any.LoadModConfig(key)?.ToString();
         else
         {
             var bytes = Vsf.Server.WorldManager.SaveGame.GetData($"{Vsf.ModId}:{key}");

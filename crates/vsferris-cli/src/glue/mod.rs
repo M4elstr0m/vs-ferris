@@ -8,7 +8,9 @@ mod spec;
 mod types;
 
 use anyhow::{Context, Result};
-use vsferris_translate::{DESCRIBED_MODULE, Interface, export_member, import_member};
+use vsferris_translate::{
+    DESCRIBED_MODULE, Interface, RUNTIME_MODULE, Signature, export_member, import_member,
+};
 
 use delegates::Delegates;
 
@@ -24,6 +26,17 @@ pub fn generate(interface: &Interface, namespace: &str) -> Result<String> {
         }
     }
 
+    let guards: String = interface
+        .imports
+        .iter()
+        .zip(&interface.signatures)
+        .enumerate()
+        .filter(|(_, ((module, _), _))| module == RUNTIME_MODULE)
+        .map(|(index, ((module, name), signature))| {
+            guard(&import_member(index, module, name), name, signature)
+        })
+        .collect();
+
     let exports: Vec<(String, &str)> = interface
         .exports
         .iter()
@@ -38,11 +51,35 @@ pub fn generate(interface: &Interface, namespace: &str) -> Result<String> {
          extern alias VSSurvivalMod;\nextern alias VSCreativeMod;\n\
          using System;\n\
          using System.Runtime.CompilerServices;\n\nnamespace {namespace};\n\n\
-         internal sealed partial class GuestModule\n{{\n{}}}\n\n\
+         internal sealed partial class GuestModule\n{{\n{}{guards}}}\n\n\
          internal static class Delegates\n{{\n{}}}\n\n{classes}",
         imports.methods,
         delegates.source(),
     ))
+}
+
+fn guard(member: &str, name: &str, signature: &Signature) -> String {
+    let parameters: Vec<String> = signature
+        .parameters
+        .iter()
+        .enumerate()
+        .map(|(index, ty)| format!("{ty} a{index}"))
+        .collect();
+    let arguments: Vec<String> = (0..signature.parameters.len())
+        .map(|index| format!("a{index}"))
+        .collect();
+    let result = signature.result.unwrap_or("void");
+    let (give, fallback) = match signature.result {
+        Some(_) => ("return ", " return default;"),
+        None => ("", ""),
+    };
+    format!(
+        "    private {result} {member}({})\n    {{\n        \
+         try {{ {give}rt_{name}({}); }}\n        \
+         catch (Exception exception) {{ Vsf.Threw(\"vsferris {name}\", exception);{fallback} }}\n    }}\n",
+        parameters.join(", "),
+        arguments.join(", "),
+    )
 }
 
 #[cfg(test)]

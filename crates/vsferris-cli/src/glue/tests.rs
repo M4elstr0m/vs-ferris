@@ -59,6 +59,7 @@ fn every_binding_compiles() {
             .into_iter()
             .map(|spec| (DESCRIBED_MODULE.to_owned(), spec))
             .collect(),
+        signatures: Vec::new(),
         exports: read("exports.txt"),
     };
     let namespace = "VsFerris.everything";

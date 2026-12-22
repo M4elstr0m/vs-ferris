@@ -85,7 +85,19 @@ impl Delegates {
              return{};\n                }}\n                finally\n                {{\n                    \
              Vsf.End(call);\n                }}\n            }}\n        }};\n    }}\n\n",
             declared.join(", "),
-            if returns { " default" } else { "" },
+            fallback(result),
         );
+    }
+}
+
+// What the delegate answers when the Rust closure fails.
+fn fallback(result: &Code) -> String {
+    match result {
+        Code::Void => String::new(),
+        // The game reads a command's result without checking that there is one.
+        Code::Object(class) if class.ends_with(".TextCommandResult") => {
+            format!(" {class}.Error(\"the command failed; see the server log\")")
+        }
+        _ => " default".to_owned(),
     }
 }

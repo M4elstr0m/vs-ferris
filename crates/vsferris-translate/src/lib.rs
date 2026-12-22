@@ -23,10 +23,16 @@ const MEMORY_CEILING_PAGES: u64 = 16384;
 /// Imports from this module carry descriptions rather than names, so they are numbered.
 pub const DESCRIBED_MODULE: &str = "cs";
 
+/// Imports from this module are written by hand in the host. They are called through a guard the
+/// host also provides, so that a C# exception is logged instead of unwinding the guest.
+pub const RUNTIME_MODULE: &str = "rt";
+
 /// The member the host class must provide for the import at `index`.
 pub fn import_member(index: usize, module: &str, name: &str) -> String {
     if module == DESCRIBED_MODULE {
         format!("{module}_{index}")
+    } else if module == RUNTIME_MODULE {
+        format!("guard_{}_{}", identifier(module), identifier(name))
     } else {
         format!("{}_{}", identifier(module), identifier(name))
     }
@@ -46,8 +52,17 @@ pub fn export_member(index: usize, name: &str) -> String {
 pub struct Interface {
     /// `(module, name)` in import order.
     pub imports: Vec<(String, String)>,
+    /// The C# parameter and result types of each import, in the same order.
+    pub signatures: Vec<Signature>,
     /// Exported function names, in the order [`export_member`] numbers them.
     pub exports: Vec<String>,
+}
+
+/// The C# types of one imported function.
+#[derive(Clone, Debug, Default)]
+pub struct Signature {
+    pub parameters: Vec<&'static str>,
+    pub result: Option<&'static str>,
 }
 
 /// Reads the imports and exports without translating anything.
@@ -59,6 +74,18 @@ pub fn interface(wasm: &[u8]) -> Result<Interface> {
             .iter()
             .map(|import| (import.module.to_owned(), import.name.to_owned()))
             .collect(),
+        signatures: module
+            .imports
+            .iter()
+            .map(|import| {
+                let ty = &module.types[import.type_index as usize];
+                let cs = |ty: &wasmparser::ValType| names::cs_type(*ty);
+                Ok(Signature {
+                    parameters: ty.params().iter().map(cs).collect::<Result<_>>()?,
+                    result: ty.results().first().map(cs).transpose()?,
+                })
+            })
+            .collect::<Result<_>>()?,
         exports: module
             .exports
             .iter()
