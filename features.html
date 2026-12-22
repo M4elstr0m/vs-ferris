@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Features of vs-ferris</title>
+  <meta name="description" content="What a Vintage Story mod written in Rust with vs-ferris can do.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="28" height="28"><span>vs-ferris</span></a>
+  <nav aria-label="Pages">
+    <a href="features.html" aria-current="page">Features</a>
+    <a href="how.html">How it works</a>
+    <a href="testing.html">Testing</a>
+    <a href="examples.html">Examples</a>
+    <a href="start.html">Start</a>
+    <a href="https://github.com/M4elstr0m/vs-ferris">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section>
+    <h1 class="small">Everything a mod does, in Rust</h1>
+    <ul class="cards">
+      <li><h3>Derive from game classes</h3><p>Items, blocks, block entities, entity behaviors, AI tasks, GUI dialogs and renderers. Override methods by writing methods.</p></li>
+      <li><h3>Events and commands</h3><p>Subscribe with closures or your own methods, and register chat commands with typed arguments.</p></li>
+      <li><h3>Saves, config and network</h3><p><code>serde</code> types go into the save game, into config files and over typed channels as they are.</p></li>
+      <li><h3>A tight loop</h3><p><code>vsferris server --watch</code> rebuilds and restarts as you save. A misspelled override is told what you meant.</p></li>
+      <li><h3>Rust’s own tools</h3><p>The standard library for files, time and printing, and crates such as <code>rand</code>.</p></li>
+      <li><h3>Other mods, typed</h3><p>Put a C# mod in <code>libs/</code> and its public API appears as Rust, ready to call and derive from.</p></li>
+      <li><h3>Harmony patches</h3><p>Run Rust before or after any method of the game when no event covers what you need.</p></li>
+      <li><h3>Heavy work elsewhere</h3><p><code>background</code> runs a long path search or simulation on another core and hands the result back.</p></li>
+      <li><h3>Tests in the game</h3><p>Mark a function <code>#[vsferris::test]</code> and it runs in a real world, players included.</p></li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Copyright &copy; 2026 M4elstr0m. Open source under the <a href="https://www.mozilla.org/MPL/2.0/">Mozilla Public License 2.0</a>. Your mods are yours.</p>
+  <p>An independent project, not affiliated with Anego Studios. Vintage Story is theirs.</p>
+</footer>
+</body>
+</html>

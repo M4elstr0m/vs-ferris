@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How vs-ferris works</title>
+  <meta name="description" content="How a Rust crate becomes an ordinary Vintage Story mod zip.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="28" height="28"><span>vs-ferris</span></a>
+  <nav aria-label="Pages">
+    <a href="features.html">Features</a>
+    <a href="how.html" aria-current="page">How it works</a>
+    <a href="testing.html">Testing</a>
+    <a href="examples.html">Examples</a>
+    <a href="start.html">Start</a>
+    <a href="https://github.com/M4elstr0m/vs-ferris">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section>
+    <h1 class="small">How it works</h1>
+    <ol class="pipeline">
+      <li><b>Your Rust</b><span>compiled by cargo to WebAssembly</span></li>
+      <li><b>Translator</b><span>turns that module into C#</span></li>
+      <li><b>Glue</b><span>connects the classes and calls you used</span></li>
+      <li><b>.NET</b><span>compiles one ordinary DLL</span></li>
+      <li><b>Mod zip</b><span>with your assets, ready for the game</span></li>
+    </ol>
+    <p class="note">One command does all of it: <code>vsferris build</code>. Players install the zip like any other mod and need nothing extra.</p>
+  </section>
+
+  <section>
+    <ul class="cards">
+      <li><h3>Generated from your game</h3><p>The API is generated from the install on your machine, so it matches the version you play. Nothing of the game is distributed.</p></li>
+      <li><h3>No .NET concepts to learn</h3><p>Game objects are cheap handles, missing values are <code>Option</code>, lists iterate, and events take closures.</p></li>
+      <li><h3>Built for speed</h3><p>The translated code is compiled by .NET like any C# mod. Most calls across the boundary cost under 40 nanoseconds.</p></li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Copyright &copy; 2026 M4elstr0m. Open source under the <a href="https://www.mozilla.org/MPL/2.0/">Mozilla Public License 2.0</a>. Your mods are yours.</p>
+  <p>An independent project, not affiliated with Anego Studios. Vintage Story is theirs.</p>
+</footer>
+</body>
+</html>

@@ -32,12 +32,6 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-}
-
 body {
   margin: 0;
   background: var(--ground);
@@ -76,12 +70,18 @@ a:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
 nav { display: flex; flex-wrap: wrap; gap: 20px; }
 nav a { color: var(--muted); text-decoration: none; }
 nav a:hover { color: var(--ink); }
+nav a[aria-current="page"] { color: var(--ink); border-bottom: 2px solid var(--rust); }
 
-section { padding-block: 56px; scroll-margin-top: 16px; }
+section { padding-block: 48px; }
+section + section:not(.numbers) { padding-top: 8px; }
+section.numbers + section { padding-top: 16px; }
+main { min-height: 60vh; }
 
 h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
 h1 { font-size: clamp(2.4rem, 6vw, 4rem); margin: 0 0 20px; letter-spacing: -0.02em; }
 h1 em { color: var(--rust); font-style: normal; }
+h1.small { font-size: clamp(1.9rem, 4.4vw, 2.8rem); }
+h1.small + ul, h1.small + ol { margin-top: 28px; }
 h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); margin: 0 0 28px; }
 h3 { font-size: 1.1rem; margin: 0 0 8px; }
 
@@ -101,7 +101,12 @@ h3 { font-size: 1.1rem; margin: 0 0 8px; }
   letter-spacing: 0.12em;
 }
 
-.lead { color: var(--muted); font-size: 1.15rem; }
+.lead { color: var(--muted); font-size: 1.15rem; max-width: 68ch; margin-top: 0; margin-bottom: 28px; }
+.split > * { min-width: 0; align-self: start; }
+.links h3 a { text-decoration: none; }
+.links li { position: relative; }
+.links h3 a::after { content: ""; position: absolute; inset: 0; }
+.links li:hover { border-color: var(--rust); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 
@@ -200,10 +205,9 @@ code { font-family: var(--mono); font-size: 0.9em; }
 
 .examples { margin: 0; padding: 0; list-style: none; }
 .examples li { display: grid; grid-template-columns: 8.5rem 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.examples b { color: var(--rust); font-family: var(--mono); }
+.examples b, .examples b a { color: var(--rust); font-family: var(--mono); }
+.actions-list li { padding: 10px 0; }
 .examples span { color: var(--muted); }
-
-.status p { color: var(--muted); }
 
 footer {
   border-top: 1px solid var(--line);
