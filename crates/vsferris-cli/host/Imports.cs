@@ -12,7 +12,7 @@ internal sealed partial class GuestModule
     private static object Object(int handle) => handle == 0 ? null : Vsf.Get(handle);
 
     private int rt_is(int target, int name, int length) =>
-        Vsf.Named(Vsf.Str(name, length)).IsInstanceOfType(Vsf.Get(target)) ? 1 : 0;
+        Vsf.Is(Vsf.Get(target), Vsf.Named(Vsf.Str(name, length))) ? 1 : 0;
 
     private int rt_instance_of(int target) => Vsf.Get(target) is IVsfObject made ? made.Instance : 0;
 

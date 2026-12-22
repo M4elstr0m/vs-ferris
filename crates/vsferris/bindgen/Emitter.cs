@@ -31,6 +31,8 @@ internal sealed partial class Emitter
         CollectExtensions();
         foreach (var type in model.Types) Guard(type.Clr.FullName, () => EmitType(type));
         foreach (var type in model.Enums) EmitEnum(type);
+        foreach (var type in model.Wrappers.Values.OrderBy(t => t.Path, StringComparer.Ordinal))
+            Guard(type.Clr.FullName, () => EmitWrapper(type));
         EmitSubclassing();
         WriteBindings();
         WriteCheck();
@@ -572,7 +574,7 @@ internal sealed partial class Emitter
             var kind = model.Classify(field.FieldType, type, out var reason);
             if (kind == null || kind.Shape == Shape.Generic)
             {
-                Skip(field, reason ?? "generic");
+                EmitDynamicField(type, field, body, namer);
                 continue;
             }
             Count(source, true);
@@ -673,7 +675,7 @@ internal sealed partial class Emitter
         var parameters = Parameters(method, type, out var reason);
         if (parameters == null)
         {
-            if (!extension) Skip(method, reason);
+            if (!EmitDynamicMethod(type, method, body, namer, extension, siblings) && !extension) Skip(method, reason);
             return;
         }
         var generics = method.IsGenericMethodDefinition ? method.GetGenericArguments() : Type.EmptyTypes;
@@ -688,7 +690,7 @@ internal sealed partial class Emitter
         if (spans && !method.IsPublic) (result, reason) = (null, "non-public member taking a Span");
         if (result == null)
         {
-            if (!extension) Skip(method, reason);
+            if (!EmitDynamicMethod(type, method, body, namer, extension, siblings) && !extension) Skip(method, reason);
             return;
         }
         if (method.ReturnType.IsByRef)

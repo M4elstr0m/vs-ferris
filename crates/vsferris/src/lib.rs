@@ -36,6 +36,8 @@ pub mod collections;
 mod errors;
 pub mod math;
 pub mod network;
+#[cfg(feature = "survival")]
+pub mod microblock;
 pub mod patch;
 pub mod prelude;
 #[cfg(target_arch = "wasm32")]

@@ -45,6 +45,8 @@ internal static class Types
 
     private static string ObjectPath(Kind kind)
     {
+        if (kind.Def is { IsGeneric: true })
+            return kind.Def.Path + "<" + string.Join(", ", kind.Items.Select(Bare)) + ">";
         if (kind.Def != null) return kind.Def.Path;
         return kind.Clr == typeof(Type) ? "crate::rt::Type" : "crate::rt::Object";
     }

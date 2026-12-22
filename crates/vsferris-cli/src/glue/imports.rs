@@ -665,11 +665,15 @@ fn base_generic(binding: &Binding, arguments: &[Argument]) -> String {
         items.join(", ")
     };
     let name = binding.member.split('<').next().unwrap_or(binding.member);
-    format!(
+    let call = format!(
         "Vsf.CallBase(Vsf.Get(p0), \"{name}\", new Type[] {{ {} }}, new object[] {{ {} }})",
         list(types),
         list(values)
-    )
+    );
+    match &binding.result {
+        Code::Object(_) | Code::Open(_) | Code::Void => call,
+        code => format!("({}){call}", types::name(code)),
+    }
 }
 
 fn direct(binding: &Binding, values: &[String]) -> Result<String> {

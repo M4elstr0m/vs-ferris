@@ -262,6 +262,7 @@ internal static partial class Vsf
         if (value == null || to.IsInstanceOfType(value)) return value;
         var target = Nullable.GetUnderlyingType(to) ?? to;
         if (target.IsInstanceOfType(value)) return value;
+        if (value is RustCallback callback && typeof(Delegate).IsAssignableFrom(target)) return callback.As(target);
         if (target.IsEnum) return Enum.ToObject(target, value);
         if (value is IntPtr handle && target == typeof(UIntPtr)) return unchecked((UIntPtr)(ulong)(long)handle);
         if (value is IConvertible && typeof(IConvertible).IsAssignableFrom(target)) return System.Convert.ChangeType(value, target);

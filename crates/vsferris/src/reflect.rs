@@ -3,18 +3,8 @@
 //! This is slower than the typed bindings and is only checked when it runs.
 
 use crate::rt::{
-    Arg, ArgValue, Object, ObjectType, OptionSlot, Type, object, raw, rt_import, str_parts,
+    Arg, ArgValue, Object, ObjectType, OptionSlot, Type, boxed, object, raw, rt_import, str_parts,
 };
-
-fn boxed<T: OptionSlot>(value: &T) -> Object {
-    let host = rt_import!("box", fn(code: u32, length: u32, slots: u32) -> u32);
-    let code = str_parts(T::CODE);
-    let mut slots = [0u64; 5];
-    // SAFETY: no value is wider than five slots.
-    unsafe { value.lend_value(slots.as_mut_ptr()) };
-    let handle = unsafe { host(code.0, code.1, slots.as_ptr() as usize as u32) };
-    Object::from_raw(handle).expect("boxing a value")
-}
 
 macro_rules! boxable {
     ($($type:ty),+) => {

@@ -2,12 +2,17 @@
 //! calls travel between the mod and the game.
 
 mod callbacks;
+mod dynamic;
 mod host;
 mod native;
 mod object;
 mod slot;
 
 pub use callbacks::{Handler, RustClass, class_of, closure, create, instantiate, invoke, on, this};
+pub use dynamic::{
+    Items, Value, boxed, callback, dynamic, no_value, optional_string_arg, out_value, string_arg,
+    subscription, value_arg, value_of,
+};
 pub use host::{Level, client_api, log, outside_game, server_api};
 pub use native::{NativeBuffer, NativePtr};
 pub use object::{
@@ -152,5 +157,57 @@ macro_rules! cs_enum {
                 unsafe { *slots = self.0 as u64 }
             }
         }
+    };
+}
+
+/// The wrapper boilerplate of one generic C# type.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! cs_generic {
+    ($name:ident<$($parameter:ident),+>, $parent:ty, $cs:literal, [$($ancestor:ty),*]) => {
+        impl<$($parameter: $crate::rt::Value),+> ::core::ops::Deref for $name<$($parameter),+> {
+            type Target = $parent;
+            #[inline]
+            fn deref(&self) -> &$parent {
+                &self.0
+            }
+        }
+        impl<$($parameter: $crate::rt::Value),+> $crate::rt::ObjectType for $name<$($parameter),+> {
+            const CS_NAME: &'static str = $cs;
+            fn from_object(object: $crate::rt::Object) -> Self {
+                Self(
+                    <$parent as $crate::rt::ObjectType>::from_object(object),
+                    ::core::marker::PhantomData,
+                )
+            }
+            fn as_object(&self) -> &$crate::rt::Object {
+                $crate::rt::ObjectType::as_object(&self.0)
+            }
+            fn into_object(self) -> $crate::rt::Object {
+                $crate::rt::ObjectType::into_object(self.0)
+            }
+        }
+        impl<$($parameter: $crate::rt::Value),+> ::core::convert::From<$crate::rt::Object>
+            for $name<$($parameter),+>
+        {
+            fn from(object: $crate::rt::Object) -> Self {
+                $crate::rt::ObjectType::from_object(object)
+            }
+        }
+        impl<$($parameter: $crate::rt::Value),+> ::core::clone::Clone for $name<$($parameter),+> {
+            fn clone(&self) -> Self {
+                Self(::core::clone::Clone::clone(&self.0), ::core::marker::PhantomData)
+            }
+        }
+        impl<$($parameter: $crate::rt::Value),+> ::core::fmt::Debug for $name<$($parameter),+> {
+            fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                ::core::fmt::Debug::fmt(&self.0, f)
+            }
+        }
+        impl<$($parameter: $crate::rt::Value),+> $crate::rt::Is<$name<$($parameter),+>>
+            for $name<$($parameter),+> {}
+        impl<$($parameter: $crate::rt::Value),+> $crate::rt::Is<$crate::rt::Object>
+            for $name<$($parameter),+> {}
+        $(impl<T: $crate::rt::Value> $crate::rt::Is<$ancestor> for $name<T> {})*
     };
 }

@@ -265,7 +265,7 @@ internal static partial class Vsf
         "double" => typeof(double),
         "char" => typeof(char),
         "string" => typeof(string),
-        _ => Named(name),
+        _ => Named(name) is { IsGenericTypeDefinition: false } type ? type : typeof(object),
     };
 
     private static string Describe(MethodInfo method) =>

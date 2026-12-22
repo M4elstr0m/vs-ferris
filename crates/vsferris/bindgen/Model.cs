@@ -16,6 +16,7 @@ internal sealed class TypeDef
     public string Path => "crate::" + string.Join("::", Module) + "::" + Rust;
     public bool IsStatic => Clr.IsClass && Clr.IsAbstract && Clr.IsSealed;
     public bool IsStruct => Clr.IsValueType && !Clr.IsEnum;
+    public bool IsGeneric => Clr.IsGenericTypeDefinition;
 }
 
 internal sealed class Skip
@@ -53,6 +54,8 @@ internal sealed class Model
     public readonly List<TypeDef> Types = new();
     public readonly Dictionary<Type, TypeDef> ByType = new();
     public readonly List<TypeDef> Enums = new();
+    // Generic types, by definition: their Rust twins take the type arguments.
+    public readonly Dictionary<Type, TypeDef> Wrappers = new();
     public readonly List<Skip> Skipped = new();
     public readonly Dictionary<string, int[]> Coverage = new();
 
@@ -100,11 +103,7 @@ internal sealed class Model
             return;
         }
         if (typeof(Delegate).IsAssignableFrom(type)) return;
-        if (type.IsGenericTypeDefinition || type.ContainsGenericParameters)
-        {
-            Skipped.Add(new Skip { Member = type.FullName, Reason = "generic type: reach it through collections or reflection", Assembly = type.Assembly.GetName().Name });
-            return;
-        }
+        if (type.IsEnum && type.ContainsGenericParameters) return;
         var definition = new TypeDef
         {
             Clr = type,
@@ -117,6 +116,11 @@ internal sealed class Model
             External = external,
         };
         if (Mirrored.Contains(type.FullName)) definition.Rust += "Ref";
+        if (type.IsGenericTypeDefinition)
+        {
+            Wrappers[type] = definition;
+            return;
+        }
         ByType[type] = definition;
         (type.IsEnum ? Enums : Types).Add(definition);
     }
@@ -141,10 +145,22 @@ internal sealed class Model
     {
         // Type names double as macro names, so they are unique across all modules.
         var taken = new HashSet<string> { "Object", "Type", "Option", "Vec", "String", "Box", "Result", "Some", "None" };
-        foreach (var definition in Types.Concat(Enums))
+        var wrappers = Wrappers.Values.OrderBy(t => t.Clr.FullName, StringComparer.Ordinal).ToList();
+        foreach (var definition in Types.Concat(Enums).Concat(wrappers))
         {
             var wanted = definition.Rust;
             for (var index = 2; !taken.Add(definition.Rust); index++) definition.Rust = wanted + index;
+        }
+
+        foreach (var definition in wrappers)
+        {
+            for (var current = definition.Clr.BaseType; current != null && current != typeof(object); current = current.BaseType)
+            {
+                if (!Visible(definition, current)) continue;
+                definition.Base ??= ByType[current];
+                definition.Ancestors.Add(ByType[current]);
+            }
+            definition.Ancestors.AddRange(definition.Clr.GetInterfaces().Where(i => Visible(definition, i)).Select(i => ByType[i]));
         }
 
         foreach (var definition in Types)
@@ -233,7 +249,7 @@ internal sealed class Model
         if (ByType.TryGetValue(type, out var definition) && Implies(context?.Feature, definition.Feature) && !definition.IsStatic)
             return new Kind { Shape = Shape.Object, Clr = type, Def = definition };
 
-        return Collection(type, context, depth) ?? Opaque(type, type, context);
+        return Collection(type, context, depth) ?? Wrapper(type, context, depth) ?? Opaque(type, type, context);
     }
 
     private Kind Span(Type type, TypeDef context, ref string reason, int depth)
@@ -252,6 +268,19 @@ internal sealed class Model
         }
         reason = "stack-only type such as Span";
         return null;
+    }
+
+    // A generic type whose arguments are all values Rust can name.
+    private Kind Wrapper(Type type, TypeDef context, int depth)
+    {
+        if (!type.IsGenericType || !Wrappers.TryGetValue(type.GetGenericTypeDefinition(), out var wrapper)
+            || !Implies(context?.Feature, wrapper.Feature))
+            return null;
+        var items = type.GetGenericArguments().Select(a => Classify(a, context, out _, depth + 1)).ToArray();
+        if (items.Any(i => i == null || !(i.IsPrimitive || i.Shape is Shape.Str or Shape.Enum or Shape.Object or Shape.Value
+            or Shape.List or Shape.Map or Shape.Set)))
+            return null;
+        return new Kind { Shape = Shape.Object, Clr = type, Def = wrapper, Items = items };
     }
 
     private Kind Opaque(Type declared, Type lookup, TypeDef context)
