@@ -13,8 +13,8 @@ pub use object::{
     null, object, raw, raw_option, required,
 };
 pub use slot::{
-    OptionSlot, Primitive, Slot, StrArray, optional_slice, optional_str, optional_strs,
-    slice_parts, str_array, str_parts, string,
+    ArrayArg, OptionSlot, Primitive, Slot, StrArray, Writable, optional_slice, optional_str,
+    optional_strs, slice_parts, str_array, str_parts, string,
 };
 
 /// Declares one function the host provides. The build tool writes the C# behind `cs` imports

@@ -15,6 +15,9 @@ internal static partial class Vsf
 {
     private const int Null = -1;
 
+    // Set in the length of an array Rust lends as writable.
+    private const int Writable = 1 << 30;
+
     private static Span<byte> At(int address, int length) => guest.Memory.AsSpan(address, length);
 
     // Allocating runs guest code, which may move the memory: take the span afterwards.
@@ -84,8 +87,22 @@ internal static partial class Vsf
     public static T[] ReadArray<T>(int pointer, int length) where T : unmanaged
     {
         if (length == Null) return null;
+        length &= ~Writable;
         if (length == 0) return System.Array.Empty<T>();
         return MemoryMarshal.Cast<byte, T>(At(pointer, length * Unsafe.SizeOf<T>())).ToArray();
+    }
+
+    public static void CopyBack<T>(T[] values, int pointer, int length) where T : unmanaged
+    {
+        if (length == Null || (length & Writable) == 0 || values == null || values.Length == 0) return;
+        var bytes = MemoryMarshal.AsBytes(values.AsSpan());
+        bytes.CopyTo(At(pointer, bytes.Length));
+    }
+
+    public static void CopyBack(char[] values, int pointer, int length)
+    {
+        if (length == Null || (length & Writable) == 0 || values == null) return;
+        CopyBack(System.Array.ConvertAll(values, c => (int)c), pointer, length);
     }
 
     public static char[] Chars(int pointer, int length) =>

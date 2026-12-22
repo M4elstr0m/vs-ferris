@@ -58,7 +58,9 @@ internal static class Types
         {
             Shape.Str => "&str",
             Shape.Array when kind.Items[0].Shape == Shape.Str => "&[&str]",
-            Shape.Array => "&[" + Bare(kind.Items[0]) + "]",
+            // A trait argument could not be left as `None`.
+            Shape.Array when param.NullDefault => "&[" + Bare(kind.Items[0]) + "]",
+            Shape.Array => "impl crate::rt::ArrayArg<" + Bare(kind.Items[0]) + ">",
             Shape.Generic => "&" + kind.Clr.Name,
             Shape.Object or Shape.List or Shape.Map or Shape.Set => "impl crate::rt::Arg<" + Bare(kind) + ">",
             _ => Owned(kind, true),
