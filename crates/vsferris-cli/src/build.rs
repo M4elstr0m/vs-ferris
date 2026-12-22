@@ -48,7 +48,9 @@ fn mod_info(project: &Path) -> Result<ModInfo> {
     let id = field("modid").context("modinfo.json needs a \"modid\"")?;
     ensure!(
         id.starts_with(|c: char| c.is_ascii_lowercase())
-            && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()),
+            && id
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()),
         "the modid \"{id}\" must be lowercase letters and digits, starting with a letter"
     );
     let version = field("version").unwrap_or_else(|| "0.0.0".to_owned());
@@ -145,7 +147,10 @@ fn compile_rust(project: &Path) -> Result<(PathBuf, PathBuf)> {
 }
 
 fn protocol_source(namespace: &str) -> String {
-    let operations: String = Op::NAMES.iter().map(|name| format!("    {name},\n")).collect();
+    let operations: String = Op::NAMES
+        .iter()
+        .map(|name| format!("    {name},\n"))
+        .collect();
     format!(
         "namespace {namespace};\n\n\
          internal static class Protocol\n{{\n    public const uint Fingerprint = {}u;\n}}\n\n\
@@ -211,7 +216,9 @@ fn project_file(id: &str) -> String {
 
 fn compile_csharp(work: &Path, id: &str, game: &Path) -> Result<PathBuf> {
     let output = Command::new("dotnet")
-        .args(["build", "-c", "Release", "-o", "out", "--nologo", "-v", "quiet"])
+        .args([
+            "build", "-c", "Release", "-o", "out", "--nologo", "-v", "quiet",
+        ])
         .arg(format!("-p:VintageStory={}", game.display()))
         .arg(format!("{id}.csproj"))
         .current_dir(work)

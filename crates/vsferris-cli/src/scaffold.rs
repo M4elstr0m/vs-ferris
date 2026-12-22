@@ -12,7 +12,9 @@ pub fn create(path: &Path) -> Result<()> {
         .context("give the folder a name")?;
     ensure!(
         id.starts_with(|c: char| c.is_ascii_lowercase())
-            && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()),
+            && id
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()),
         "a mod id must be lowercase letters and digits, starting with a letter"
     );
     ensure!(!path.exists(), "{} already exists", path.display());
@@ -62,7 +64,11 @@ panic = "abort"
     )?;
     fs::write(path.join(".gitignore"), "/target/\n/dist/\n")?;
     fs::write(path.join("src/lib.rs"), STARTER)?;
-    println!("Created {}. Next: vsferris build {}", path.display(), path.display());
+    println!(
+        "Created {}. Next: vsferris build {}",
+        path.display(),
+        path.display()
+    );
     Ok(())
 }
 

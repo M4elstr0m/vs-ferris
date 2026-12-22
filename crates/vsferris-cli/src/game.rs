@@ -11,7 +11,10 @@ pub fn install_dir() -> Result<PathBuf> {
         if path.join(API_ASSEMBLY).is_file() {
             return Ok(path);
         }
-        bail!("VINTAGE_STORY is {}, which has no {API_ASSEMBLY}", path.display());
+        bail!(
+            "VINTAGE_STORY is {}, which has no {API_ASSEMBLY}",
+            path.display()
+        );
     }
     candidates()
         .into_iter()
