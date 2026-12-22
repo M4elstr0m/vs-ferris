@@ -549,6 +549,13 @@ fn primes_below(limit: u32) -> usize {
 
 // What fails inside `try_call` comes back as an error and the mod carries on.
 fn check_failures(api: &ICoreServerAPI) {
+    let constructed = Rc::new(Cell::new(0));
+    let count = constructed.clone();
+    patch::constructor("Vintagestory.API.Common.DamageSource")
+        .postfix(move |_| count.set(count.get() + 1));
+    DamageSource::new();
+    check("a patched constructor", constructed.get() == 1);
+
     check(
         "a panic is caught",
         try_call(|| -> u32 { panic!("expected by the smoke test") }).is_err(),

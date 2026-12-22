@@ -14,6 +14,8 @@ internal sealed partial class Emitter
     private readonly StringBuilder checkRust = new();
     private readonly Dictionary<TypeDef, ClassInfo> classes = new();
     private ClassInfo objectClass;
+    private readonly SortedSet<string> notDerivable = new(StringComparer.Ordinal);
+    private readonly SortedSet<string> notOverridable = new(StringComparer.Ordinal);
     private int checkedClasses;
 
     private const char Entry = '\u001f';
@@ -151,6 +153,9 @@ internal sealed partial class Emitter
         var constructor = type.Clr.IsSealed || forbidden ? null : ChooseConstructor(type.Clr);
         var parameters = constructor == null ? null : Parameters(constructor, type, out _);
         if (parameters != null && parameters.Any(p => p.ByRef || p.Out)) parameters = null;
+        if (parameters == null && !type.Clr.IsSealed)
+            notDerivable.Add(type.Clr.FullName + (forbidden ? ": the game forbids calling a member it overrides"
+                : constructor == null ? ": no public or protected constructor" : ": its constructor cannot be called from Rust"));
         if (parameters != null)
         {
             var entries = new List<string>();
@@ -207,6 +212,7 @@ internal sealed partial class Emitter
                 continue;
             }
             var member = Describe(type, method, "m", level, method.Name);
+            if (member == null) notOverridable.Add(level.FullName + "." + method.Name + (method.IsGenericMethodDefinition ? " (generic)" : ""));
             if (member != null)
             {
                 member.Key = key;

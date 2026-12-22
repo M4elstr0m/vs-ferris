@@ -86,7 +86,16 @@ internal sealed partial class Emitter
             foreach (var skip in group) text.Append($"- `{skip.Member}`\n");
             text.Append('\n');
         }
+        List($"Classes Rust cannot derive from", notDerivable);
+        List($"Virtual methods Rust cannot override", notOverridable);
         File.WriteAllText(Path.Combine(output, "coverage.md"), text.ToString());
+
+        void List(string title, IReadOnlyCollection<string> items)
+        {
+            text.Append($"## {title} ({items.Count})\n\n");
+            foreach (var item in items) text.Append($"- `{item}`\n");
+            text.Append('\n');
+        }
         Console.WriteLine($"bound {total[1]} of {total[0]} members, {imports.Count} host functions");
     }
 }
