@@ -1,9 +1,0 @@
-{
-  "type": "code",
-  "modid": "sting",
-  "name": "sting",
-  "version": "0.1.0",
-  "authors": ["vs-ferris"],
-  "description": "A sword that glows blue near drifters",
-  "dependencies": { "game": "1.22.0" }
-}

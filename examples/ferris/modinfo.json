@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "ferris",
+  "name": "ferris",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "Ferris, a crab that goes after any bug it notices.",
+  "dependencies": { "game": "1.22.0" }
+}

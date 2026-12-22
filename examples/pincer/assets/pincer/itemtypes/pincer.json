@@ -1,0 +1,34 @@
+{
+  "code": "pincer",
+  "variantgroups": [{ "code": "state", "states": ["dull", "glowing"] }],
+  "behaviors": [{ "name": "PincerInfo" }],
+  "tags": ["weapon", "weapon-melee", "weapon-sword", "tool-sword"],
+  "tool": "sword",
+  "maxstacksize": 1,
+  "attackpower": 4,
+  "attackRange": 2,
+  "durability": 1200,
+  "damagedby": ["attacking"],
+  "shape": { "base": "game:item/tool/blade/arming" },
+  "textures": {
+    "handle": { "base": "game:block/wood/debarked/birch" },
+    "rubble": { "base": "game:block/stone/gem/malachite" }
+  },
+  "texturesByType": {
+    "*-dull": {
+      "blackbronze": { "base": "game:block/metal/ingot/iron" },
+      "handle": { "base": "game:block/wood/debarked/birch" },
+      "rubble": { "base": "game:block/stone/gem/malachite" }
+    },
+    "*-glowing": {
+      "blackbronze": { "base": "game:block/metal/ingot/copper" },
+      "handle": { "base": "game:block/wood/debarked/birch" },
+      "rubble": { "base": "game:block/stone/gem/malachite" }
+    }
+  },
+  "lightHsvByType": {
+    "*-glowing": [5, 7, 14],
+    "*-dull": [0, 0, 0]
+  },
+  "creativeinventory": { "general": ["*-dull"], "items": ["*-dull"] }
+}

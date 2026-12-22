@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "borrowck",
+  "name": "borrowck",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "A borrow checker that stands watch and reports the bugs it saw.",
+  "dependencies": { "game": "1.22.0" }
+}

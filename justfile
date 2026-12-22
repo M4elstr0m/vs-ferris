@@ -10,7 +10,7 @@ default:
 # Everything that must pass before merging (there is no CI)
 check: fmt-check lint test bindings
 
-examples := "examples/warhorn examples/watchfire examples/sentinel examples/journal examples/clientcheck"
+examples := "examples/conch examples/borrowck examples/ferris examples/bugtracker examples/pincer examples/clientcheck"
 
 # Format the code
 fmt:
@@ -23,7 +23,7 @@ fmt-check:
 # Lint for this machine and for the mod target
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
-    cargo clippy --target wasm32-wasip1 --package vsferris --package sting --package smoke --package bench --package tour --package warhorn --package watchfire --package sentinel --package journal --package clientcheck -- -D warnings
+    cargo clippy --target wasm32-wasip1 --package vsferris --package pincer --package smoke --package bench --package tour --package conch --package borrowck --package ferris --package bugtracker --package clientcheck -- -D warnings
 
 # Type check the tool for Windows and macOS (needs `rustup target add` for both)
 cross:
@@ -80,13 +80,13 @@ init path:
     {{ vsferris }} init "{{ path }}"
 
 # Build a mod into its dist folder
-build path="examples/sting":
+build path="examples/pincer":
     {{ vsferris }} build "{{ path }}"
 
 # Build a mod and copy it into the game's Mods folder
-install path="examples/sting":
+install path="examples/pincer":
     {{ vsferris }} install "{{ path }}"
 
 # Run a mod on a throwaway local server
-server path="examples/sting":
+server path="examples/pincer":
     {{ vsferris }} server "{{ path }}"

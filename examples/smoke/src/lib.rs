@@ -234,7 +234,7 @@ impl Smoke {
             self.renamed
                 .borrow()
                 .as_ref()
-                .is_some_and(|stack| stack.get_name() == "Glamdring"),
+                .is_some_and(|stack| stack.get_name() == "Clawblade"),
         );
         if let Some(drifter) = self.drifter.borrow().as_ref() {
             check("spawn event", self.spawned.borrow().contains(drifter));
@@ -317,8 +317,8 @@ struct Quest {
 fn check_assets(api: &ICoreAPI) {
     check(
         "JSON asset",
-        storage::load_asset::<Quest>(api, "smoke:config/quests/ring.json")
-            .is_some_and(|quest| quest.title == "The Ring" && quest.reward == 9),
+        storage::load_asset::<Quest>(api, "smoke:config/quests/borrow.json")
+            .is_some_and(|quest| quest.title == "The Borrow" && quest.reward == 9),
     );
     check(
         "JSON assets under a path",
@@ -327,14 +327,14 @@ fn check_assets(api: &ICoreAPI) {
 }
 
 fn check_collections() {
-    let names: List<String> = ["Frodo", "Sam"].into_iter().map(String::from).collect();
+    let names: List<String> = ["Ferris", "Corro"].into_iter().map(String::from).collect();
     check(
         "list",
-        names.len() == 2 && names.to_vec() == ["Frodo", "Sam"],
+        names.len() == 2 && names.to_vec() == ["Ferris", "Corro"],
     );
     let ages: Map<String, i32> = Map::new();
-    ages.insert(&"Frodo".to_owned(), &50);
-    check("map", ages.get(&"Frodo".to_owned()) == Some(50));
+    ages.insert(&"Ferris".to_owned(), &50);
+    check("map", ages.get(&"Ferris".to_owned()) == Some(50));
 }
 
 // What a C# mod does with .NET, a Rust mod does with its standard library.
@@ -416,12 +416,12 @@ fn check_idioms() {
         "an enum prints its name",
         format!("{:?}", EnumChatType::Notification) == "EnumChatType::Notification",
     );
-    let names: List<String> = ["Merry", "Pippin"].into_iter().map(String::from).collect();
+    let names: List<String> = ["Claw", "Shell"].into_iter().map(String::from).collect();
     let mut joined = String::new();
     for name in &names {
         joined.push_str(&name);
     }
-    check("a list in a for loop", joined == "MerryPippin");
+    check("a list in a for loop", joined == "ClawShell");
     check(
         "a message is a command result",
         TextCommandResult::from("done").status_message() == "done",
@@ -649,16 +649,16 @@ impl Watch {
 
 fn check_patching(stack: &ItemStack) {
     let patched = patch::method("Vintagestory.API.Common.ItemStack", "GetName")
-        .postfix(|call| call.set_result(Object::from("Sting")));
-    check("Harmony patch", stack.get_name() == "Sting");
+        .postfix(|call| call.set_result(Object::from("Pincer")));
+    check("Harmony patch", stack.get_name() == "Pincer");
     patched.cancel();
-    check("patch removed", stack.get_name() != "Sting");
+    check("patch removed", stack.get_name() != "Pincer");
 }
 
 // Drops the subscription and makes .NET collect garbage: the patch must survive both.
 fn keep_patching() {
     let _ = patch::method("Vintagestory.API.Common.ItemStack", "GetName")
-        .postfix(|call| call.set_result(Object::from("Glamdring")));
+        .postfix(|call| call.set_result(Object::from("Clawblade")));
     let collector = Type::named("System.GC").expect("the garbage collector");
     collector.call_static("Collect", &[]);
     collector.call_static("WaitForPendingFinalizers", &[]);

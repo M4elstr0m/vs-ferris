@@ -1,0 +1,4 @@
+{
+  "block-borrowck": "Borrow checker",
+  "borrowck:report": "error[E0499]: {0} bug(s) at once is the most I ever saw."
+}

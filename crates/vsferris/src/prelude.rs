@@ -6,6 +6,7 @@
 pub use crate::collections::{List, Map, Set};
 pub use crate::math::{BlockPos, Vec3d, Vec3f, Vec3i};
 pub use crate::network::Channel;
+pub use crate::testing::{Test, TestPlayer};
 pub use crate::ui::Panel;
 pub use crate::{GameError, background, try_call};
 pub use log::{debug, error, info, warn};

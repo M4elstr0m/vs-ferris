@@ -20,7 +20,9 @@ use crate::game;
 
 const POLL: Duration = Duration::from_millis(500);
 const STOP_PATIENCE: Duration = Duration::from_secs(30);
-const TEST_PATIENCE: Duration = Duration::from_secs(300);
+const START_PATIENCE: Duration = Duration::from_secs(300);
+// What a test may take beyond its own limit before the server counts as stuck.
+const STUCK_PATIENCE: Duration = Duration::from_secs(60);
 const SERVER_READY: &str = "Dedicated Server now running";
 
 /// Builds the mods, and those they build on, into a fresh folder the game can load them from.
@@ -192,28 +194,109 @@ fn run_in_place(mut command: Command) -> Result<()> {
     Ok(())
 }
 
+/// How `vsferris test` runs.
+#[derive(Default)]
+pub struct TestOptions {
+    /// Show everything the server says.
+    pub verbose: bool,
+    /// Run only the tests whose name contains this.
+    pub filter: Option<String>,
+    /// Give each test a server and a world of its own.
+    pub isolated: bool,
+    /// Generate an ordinary world instead of a flat one.
+    pub standard_world: bool,
+}
+
 /// Loads the mods on a throwaway server, runs their tests there and reports.
-pub fn test(paths: &[PathBuf], verbose: bool) -> Result<()> {
+pub fn test(paths: &[PathBuf], options: &TestOptions) -> Result<()> {
     let game = game::install_dir()?;
     let first = paths.first().context("name a mod to test")?;
     // Only ever a folder of ours: it is emptied before each run.
-    let data_path = std::path::absolute(first)?.join("target/vsferris-test");
-    if data_path.exists() {
-        fs::remove_dir_all(&data_path)?;
-    }
-    let mods = data_path.join("vsferris-mods");
+    let folder = std::path::absolute(first)?.join("target/vsferris-test");
+    let mods = folder.join("mods");
     let built = prepare(paths, &game, &mods, Purpose::Test)?;
-    let total: usize = built.iter().map(|built| built.tests).sum();
+    let filter = options.filter.as_deref().unwrap_or_default();
+    let selected: Vec<&str> = built
+        .iter()
+        .flat_map(|built| &built.tests)
+        .map(String::as_str)
+        .filter(|name| name.contains(filter))
+        .collect();
+    ensure!(
+        options.filter.is_none() || !selected.is_empty(),
+        "no test has `{filter}` in its name"
+    );
+
+    let runs: Vec<Option<&str>> = if options.isolated {
+        selected.iter().copied().map(Some).collect()
+    } else {
+        vec![None]
+    };
+    println!("Running {} test(s)...", selected.len());
+    let mut report = Report::default();
+    for only in runs {
+        let data_path = folder.join("data");
+        if data_path.exists() {
+            fs::remove_dir_all(&data_path)?;
+        }
+        run_tests(&game, &data_path, &mods, &built, only, options, &mut report)?;
+    }
+    println!(
+        "{} passed, {} failed, {} error(s) outside the tests",
+        report.passed, report.failed, report.errors
+    );
+    ensure!(
+        report.failed == 0 && report.passed == selected.len(),
+        "the tests failed"
+    );
+    ensure!(
+        report.errors == 0,
+        "the mod logged errors while loading or running"
+    );
+    Ok(())
+}
+
+// The server the tests run on takes anyone who says who they are, so it only listens here.
+fn test_config(standard_world: bool) -> String {
+    let world = if standard_world {
+        ""
+    } else {
+        r#","WorldConfig":{"PlayStyle":"creativebuilding","WorldType":"superflat","Seed":"vsferris"}"#
+    };
+    format!(r#"{{"VerifyPlayerAuth":false,"AdvertiseServer":false,"Upnp":false{world}}}"#)
+}
+
+fn run_tests(
+    game: &Path,
+    data_path: &Path,
+    mods: &Path,
+    built: &[build::Built],
+    only: Option<&str>,
+    options: &TestOptions,
+    report: &mut Report,
+) -> Result<()> {
     let mut waiting: BTreeSet<String> = built
         .iter()
-        .filter(|built| built.tests > 0)
+        .filter(|built| !built.tests.is_empty())
         .map(|built| format!("vsferris tests of {} done", built.id))
         .collect();
 
     // Whatever port is free, so that a server already running is not in the way.
     let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
-    println!("Starting a server to run {total} test(s)...");
-    let mut server = server_command(&game, &data_path, &mods, port)
+    let mut command = server_command(game, data_path, mods, port);
+    command
+        .arg("--withconfig")
+        .arg(test_config(options.standard_world))
+        .env("VSFERRIS_TEST_PORT", port.to_string())
+        .env_remove("VSFERRIS_TEST_ONLY")
+        .env(
+            "VSFERRIS_TEST_FILTER",
+            options.filter.as_deref().unwrap_or_default(),
+        );
+    if let Some(only) = only {
+        command.env("VSFERRIS_TEST_ONLY", only);
+    }
+    let mut server = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -229,16 +312,23 @@ pub fn test(paths: &[PathBuf], verbose: bool) -> Result<()> {
         }
     });
 
-    let deadline = Instant::now() + TEST_PATIENCE;
-    let mut report = Report::default();
+    let mut deadline = Instant::now() + START_PATIENCE;
     let mut ready = false;
+    let mut running = None;
     while !(ready && waiting.is_empty()) {
         let Ok(line) = lines.recv_timeout(deadline.saturating_duration_since(Instant::now()))
         else {
             break;
         };
-        if report.read(&line) || verbose {
+        if report.read(&line) || options.verbose {
             println!("{line}");
+        }
+        if let Some((name, limit)) = beginning(&line) {
+            running = Some(name.to_owned());
+            deadline = Instant::now() + limit + STUCK_PATIENCE;
+        } else if line.ends_with("... ok") || line.ends_with("... FAILED") {
+            running = None;
+            deadline = Instant::now() + STUCK_PATIENCE;
         }
         ready |= line.contains(SERVER_READY);
         waiting.retain(|done| !line.contains(done.as_str()));
@@ -246,25 +336,25 @@ pub fn test(paths: &[PathBuf], verbose: bool) -> Result<()> {
     let finished = ready && waiting.is_empty();
     stop(&mut server, &console)?;
 
-    if !finished {
+    if finished {
+        return Ok(());
+    }
+    let log = data_path.join("Logs/server-main.log");
+    if let Some(name) = running {
         bail!(
-            "the server did not get to the end; see {}",
-            data_path.join("Logs/server-main.log").display()
+            "{name} never gave the server back, as an endless loop does; see {}",
+            log.display()
         );
     }
-    println!(
-        "{} passed, {} failed, {} error(s) outside the tests",
-        report.passed, report.failed, report.errors
-    );
-    ensure!(
-        report.failed == 0 && report.passed == total,
-        "the tests failed"
-    );
-    ensure!(
-        report.errors == 0,
-        "the mod logged errors while loading or running"
-    );
-    Ok(())
+    bail!("the server did not get to the end; see {}", log.display());
+}
+
+// The name and time limit in the line that announces a test.
+fn beginning(line: &str) -> Option<(&str, Duration)> {
+    let (_, rest) = line.split_once("vsferris test ")?;
+    let (name, limit) = rest.split_once(" begins, limit ")?;
+    let seconds = limit.strip_suffix(" s")?.parse().ok()?;
+    Some((name, Duration::from_secs(seconds)))
 }
 
 #[derive(Default)]
@@ -293,13 +383,11 @@ impl Report {
             self.errors += 1;
         }
         let result = line.contains("vsferris test ");
-        if result && line.ends_with("... ok") {
-            self.passed += 1;
-        }
-        if result && line.ends_with("... FAILED") {
-            self.failed += 1;
-        }
-        result || self.inside_error
+        let passed = result && line.ends_with("... ok");
+        let failed = result && line.ends_with("... FAILED");
+        self.passed += usize::from(passed);
+        self.failed += usize::from(failed);
+        passed || failed || self.inside_error
     }
 }
 
@@ -381,7 +469,7 @@ mod tests {
     fn the_report_counts_results_and_errors() {
         let mut report = Report::default();
         assert!(!report.read("1.1.2026 10:00:00 [Server Notification] Loading"));
-        assert!(report.read("1.1.2026 10:00:00 [Server Error] [shire] boom"));
+        assert!(report.read("1.1.2026 10:00:00 [Server Error] [ferris] boom"));
         assert!(report.read("   at Somewhere()"));
         assert!(report.read("1.1.2026 10:00:00 [Server Notification] vsferris test a::b ... ok"));
         assert!(
@@ -392,6 +480,13 @@ mod tests {
         report.read("1.1.2026 10:00:00 [Server Error] [a] a failure a test caused on purpose");
         report.read("1.1.2026 10:00:00 [Server Notification] vsferris tests of a done: 1 passed");
         assert_eq!((report.passed, report.failed, report.errors), (1, 1, 1));
+    }
+
+    #[test]
+    fn a_beginning_test_says_how_long_it_may_take() {
+        let line = "1.1.2026 10:00:00 [Server Notification] vsferris test a::b begins, limit 30 s";
+        assert_eq!(beginning(line), Some(("a::b", Duration::from_secs(30))));
+        assert!(beginning("vsferris test a::b ... ok").is_none());
     }
 
     #[test]

@@ -87,8 +87,11 @@ impl MyMod {
 
 // `vsferris test` runs this inside the game.
 #[vsferris::test]
-fn the_greeting_is_translated() {
-    assert_eq!(Lang::get("$id:hello-world", &[]), "Hello, world!");
+async fn a_player_is_greeted_and_says_hello(test: Test) {
+    let ferris = test.join("Ferris").await;
+    ferris.hears("Hello, Ferris!").await;
+    ferris.say("/hello").await;
+    ferris.hears("Hello, world!").await;
 }
 "#;
 
@@ -231,13 +234,13 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("vsferris-init-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join(".gitignore"), "mine").unwrap();
-        init(&folder, Some("shire")).unwrap();
+        init(&folder, Some("ferris")).unwrap();
         assert_eq!(
             fs::read_to_string(folder.join(".gitignore")).unwrap(),
             "mine"
         );
-        assert!(folder.join("assets/shire/lang/en.json").is_file());
-        assert!(init(&folder, Some("shire")).is_err());
+        assert!(folder.join("assets/ferris/lang/en.json").is_file());
+        assert!(init(&folder, Some("ferris")).is_err());
         fs::remove_dir_all(&folder).unwrap();
     }
 }

@@ -48,6 +48,7 @@ pub mod reflect;
 pub mod rt;
 pub mod storage;
 mod task;
+pub mod testing;
 pub mod ui;
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));

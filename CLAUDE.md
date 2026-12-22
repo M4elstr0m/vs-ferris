@@ -26,8 +26,8 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 | `crates/vsferris-translate` | WebAssembly to C# |
 | `crates/vsferris-cli` | The `vsferris` command; `src/glue` writes each mod's C#, `host/` holds its runtime |
 | `examples/smoke` | Server test mod |
-| `examples/sting` | The test case from the original request |
-| `examples/{warhorn,watchfire,sentinel,journal}` | Small complete mods with their own in-game tests |
+| `examples/pincer` | The test case from the original request, rethemed |
+| `examples/{conch,borrowck,ferris,bugtracker}` | Small complete mods with their own end to end tests |
 | `examples/clientcheck` | What only a client can show; a person runs it with `just client-check` |
 | `examples/tour` | The code of the guide |
 | `examples/bench` | What calls cost |
@@ -45,6 +45,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 ## Running things
 
 - Never open a window on the author's desktop: tests use the dedicated server only, never the client.
+- Example mods are themed on Rust (Ferris, crabs, bugs, the borrow checker), never on someone else's fiction.
 - The author's laptop can crash under heavy load. Keep benchmarks small, and do not run heavy jobs side by side.
 - A test server that outlives its test holds port 42499; stop only the process you started.
 
@@ -55,7 +56,8 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 - Timers registered during start-up all fire on the first tick once loading ends, if it took longer than their delay. Chain them.
 - `BlockBehavior.OnBlockBroken` is obsolete; the API uses `OnBlockRemoved`.
 - Survival assets are in the `game` domain (`game:entities/lore/drifter.json`).
-- Entity AI only runs near a player, so a server test has to tick the task manager itself.
+- Entity AI only runs near a player, so a test that expects it brings one in (`test.join`).
+- The server handles a player's packets in order, which test players rely on. A game update can change the protocol: `host/Players.cs` is then what breaks.
 - A game update changes the bindings; `just check` shows what broke.
 - An entity type JSON needs `client.behaviors`, even an empty one, or the asset loader throws.
 - .NET optimises hot code late during server start-up; measure with `DOTNET_TC_CallCountingDelayMs=0` or wait.

@@ -35,7 +35,7 @@ impl Tour {
     fn start(&self, api: ICoreAPI) {
         api.register_item_class("Horn", &class_of::<Horn>());
         api.register_entity_behavior_class("Morale", &class_of::<Morale>());
-        api.register_block_entity_class("Watchfire", &class_of::<Watchfire>());
+        api.register_block_entity_class("Borrowck", &class_of::<Borrowck>());
         AiTaskRegistry::register::<Stalk>("stalk");
         if let Some(maps) = api.mod_loader().get_mod_system_as::<WorldMapManager>() {
             maps.register_map_layer::<Realms>("realms", 0.6);
@@ -70,7 +70,7 @@ impl Tour {
     fn start_client_side(&self, api: ICoreClientAPI) {
         WARNINGS.on_server_message(&api, |warning| {
             if let Some(api) = client_api() {
-                api.show_chat_message(&format!("Orcs at {:.0} blocks", warning.distance));
+                api.show_chat_message(&format!("Bugs at {:.0} blocks", warning.distance));
             }
         });
 
@@ -161,14 +161,14 @@ impl Morale {
     }
 }
 
-/// A block entity: `"entityClass": "Watchfire"` in the block's JSON.
+/// A block entity: `"entityClass": "Borrowck"` in the block's JSON.
 #[derive(Default)]
-struct Watchfire {
+struct Borrowck {
     seen: Cell<i32>,
 }
 
 #[vsferris::class(BlockEntity)]
-impl Watchfire {
+impl Borrowck {
     fn initialize(&self, this: &BlockEntity, api: ICoreAPI) {
         this.base().initialize(api.clone());
         if api.side() == EnumAppSide::Server {
@@ -366,8 +366,8 @@ fn keep_a_ledger(api: &ICoreServerAPI) -> std::io::Result<()> {
     std::fs::write(folder.join("ledger.txt"), "opened\n")?;
 
     let seen = FastSmallDictionary::<String, i32>::new(4);
-    seen.add_with_key_value(&"orc".to_owned(), &3);
+    seen.add_with_key_value(&"bug".to_owned(), &3);
     let sorted = ArrayExtensions::contains_as(&[1, 2, 3], &2);
-    info!("{:?} orcs, {sorted}", seen.get_at(&"orc".to_owned()));
+    info!("{:?} bugs, {sorted}", seen.get_at(&"bug".to_owned()));
     Ok(())
 }

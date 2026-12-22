@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "pincer",
+  "name": "pincer",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "A crab claw blade that glows rust orange near bugs.",
+  "dependencies": { "game": "1.22.0" }
+}

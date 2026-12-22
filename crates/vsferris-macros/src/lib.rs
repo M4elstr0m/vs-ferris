@@ -38,42 +38,64 @@ pub fn implements(arguments: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /// Marks a function to run inside the game by `vsferris test`: a headless server loads the mod,
-/// calls each test once the world is up and reports which passed. A test fails by panicking, as
-/// with `assert!`, or when a call into the game throws outside `try_call`.
+/// runs each test once the world is up and reports which passed. A test fails by panicking, as
+/// with `assert!`, by returning an `Err`, when a call into the game throws outside `try_call`, or
+/// by taking longer than its time limit: 30 seconds, or what `timeout = 60` says.
 ///
-/// The function takes nothing or an `ICoreServerAPI`. It is left out of the mods you ship.
+/// The function takes nothing, an `ICoreServerAPI` or a `vsferris::testing::Test`, and may be
+/// `async`. The server keeps ticking while it waits, and `Test::join` brings in players: see the
+/// `vsferris::testing` module. It is left out of the mods you ship.
 ///
 /// ```ignore
 /// #[vsferris::test]
-/// fn the_horn_is_registered(api: ICoreServerAPI) {
-///     assert!(api.world().get_item("mymod:horn").is_some());
+/// async fn a_player_can_hold_a_conch(test: Test) {
+///     let ferris = test.join("Ferris").await;
+///     let conch = test.api().world().item_stack("conch:conch", 1);
+///     ferris.hold(&conch.expect("the conch"));
+///     ferris.use_item().await;
 /// }
 /// ```
 #[proc_macro_attribute]
-pub fn test(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+pub fn test(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let mut limit = 30u32;
+    let options = syn::meta::parser(|option| {
+        if !option.path.is_ident("timeout") {
+            return Err(option.error("the only option of a test is `timeout = seconds`"));
+        }
+        limit = option.value()?.parse::<syn::LitInt>()?.base10_parse()?;
+        Ok(())
+    });
+    parse_macro_input!(arguments with options);
+
     let function = parse_macro_input!(item as ItemFn);
     let name = &function.sig.ident;
-    let call = match function.sig.inputs.len() {
-        0 => quote! { ::vsferris::rt::run_plain_test(#name) },
-        1 => quote! { ::vsferris::rt::run_test(#name) },
+    let argument = match function.sig.inputs.len() {
+        0 => quote! {},
+        1 => quote! { ::vsferris::testing::TestArgument::provide(test) },
         _ => {
             return syn::Error::new_spanned(
                 &function.sig.inputs,
-                "a test takes nothing or an ICoreServerAPI",
+                "a test takes nothing, an ICoreServerAPI or a Test",
             )
             .to_compile_error()
             .into();
         }
     };
+    let finish = function.sig.asyncness.map(|_| quote! { .await });
+    let prefix = format!("t|{limit}|");
     quote! {
         #[allow(dead_code)]
         #function
         #[allow(unexpected_cfgs)]
         const _: () = {
             #[cfg(vsferris_test)]
-            #[unsafe(export_name = ::core::concat!("t|", ::core::module_path!(), "::", ::core::stringify!(#name)))]
-            extern "C" fn shim() {
-                #call
+            #[unsafe(export_name = ::core::concat!(#prefix, ::core::module_path!(), "::", ::core::stringify!(#name)))]
+            extern "C" fn shim() -> i32 {
+                ::vsferris::testing::step(#limit, |test| {
+                    ::std::boxed::Box::pin(async move {
+                        ::vsferris::testing::Outcome::check(#name(#argument) #finish)
+                    })
+                })
             }
         };
     }

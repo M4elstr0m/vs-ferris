@@ -1,0 +1,46 @@
+{
+  "code": "crab",
+  "class": "EntityAgent",
+  "hitboxSize": {
+    "x": 0.9,
+    "y": 0.6
+  },
+  "eyeHeight": 0.6,
+  "client": {
+    "renderer": "Shape",
+    "shape": {
+      "base": "ferris:entity/crab"
+    },
+    "behaviors": [
+      {
+        "code": "controlledphysics"
+      },
+      {
+        "code": "interpolateposition"
+      }
+    ]
+  },
+  "server": {
+    "behaviors": [
+      {
+        "code": "controlledphysics"
+      },
+      {
+        "code": "health",
+        "currenthealth": 20,
+        "maxhealth": 20
+      },
+      {
+        "code": "taskai",
+        "aiCreatureType": "LandCreature",
+        "aitasks": [
+          {
+            "code": "huntbugs",
+            "priority": 2,
+            "slot": 0
+          }
+        ]
+      }
+    ]
+  }
+}

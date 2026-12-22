@@ -96,6 +96,8 @@ internal static partial class Vsf
 
     // How many calls into the game have failed, and why the last one did, for `try_call`.
     public static int Failures;
+    // Failed calls into the game that no `try_call` asked about.
+    public static int Unhandled;
     public static string LastFailure;
 
     public static void Remember(Exception exception)

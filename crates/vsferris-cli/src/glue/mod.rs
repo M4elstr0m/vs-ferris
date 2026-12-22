@@ -17,7 +17,7 @@ use vsferris_translate::{
 
 use delegates::Delegates;
 
-pub use classes::TEST_PREFIX;
+pub use classes::test_export;
 
 /// The source of `Glue.g.cs`.
 pub fn generate(interface: &Interface, namespace: &str) -> Result<String> {
@@ -69,9 +69,9 @@ fn tests_system(exports: &[(String, &str)]) -> String {
     let tests: String = exports
         .iter()
         .filter_map(|(member, name)| {
-            let name = name.strip_prefix(classes::TEST_PREFIX)?;
+            let (limit, name) = test_export(name)?;
             Some(format!(
-                "            (\"{name}\", () => Vsf.Guest.{member}()),\n"
+                "            (\"{name}\", {limit}, () => Vsf.Guest.{member}() != 0),\n"
             ))
         })
         .collect();
@@ -83,7 +83,7 @@ fn tests_system(exports: &[(String, &str)]) -> String {
          public override bool ShouldLoad(Vintagestory.API.Common.EnumAppSide side) =>\n        \
          side == Vintagestory.API.Common.EnumAppSide.Server;\n\n    \
          public override void StartServerSide(Vintagestory.API.Server.ICoreServerAPI api) =>\n        \
-         Vsf.RunTests(api, new (string, Action)[]\n        {{\n{tests}        }});\n}}\n"
+         Vsf.RunTests(api, new (string, int, Func<bool>)[]\n        {{\n{tests}        }});\n}}\n"
     )
 }
 

@@ -17,7 +17,7 @@ pub use dynamic::{
     Items, Value, boxed, callback, dynamic, no_value, optional_string_arg, out_value, string_arg,
     subscription, value_arg, value_of,
 };
-pub use host::{Level, client_api, log, outside_game, run_plain_test, run_test, server_api};
+pub use host::{Level, client_api, log, outside_game, server_api};
 pub use native::{NativeBuffer, NativePtr};
 pub use object::{
     Arg, ArgValue, Base, HasBase, Is, Null, Object, ObjectType, Subscription, Type, TypeArgument,
@@ -37,20 +37,24 @@ macro_rules! import {
     ($name:literal, fn($($parameter:ident: $type:ty),* $(,)?) $(-> $result:ty)?) => {
         $crate::import!(@"cs", $name, fn($($parameter: $type),*) $(-> $result)?)
     };
-    (@$module:literal, $name:literal, fn($($parameter:ident: $type:ty),* $(,)?) $(-> $result:ty)?) => {{
-        #[cfg(target_arch = "wasm32")]
-        #[link(wasm_import_module = $module)]
-        unsafe extern "C" {
-            #[link_name = $name]
-            fn host($($parameter: $type),*) $(-> $result)?;
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        unsafe fn host($($parameter: $type),*) $(-> $result)? {
-            $(let _ = $parameter;)*
-            $crate::rt::outside_game()
-        }
-        host
-    }};
+    (@$module:literal, $name:literal, fn($($parameter:ident: $type:ty),* $(,)?) $(-> $result:ty)?) => {
+        // The closure gives each declaration a path of its own: without one, two of them in a
+        // single function compile to one, and both calls reach the first import.
+        (|| {
+            #[cfg(target_arch = "wasm32")]
+            #[link(wasm_import_module = $module)]
+            unsafe extern "C" {
+                #[link_name = $name]
+                fn host($($parameter: $type),*) $(-> $result)?;
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            unsafe fn host($($parameter: $type),*) $(-> $result)? {
+                $(let _ = $parameter;)*
+                $crate::rt::outside_game()
+            }
+            host
+        })()
+    };
 }
 
 /// A function of the hand-written host.

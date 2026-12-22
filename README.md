@@ -33,6 +33,19 @@ The result is an ordinary mod zip that runs wherever the game does.
 
 **Status: verified on a dedicated server, not yet on a client.** See [what works and what is untested](docs/STATUS.md).
 
+## Tests with players
+
+```rust
+#[vsferris::test]
+async fn a_player_is_greeted(test: Test) {
+    let ferris = test.join("Ferris").await;
+    ferris.say("/greet").await;
+    ferris.hears("Hello, Ferris").await;
+}
+```
+
+`vsferris test` runs this on a headless server, where the player joins over the network. See [Testing](docs/guide.md#testing).
+
 ## Requirements
 
 - Vintage Story 1.22.7
@@ -66,11 +79,13 @@ vsferris install         # put it in the game
 
 | Folder | Shows |
 |---|---|
-| [warhorn](examples/warhorn) | An item, its recipe and a test |
-| [watchfire](examples/watchfire) | A block with a block entity that ticks and saves |
-| [sentinel](examples/sentinel) | A creature with an AI task written in Rust |
-| [journal](examples/journal) | A screen, a hot key, the network and the save game |
-| [sting](examples/sting) | A sword that glows when foes are near |
+| [conch](examples/conch) | An item and its recipe |
+| [borrowck](examples/borrowck) | A block with a block entity that ticks and saves |
+| [ferris](examples/ferris) | A crab with an AI task written in Rust, hunting bugs |
+| [bugtracker](examples/bugtracker) | A screen, a hot key, the network and the save game |
+| [pincer](examples/pincer) | A blade that glows when bugs are near |
+
+Each is tested end to end by players of its tests: `just examples-test`.
 
 ## Documentation
 

@@ -1,0 +1,25 @@
+{
+  "code": "borrowck",
+  "class": "Borrowck",
+  "entityClass": "Borrowck",
+  "blockmaterial": "Stone",
+  "resistance": 3,
+  "creativeinventory": {
+    "general": [
+      "*"
+    ],
+    "construction": [
+      "*"
+    ]
+  },
+  "textures": {
+    "all": {
+      "base": "game:block/stone/rock/granite1"
+    }
+  },
+  "lightHsv": [
+    7,
+    7,
+    18
+  ]
+}

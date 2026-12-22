@@ -1,0 +1,10 @@
+{
+  "ingredientPattern": "CS",
+  "width": 2,
+  "height": 1,
+  "ingredients": {
+    "C": { "type": "block", "code": "game:seashell-conch-*" },
+    "S": { "type": "item", "code": "game:stick" }
+  },
+  "output": { "type": "item", "code": "conch:conch" }
+}

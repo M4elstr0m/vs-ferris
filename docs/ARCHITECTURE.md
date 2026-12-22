@@ -85,7 +85,9 @@ In the first seconds of a server, before .NET has recompiled hot code, the same 
 
 ## Tests inside the game
 
-`#[vsferris::test]` compiles to an export named `t|path` only under `--cfg vsferris_test`. The glue turns those exports into a `ModSystem` that calls them once the server runs (`host/Testing.cs`), and `vsferris test` (`src/run.rs`) reads the results from the server's output.
+`#[vsferris::test]` compiles to an export named `t|limit|path` only under `--cfg vsferris_test`. The export advances the test by one step: the guest keeps the test's future and polls it (`testing::step`), and every wait is pending for one tick. The glue turns those exports into a `ModSystem` whose tick listener calls them until they are done (`host/Testing.cs`); mods loaded together take turns. `vsferris test` (`src/run.rs`) reads the results from the server's output, and stops a server that a test does not give back.
+
+Test players are clients inside the server process (`host/Players.cs`): each opens a TCP connection to `127.0.0.1` with the game's own network and packet classes. Actions are followed by a mark on a channel of its own; the server handles a player's packets in order, so the mark's arrival means the action is done. `Players.cs` and `Testing.cs` are only compiled into mods that have tests.
 
 ## Builds
 

@@ -1,0 +1,7 @@
+{
+  "bugtracker:title": "Bug tracker",
+  "bugtracker:squashed": "Bugs squashed: {0}",
+  "bugtracker:close": "Close",
+  "bugtracker:hotkey": "Open the bug tracker",
+  "bugtracker:waiting": "Asking the server..."
+}

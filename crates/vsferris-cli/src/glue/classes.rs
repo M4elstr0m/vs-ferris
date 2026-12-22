@@ -80,8 +80,14 @@ fn entries(class: &mut Class, text: &str, by: &str) -> Result<()> {
     Ok(())
 }
 
-/// What starts the name of an export holding a `#[vsferris::test]`.
-pub const TEST_PREFIX: &str = "t|";
+// What starts the name of an export holding a `#[vsferris::test]`.
+const TEST_PREFIX: &str = "t|";
+
+/// The time limit in seconds and the name of the test an export holds, if it holds one.
+pub fn test_export(export: &str) -> Option<(u32, &str)> {
+    let (limit, name) = export.strip_prefix(TEST_PREFIX)?.split_once('|')?;
+    Some((limit.parse().ok()?, name))
+}
 
 fn parse(exports: &[(String, &str)]) -> Result<BTreeMap<String, Class>> {
     let mut classes: BTreeMap<String, Class> = BTreeMap::new();

@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "bugtracker",
+  "name": "bugtracker",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "A bug tracker: counts squashed bugs and shows them on J.",
+  "dependencies": { "game": "1.22.0" }
+}

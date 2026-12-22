@@ -146,7 +146,7 @@ fn collections(seed: i64) -> i64 {
     let mut hashed = HashMap::new();
     let mut ordered = BTreeMap::new();
     for i in 0..count {
-        let key = format!("orc-{}", i.wrapping_mul(seed as u64) % 977);
+        let key = format!("crab-{}", i.wrapping_mul(seed as u64) % 977);
         *hashed.entry(key.clone()).or_insert(0u64) += i;
         ordered.insert(key, i);
     }
@@ -160,16 +160,16 @@ trait Creature {
     fn threat(&self, distance: i64) -> i64;
 }
 
-struct Orc(i64);
-struct Troll(i64);
+struct Crab(i64);
+struct Bug(i64);
 
-impl Creature for Orc {
+impl Creature for Crab {
     fn threat(&self, distance: i64) -> i64 {
         self.0.wrapping_mul(3).wrapping_sub(distance)
     }
 }
 
-impl Creature for Troll {
+impl Creature for Bug {
     fn threat(&self, distance: i64) -> i64 {
         self.0.wrapping_mul(11).wrapping_add(distance)
     }
@@ -179,9 +179,9 @@ fn dynamic_dispatch(seed: i64) -> i64 {
     let creatures: Vec<Box<dyn Creature>> = (0..40)
         .map(|i| {
             if (seed >> (i % 60)) & 1 == 0 {
-                Box::new(Orc(i)) as Box<dyn Creature>
+                Box::new(Crab(i)) as Box<dyn Creature>
             } else {
-                Box::new(Troll(i))
+                Box::new(Bug(i))
             }
         })
         .collect();
