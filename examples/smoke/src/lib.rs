@@ -32,6 +32,7 @@ struct Smoke {
     listener: Cell<i64>,
     spawned: RefCell<Vec<Entity>>,
     drifter: RefCell<Option<Entity>>,
+    renamed: RefCell<Option<ItemStack>>,
 }
 
 #[vsferris::class(ModSystem)]
@@ -173,6 +174,8 @@ impl Smoke {
         );
         check("no players online", world.all_online_players().is_empty());
         check_patching(&stack);
+        keep_patching();
+        *self.renamed.borrow_mut() = Some(stack);
         NUMBERS.broadcast(&7);
 
         *self.drifter.borrow_mut() = Some(drifter);
@@ -181,6 +184,13 @@ impl Smoke {
 
     fn check_events(&self, _: f32) {
         let api = server_api().expect("the server API");
+        check(
+            "a patch outlives its dropped subscription",
+            self.renamed
+                .borrow()
+                .as_ref()
+                .is_some_and(|stack| stack.get_name() == "Glamdring"),
+        );
         if let Some(drifter) = self.drifter.borrow().as_ref() {
             check("spawn event", self.spawned.borrow().contains(drifter));
             let patrol = drifter
@@ -296,6 +306,15 @@ fn check_patching(stack: &ItemStack) {
     check("Harmony patch", stack.get_name() == "Sting");
     patched.cancel();
     check("patch removed", stack.get_name() != "Sting");
+}
+
+// Drops the subscription and makes .NET collect garbage: the patch must survive both.
+fn keep_patching() {
+    let _ = patch::method("Vintagestory.API.Common.ItemStack", "GetName")
+        .postfix(|call| call.set_result(Object::from("Glamdring")));
+    let collector = Type::named("System.GC").expect("the garbage collector");
+    collector.call_static("Collect", &[]);
+    collector.call_static("WaitForPendingFinalizers", &[]);
 }
 
 #[derive(Default)]

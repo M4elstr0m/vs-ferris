@@ -17,7 +17,7 @@ internal sealed class PatchContext
 // One Harmony patch per method, fanning out to whatever Rust registered for it.
 internal static class Patching
 {
-    private static readonly Dictionary<(MethodBase, bool), List<int>> Handlers = new();
+    private static readonly Dictionary<(MethodBase, bool), List<Closure>> Handlers = new();
     private static Harmony harmony;
 
     private static Harmony Instance => harmony ??= new Harmony("vsferris." + Vsf.ModId);
@@ -31,19 +31,16 @@ internal static class Patching
         var key = (original, postfix);
         if (!Handlers.TryGetValue(key, out var list))
         {
-            Handlers[key] = list = new List<int>();
+            Handlers[key] = list = new List<Closure>();
             var returns = original is MethodInfo info && info.ReturnType != typeof(void);
             var patch = new HarmonyMethod(typeof(Patching).GetMethod(
                 (postfix ? "After" : "Before") + (returns ? "Value" : ""), BindingFlags.Static | BindingFlags.NonPublic));
             Instance.Patch(original, postfix ? null : patch, postfix ? patch : null);
         }
+        // The list owns the closure: a patch stays even when Rust drops its subscription.
         var closure = new Closure(handler);
-        list.Add(closure.Id);
-        return new Subscription(() =>
-        {
-            list.Remove(closure.Id);
-            GC.KeepAlive(closure);
-        });
+        list.Add(closure);
+        return new Subscription(() => list.Remove(closure));
     }
 
     public static void Clear()
@@ -66,7 +63,7 @@ internal static class Patching
                 {
                     Vsf.PutObject(call.Slots, context);
                     Vsf.PutBool(call.Slots + 8, true);
-                    Vsf.Invoke(handler, call.Slots);
+                    Vsf.Invoke(handler.Id, call.Slots);
                     proceed &= postfix || Vsf.Slot(call.Slots + 8) != 0;
                     result = context.Result;
                 }

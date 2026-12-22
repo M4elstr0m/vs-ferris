@@ -1,6 +1,6 @@
 # 0008. Game objects are handles and copied values
 
-- Status: accepted
+- Status: superseded by 0015
 - Date: 2026-12-22
 
 ## Decision

@@ -1,6 +1,6 @@
 # 0010. One generic host call with a shared operation list
 
-- Status: accepted
+- Status: superseded by 0013 and 0014
 - Date: 2026-12-22
 
 ## Decision

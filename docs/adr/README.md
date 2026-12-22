@@ -12,9 +12,15 @@ Each record has: status, date, context, decision, consequences.
 | [0004](0004-tooling.md) | just, no CI, cross-platform, pinned targets |
 | [0005](0005-git-and-docs-conventions.md) | Git, attribution and documentation conventions |
 | [0006](0006-command-name.md) | The command is `vsferris` |
-| [0007](0007-api-follows-vintage-story.md) | The API follows Vintage Story's shape, not an ECS |
-| [0008](0008-handles-not-references.md) | Game objects are handles and copied values |
-| [0009](0009-runtime-model.md) | One instance per side, queued re-entrancy, contained panics |
-| [0010](0010-host-boundary.md) | One generic host call with a shared operation list |
+| [0007](0007-api-follows-vintage-story.md) | The API follows Vintage Story's shape, not an ECS (superseded) |
+| [0008](0008-handles-not-references.md) | Game objects are handles and copied values (superseded) |
+| [0009](0009-runtime-model.md) | One instance per side, queued re-entrancy, contained panics (superseded) |
+| [0010](0010-host-boundary.md) | One generic host call with a shared operation list (superseded) |
 | [0011](0011-testing.md) | Compare the translator, test the API on a real server |
 | [0012](0012-reference-docs.md) | The API reference is rustdoc |
+| [0013](0013-generate-the-api-from-the-game.md) | Generate the whole API from the game's assemblies |
+| [0014](0014-imports-describe-themselves.md) | Imports describe themselves; each mod gets only the C# it uses |
+| [0015](0015-objects-are-owned-handles.md) | Game objects are owned handles |
+| [0016](0016-derive-from-csharp-classes.md) | Rust types derive from C# classes |
+| [0017](0017-one-instance-and-contained-failures.md) | One instance per mod behind one lock, failures contained |
+| [0018](0018-verifying-generated-code.md) | Compile every binding, and measure the boundary |
