@@ -101,7 +101,7 @@ AiTaskRegistry::register::<Stalk>("stalk");
 - `this.base().method(..)` calls what you override.
 - `fn new(..)` receives the constructor's arguments; without it the type implements `Default`.
 - `#[vsferris::implements(IRenderer)]` adds an interface.
-- `object.state::<T>()` gets your Rust value back from a game object.
+- `object.rust_state::<T>()` gets your Rust value back from a game object.
 
 ### An entity behavior
 
@@ -130,7 +130,7 @@ impl Morale {
 ```rust,ignore
 let morale = entity
     .get_behavior("Morale")
-    .and_then(|behavior| behavior.state::<Morale>());
+    .and_then(|behavior| behavior.rust_state::<Morale>());
 ```
 
 Entities get behaviors in `server.behaviors` of the entity JSON, or through a JSON patch. **Order matters:** to alter damage, put yours before `health`.

@@ -68,7 +68,7 @@ impl Bridge {
         check("a base constructor taking a callback", pressed.get() == 30);
         check(
             "the override ran too",
-            button.state::<Loud>().is_some_and(|loud| loud.presses.get() == 3),
+            button.rust_state::<Loud>().is_some_and(|loud| loud.presses.get() == 3),
         );
 
         let numbers = NumberBox::new();

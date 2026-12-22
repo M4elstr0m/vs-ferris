@@ -122,7 +122,7 @@ impl Horn {
         for foe in world.get_entities_around(here, 30.0, 10.0).iter() {
             if let Some(morale) = foe
                 .get_behavior("Morale")
-                .and_then(|behavior| behavior.state::<Morale>())
+                .and_then(|behavior| behavior.rust_state::<Morale>())
             {
                 morale.frighten();
             }

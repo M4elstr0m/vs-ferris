@@ -1,0 +1,14 @@
+{
+  "code": "npc",
+  "class": "SmokeNpc",
+  "hitboxSize": { "x": 0.6, "y": 1.8 },
+  "attributes": { "greeting": "well met" },
+  "client": {
+    "renderer": "Shape",
+    "shape": { "base": "game:entity/humanoid/seraph-faceless" },
+    "behaviors": []
+  },
+  "server": {
+    "behaviors": [{ "code": "health", "currenthealth": 10, "maxhealth": 10 }]
+  }
+}
