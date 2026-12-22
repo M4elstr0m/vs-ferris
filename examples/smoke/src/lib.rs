@@ -2,6 +2,7 @@
 //! `SMOKE FAIL:` for every expectation. Run it with `just smoke`.
 
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use vsferris::api::math_tools::IRandom;
@@ -30,6 +31,7 @@ struct Record {
 #[derive(Default)]
 struct Smoke {
     ticks: Cell<u32>,
+    jobs: Rc<Cell<u32>>,
     ticks_when_unregistered: Cell<u32>,
     listener: Cell<i64>,
     spawned: RefCell<Vec<Entity>>,
@@ -54,6 +56,22 @@ impl Smoke {
             .set(api.event().register_game_tick_listener(on(Self::tick), 100));
         api.event().register_callback(on(Self::run_checks), 3000);
 
+        // Several at once, each in an instance of the module of its own.
+        for (limit, expected) in [
+            (10_000, 1229),
+            (20_000, 2262),
+            (30_000, 3245),
+            (40_000, 4203),
+        ] {
+            let jobs = self.jobs.clone();
+            let world = api.world();
+            background(&api, limit, primes_below, move |count| {
+                // The result arrives where the game can be used again.
+                if count == expected && world.seed() != i32::MIN {
+                    jobs.set(jobs.get() + 1);
+                }
+            });
+        }
         check_storage();
         check_assets(&api);
         check_collections();
@@ -232,7 +250,16 @@ impl Smoke {
             "unregistered listener stops",
             self.ticks.get() == self.ticks_when_unregistered.get(),
         );
+        check("background jobs", self.jobs.get() == 4);
         info!("SMOKE done");
+        // Refused, and logged, so it comes after the checks that expect a clean log.
+        let api = server_api().expect("the server");
+        background(
+            &api,
+            (),
+            |()| server_api().is_some(),
+            |_| error!("SMOKE FAIL: a background job was let into the game"),
+        );
     }
 }
 
@@ -498,4 +525,10 @@ impl Patrol {
         }
         true
     }
+}
+
+fn primes_below(limit: u32) -> usize {
+    (2..limit)
+        .filter(|n| (2..).take_while(|d| d * d <= *n).all(|d| n % d != 0))
+        .count()
 }

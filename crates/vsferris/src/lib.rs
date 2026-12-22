@@ -40,6 +40,7 @@ pub mod prelude;
 pub mod reflect;
 pub mod rt;
 pub mod storage;
+mod task;
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
@@ -48,4 +49,5 @@ include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 pub const GENERATED_DIR: &str = env!("OUT_DIR");
 
 pub use rt::{Null, Object, Subscription, Type, class_of, client_api, null, on, server_api};
+pub use task::background;
 pub use vsferris_macros::{class, implements};

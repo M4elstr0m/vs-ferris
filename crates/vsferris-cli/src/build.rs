@@ -21,6 +21,7 @@ const NAMESPACE_PLACEHOLDER: &str = "VsFerrisMod";
 const HOST_SOURCES: &[(&str, &str)] = &[
     ("Collections.cs", include_str!("../host/Collections.cs")),
     ("Imports.cs", include_str!("../host/Imports.cs")),
+    ("Jobs.cs", include_str!("../host/Jobs.cs")),
     ("Marshal.cs", include_str!("../host/Marshal.cs")),
     ("Patching.cs", include_str!("../host/Patching.cs")),
     ("Reflection.cs", include_str!("../host/Reflection.cs")),

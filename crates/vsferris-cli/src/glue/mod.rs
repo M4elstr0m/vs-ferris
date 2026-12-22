@@ -69,12 +69,17 @@ fn guard(member: &str, name: &str, signature: &Signature) -> String {
         .map(|index| format!("a{index}"))
         .collect();
     let result = signature.result.unwrap_or("void");
+    let together = if name == "log" {
+        ""
+    } else {
+        "Together();\n        "
+    };
     let (give, fallback) = match signature.result {
         Some(_) => ("return ", " return default;"),
         None => ("", ""),
     };
     format!(
-        "    private {result} {member}({})\n    {{\n        \
+        "    private {result} {member}({})\n    {{\n        {together}\
          try {{ {give}rt_{name}({}); }}\n        \
          catch (Exception exception) {{ Vsf.Threw(\"vsferris {name}\", exception);{fallback} }}\n    }}\n",
         parameters.join(", "),

@@ -117,6 +117,7 @@ fn mods_work_on_a_real_server() {
         .filter(|line| line.contains("[Server Error]"))
         .cloned()
         .collect();
+    let refused = finished && wait_for("a background job cannot use the game", &mut log);
     if finished {
         writeln!(console, "/smokepanic").expect("console closed");
         finished = wait_for("deliberate panic", &mut log);
@@ -137,6 +138,7 @@ fn mods_work_on_a_real_server() {
         "the server never reported back; see the output above"
     );
     assert!(errors.is_empty(), "{errors:#?}");
+    assert!(refused, "a background job was not kept away from the game");
     let failures: Vec<&String> = log
         .iter()
         .filter(|line| line.contains("SMOKE FAIL") || line.contains("BRIDGE FAIL"))

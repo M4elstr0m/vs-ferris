@@ -1,5 +1,6 @@
 //! What most mods use; `use vsferris::prelude::*;`.
 
+pub use crate::background;
 pub use crate::collections::{List, Map, Set};
 pub use crate::math::{BlockPos, Vec3d, Vec3f, Vec3i};
 pub use crate::network::Channel;

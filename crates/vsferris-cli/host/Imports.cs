@@ -36,7 +36,8 @@ internal sealed partial class GuestModule
     private void rt_log(int level, int text, int length)
     {
         var logger = Vsf.Any?.Logger;
-        var message = $"[{Vsf.ModId}] {Vsf.Str(text, length)}";
+        // A job's instance logs from its own memory.
+        var message = $"[{Vsf.ModId}] {System.Text.Encoding.UTF8.GetString(memory, text, length)}";
         if (logger == null) Console.WriteLine(message);
         else logger.Log(level switch
         {

@@ -529,7 +529,7 @@ impl Imports {
         };
         let _ = write!(
             self.methods,
-            "    private {returns} {method}({})\n    {{\n{before}        try\n        {{\n            {statement}\n        }}\n        \
+            "    private {returns} {method}({})\n    {{\n        Together();\n{before}        try\n        {{\n            {statement}\n        }}\n        \
              catch (Exception e)\n        {{\n            Vsf.Threw(\"{}\", e);{fallback}\n        }}\n{finally}    }}\n\n",
             signature.parameters.join(", "),
             binding.what(),
@@ -637,7 +637,7 @@ impl Imports {
         }
         let _ = write!(
             self.methods,
-            "    private int {method}({})\n    {{\n        try\n        {{\n{setup}            var handler = {handler};\n            \
+            "    private int {method}({})\n    {{\n        Together();\n        try\n        {{\n{setup}            var handler = {handler};\n            \
              {target}.{member} += handler;\n            return Vsf.Add(new Subscription(() => {target}.{member} -= handler));\n        }}\n        \
              catch (Exception e)\n        {{\n            Vsf.Threw(\"{}\", e);\n            return default;\n        }}\n    }}\n\n",
             signature.parameters.join(", "),
