@@ -1,0 +1,689 @@
+using System.Reflection;
+using System.Text;
+
+namespace Bindgen;
+
+// For every type a mod can derive from or implement, a macro that turns a Rust method into the
+// export backing one C# override. Each virtual member is generated once, where C# introduces it,
+// and a class falls back to its parent's macro for everything it inherits.
+internal sealed partial class Emitter
+{
+    private readonly StringBuilder macros = new();
+    private readonly StringBuilder baseCalls = new();
+    private readonly List<string> checks = new();
+    private readonly StringBuilder checkRust = new();
+    private readonly Dictionary<TypeDef, ClassInfo> classes = new();
+    private ClassInfo objectClass;
+    private int checkedClasses;
+
+    private const char Entry = '\u001f';
+    private const char Field = '\u001e';
+
+    // One method or accessor a mod can override.
+    private sealed class Member
+    {
+        public string Kind;
+        public TypeDef Owner;
+        public Type Declaring;
+        public string Name;
+        public string Key;
+        public List<Param> Parameters = new();
+        public Kind Result;
+        public bool Abstract;
+        public string Access = "public";
+        public string Rust;
+        public string Doc;
+    }
+
+    private sealed class ClassInfo
+    {
+        public TypeDef Type;
+        public ClassInfo Parent;
+        public Namer Names = new();
+        public List<Member> Introduced = new();
+        // Every virtual slot inherited or introduced, with whether it is still abstract here.
+        public Dictionary<string, (Member Member, bool Abstract, string Stub)> Slots = new();
+        public bool Checked;
+    }
+
+    private static string Slot(MethodInfo method)
+    {
+        var definition = method.GetBaseDefinition();
+        return definition.Module.Name + ":" + definition.MetadataToken;
+    }
+
+    private void EmitSubclassing()
+    {
+        EmitObjectClass();
+        var concrete = model.Types.Where(t => !t.External && !t.IsStatic && !t.IsStruct && !t.Clr.IsInterface)
+            .OrderBy(Depth).ThenBy(t => t.Path, StringComparer.Ordinal);
+        foreach (var type in concrete) Guard("the subclass macro of " + type.Clr.FullName, () => EmitClass(type));
+        foreach (var type in model.Types.Where(t => !t.External && t.Clr.IsInterface))
+            Guard("the interface macro of " + type.Clr.FullName, () => EmitInterface(type));
+    }
+
+    private static int Depth(TypeDef type)
+    {
+        var depth = 0;
+        for (var current = type.Clr; current != null; current = current.BaseType) depth++;
+        return depth;
+    }
+
+    private void EmitObjectClass()
+    {
+        objectClass = new ClassInfo();
+        var method = typeof(object).GetMethod("ToString");
+        var member = new Member
+        {
+            Kind = "m",
+            Declaring = typeof(object),
+            Name = "ToString",
+            Key = Slot(method),
+            Result = new Kind { Shape = Shape.Str, Clr = typeof(string) },
+            Rust = objectClass.Names.Claim("to_string"),
+        };
+        objectClass.Introduced.Add(member);
+        objectClass.Slots[member.Key] = (member, false, null);
+
+        var arms = new StringBuilder();
+        ClassArms(arms, typeof(object), Array.Empty<Param>(), "", "crate::rt::Object");
+        Arm(arms, member);
+        WriteMacro("Object", "", arms, "");
+        checks.Add("n|C0|global::System.Object|||");
+        checks.Add("o|C0" + Tail(member) + "|with_this");
+        CheckRust("Object", null, "global::System.Object", new() { member }, Array.Empty<Param>());
+        checkedClasses = 1;
+    }
+
+    private static string Access(MethodBase method) => method.IsPublic ? "public" : "protected";
+
+    private static string PropertyAccess(PropertyInfo property) =>
+        property.GetGetMethod(true)?.IsPublic == true || property.GetSetMethod(true)?.IsPublic == true ? "public" : "protected";
+
+    private static bool Overridable(MethodBase method) => method.IsPublic || method.IsFamily || method.IsFamilyOrAssembly;
+
+    private static ConstructorInfo ChooseConstructor(Type type)
+    {
+        var usable = type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(c => Overridable(c) && Model.Usable(c))
+            .OrderBy(Model.IsDeprecated).ToList();
+        return usable.FirstOrDefault(c => c.GetParameters().Length == 0)
+            ?? usable.Where(c => !Model.IsDeprecated(c)).OrderByDescending(c => c.GetParameters().Length).FirstOrDefault()
+            ?? usable.FirstOrDefault();
+    }
+
+    private void EmitClass(TypeDef type)
+    {
+        var info = new ClassInfo { Type = type };
+        var parent = type.Base;
+        while (parent != null && !classes.ContainsKey(parent)) parent = parent.Base;
+        info.Parent = parent == null ? objectClass : classes[parent];
+        info.Names = info.Parent.Names.Copy();
+        foreach (var (key, value) in info.Parent.Slots) info.Slots[key] = value;
+        classes[type] = info;
+
+        // Levels between this class and its bound parent that have no bindings of their own.
+        var levels = new List<Type>();
+        for (var current = type.Clr; current != null && current != typeof(object) && current != info.Parent.Type?.Clr; current = current.BaseType)
+            levels.Insert(0, current);
+
+        var introduced = new List<Member>();
+        var concreted = new List<Member>();
+        foreach (var level in levels) Collect(info, level, introduced, concreted);
+        foreach (var member in introduced.OrderByDescending(m => m.Abstract).ThenBy(m => m.Parameters.Count))
+        {
+            member.Rust ??= info.Names.Claim(Stem(member), Signature(member.Parameters));
+        }
+        info.Introduced = introduced.OrderBy(m => m.Rust, StringComparer.Ordinal).ToList();
+
+        var gate = type.Feature == null ? "" : $"#[cfg(feature = \"{type.Feature}\")]\n";
+        EmitBaseCalls(type, info, info.Introduced.Where(m => !m.Abstract).Concat(concreted).ToList(), gate);
+
+        var arms = new StringBuilder();
+        // A base call to such a member would not compile, so these classes are not offered.
+        var forbidden = ForbidsBaseCalls(type.Clr);
+        if (forbidden) model.Skipped.Add(new Skip
+        {
+            Member = type.Clr.FullName + " (subclassing)",
+            Reason = "overrides a member the game forbids calling",
+            Assembly = type.Clr.Assembly.GetName().Name,
+        });
+        var constructor = type.Clr.IsSealed || forbidden ? null : ChooseConstructor(type.Clr);
+        var parameters = constructor == null ? null : Parameters(constructor, type, out _);
+        if (parameters != null && parameters.Any(p => p.ByRef || p.Out || p.Kind.Shape == Shape.Delegate)) parameters = null;
+        if (parameters != null)
+        {
+            var entries = new List<string>();
+            foreach (var (member, isAbstract, stub) in info.Slots.Values)
+            {
+                if (!isAbstract) continue;
+                if (member != null)
+                    entries.Add(string.Join(Field, "R", member.Rust, member.Kind, member.Name, string.Join(",", member.Parameters.Select(p => p.Code))));
+                else if (stub != null) entries.Add(string.Join(Field, "S", stub));
+            }
+            if (info.Slots.Values.All(s => !s.Abstract || s.Member != null || s.Stub != null))
+            {
+                entries.Sort(StringComparer.Ordinal);
+                var required = string.Join(Entry, entries);
+                ClassArms(arms, type.Clr, parameters, required, type.Path);
+                AddCheck(info, parameters, required);
+            }
+        }
+        foreach (var member in info.Introduced) Arm(arms, member);
+        var fallback = info.Parent.Type == null ? "Object" : info.Parent.Type.Rust;
+        WriteMacro(type.Rust, gate, arms, fallback);
+
+        if (info.Introduced.Count > 0) DocumentOverrides(type, info.Introduced);
+    }
+
+    private void Collect(ClassInfo info, Type level, List<Member> introduced, List<Member> concreted)
+    {
+        var type = info.Type;
+        foreach (var method in level.GetMethods(Model.Declared).Where(m => !m.IsStatic && m.IsVirtual && !m.IsSpecialName).OrderBy(m => m.ToString(), StringComparer.Ordinal))
+        {
+            var definition = method.GetBaseDefinition();
+            if (definition.DeclaringType == typeof(object) && method.Name != "ToString") continue;
+            if (method.Name == "Finalize" || Model.IsUnusable(method)) continue;
+            var key = Slot(method);
+            if (info.Slots.TryGetValue(key, out var existing))
+            {
+                if (method.IsFinal) info.Slots.Remove(key);
+                else
+                {
+                    info.Slots[key] = (existing.Member, method.IsAbstract, existing.Stub);
+                    if (existing.Abstract && !method.IsAbstract && existing.Member != null) concreted.Add(existing.Member);
+                }
+                continue;
+            }
+            if (method.IsFinal) continue;
+            // A narrower return type takes a new slot in the runtime, but it is the same member.
+            var narrowed = method.IsDefined(typeof(System.Runtime.CompilerServices.PreserveBaseOverridesAttribute))
+                ? Shadowed(info, method) : default;
+            if (narrowed.Key != null) info.Slots.Remove(narrowed.Key);
+            if (!Overridable(method))
+            {
+                if (method.IsAbstract) info.Slots[key] = (null, true, null);
+                continue;
+            }
+            var member = Describe(type, method, "m", level, method.Name);
+            if (member != null)
+            {
+                member.Key = key;
+                member.Rust = narrowed.Member?.Rust;
+                introduced.Add(member);
+            }
+            info.Slots[key] = (member, method.IsAbstract, member == null ? Stub(method, null) : null);
+        }
+        foreach (var property in level.GetProperties(Model.Declared).OrderBy(p => p.Name, StringComparer.Ordinal))
+        {
+            if (Model.IsUnusable(property)) continue;
+            if (property.GetIndexParameters().Length > 0)
+            {
+                CollectIndexer(info, level, property, introduced, concreted);
+                continue;
+            }
+            foreach (var accessor in new[] { property.GetGetMethod(true), property.GetSetMethod(true) })
+            {
+                if (accessor == null || accessor.IsStatic || !accessor.IsVirtual) continue;
+                var key = Slot(accessor);
+                if (info.Slots.TryGetValue(key, out var existing))
+                {
+                    if (accessor.IsFinal) info.Slots.Remove(key);
+                    else
+                    {
+                        info.Slots[key] = (existing.Member, accessor.IsAbstract, existing.Stub);
+                        if (existing.Abstract && !accessor.IsAbstract && existing.Member != null) concreted.Add(existing.Member);
+                    }
+                    continue;
+                }
+                if (accessor.IsFinal) continue;
+                if (!Overridable(accessor))
+                {
+                    if (accessor.IsAbstract) info.Slots[key] = (null, true, null);
+                    continue;
+                }
+                var getter = accessor.Name.StartsWith("get_", StringComparison.Ordinal);
+                var member = DescribeAccessor(type, property, accessor, getter, getter ? "g" : "s", level);
+                if (member != null)
+                {
+                    member.Key = key;
+                    introduced.Add(member);
+                }
+                info.Slots[key] = (member, accessor.IsAbstract, null);
+            }
+        }
+        foreach (var handled in level.GetEvents(Model.Declared))
+        {
+            var add = handled.GetAddMethod(true);
+            if (add == null || !add.IsVirtual || !add.IsAbstract) continue;
+            info.Slots[Slot(add)] = (null, true, $"{Access(add)} override event {Names.CSharp(handled.EventHandlerType)} {handled.Name};");
+        }
+    }
+
+    private static (string Key, Member Member) Shadowed(ClassInfo info, MethodInfo method)
+    {
+        var codes = method.GetParameters().Select(p => Names.CSharp(p.ParameterType)).ToList();
+        foreach (var (key, slot) in info.Slots)
+        {
+            if (slot.Member?.Name == method.Name && slot.Member.Kind == "m"
+                && slot.Member.Parameters.Select(p => Names.CSharp(p.Kind.Clr)).SequenceEqual(codes))
+                return (key, slot.Member);
+        }
+        return default;
+    }
+
+    // Overriding or hiding, the forbidden declaration is what `base.X()` would resolve to.
+    private static bool ForbidsBaseCalls(Type type)
+    {
+        static string Signature(MethodInfo method) =>
+            method.Name + "(" + string.Join(",", method.GetParameters().Select(p => p.ParameterType.FullName)) + ")";
+
+        for (var current = type; current?.BaseType != null; current = current.BaseType)
+        {
+            var forbidden = current.GetMethods(Model.Declared)
+                .Where(m => !m.IsStatic && Model.IsUnusable(m)).Select(Signature).ToList();
+            if (forbidden.Count == 0) continue;
+            for (var parent = current.BaseType; parent != null && parent != typeof(object); parent = parent.BaseType)
+            {
+                if (parent.GetMethods(Model.Declared).Any(m => m.IsVirtual && forbidden.Contains(Signature(m)))) return true;
+            }
+        }
+        return false;
+    }
+
+    private void CollectIndexer(ClassInfo info, Type level, PropertyInfo property, List<Member> introduced, List<Member> concreted)
+    {
+        foreach (var accessor in new[] { property.GetGetMethod(true), property.GetSetMethod(true) })
+        {
+            if (accessor == null || accessor.IsStatic || !accessor.IsVirtual) continue;
+            var key = Slot(accessor);
+            if (info.Slots.TryGetValue(key, out var existing))
+            {
+                if (accessor.IsFinal) info.Slots.Remove(key);
+                else
+                {
+                    info.Slots[key] = (existing.Member, accessor.IsAbstract, existing.Stub);
+                    if (existing.Abstract && !accessor.IsAbstract && existing.Member != null) concreted.Add(existing.Member);
+                }
+                continue;
+            }
+            if (accessor.IsFinal) continue;
+            var kind = accessor.Name.StartsWith("get_", StringComparison.Ordinal) ? "xg" : "xs";
+            var member = Overridable(accessor) ? Describe(info.Type, accessor, kind, level, property.Name) : null;
+            if (member != null)
+            {
+                member.Access = PropertyAccess(property) + "/" + member.Access;
+                member.Key = key;
+                introduced.Add(member);
+            }
+            info.Slots[key] = (member, accessor.IsAbstract, null);
+        }
+    }
+
+    private void AddCheck(ClassInfo info, IReadOnlyList<Param> parameters, string required)
+    {
+        var id = "C" + checkedClasses++;
+        // Members introduced by ancestors that could not be instantiated are verified here.
+        var members = new List<Member>(info.Introduced);
+        for (var current = info.Parent; current != null && current != objectClass && !current.Checked; current = current.Parent)
+        {
+            members.AddRange(current.Introduced);
+            current.Checked = true;
+        }
+        info.Checked = true;
+        members.AddRange(info.Slots.Values.Where(s => s.Abstract && s.Member != null && !members.Contains(s.Member)).Select(s => s.Member));
+        members = members.Where(m => info.Slots.TryGetValue(m.Key, out var slot) && slot.Member == m)
+            .GroupBy(m => m.Rust).Select(g => g.First()).ToList();
+
+        checks.Add($"n|{id}|{Names.CSharp(info.Type.Clr)}|{string.Join(",", parameters.Select(p => p.Code))}|{required}|{Ancestors(info.Type.Clr)}");
+        foreach (var member in members) checks.Add("o|" + id + Tail(member) + "|with_this");
+        CheckRust(info.Type.Rust, info.Type, Names.CSharp(info.Type.Clr), members, parameters);
+    }
+
+    /// <summary>Rust that overrides each member once, so that every macro arm is type-checked.</summary>
+    private void CheckRust(string macro, TypeDef type, string csharp, List<Member> members, IReadOnlyList<Param> parameters)
+    {
+        var gate = type?.Feature == null ? "" : $"#[cfg(feature = \"{type.Feature}\")]\n";
+        var name = "Check" + macro;
+        var path = type?.Path ?? "crate::rt::Object";
+        checkRust.Append(gate).Append("#[derive(Default)]\nstruct ").Append(name).Append(";\n");
+        checkRust.Append(gate).Append("#[vsferris::class(").Append(macro).Append(")]\nimpl ").Append(name).Append(" {\n");
+        if (parameters.Count > 0)
+        {
+            checkRust.Append("    fn new(").Append(string.Join(", ", parameters.Select((p, i) => "_a" + i + ": " + Public(CallbackArgument(p)))))
+                .Append(") -> Self {\n        Self\n    }\n");
+        }
+        foreach (var member in members)
+        {
+            checkRust.Append("    fn ").Append(member.Rust).Append("(&self, this: &").Append(Public(path));
+            foreach (var param in member.Parameters) checkRust.Append(", ").Append(param.Name).Append(": ").Append(Public(ParameterType(param)));
+            checkRust.Append(')').Append(Public(ResultType(member))).Append(" {\n        unimplemented!()\n    }\n");
+        }
+        checkRust.Append("}\n\n");
+    }
+
+    private static string Public(string type) => type.Replace("crate::", "vsferris::");
+
+    private void EmitInterface(TypeDef type)
+    {
+        var members = new List<Member>();
+        var stubs = new List<string>();
+        var names = new Namer();
+        var interfaces = new[] { type.Clr }.Concat(type.Clr.GetInterfaces().Where(Model.IsPublicType).OrderBy(i => i.FullName, StringComparer.Ordinal));
+        foreach (var source in interfaces)
+        {
+            var explicitName = Names.CSharp(source);
+            foreach (var method in source.GetMethods(Model.Declared).Where(m => m.IsAbstract && !m.IsStatic && !m.IsSpecialName).OrderBy(m => m.ToString(), StringComparer.Ordinal))
+            {
+                if (!method.IsPublic) return;
+                var member = Describe(type, method, "im", source, method.Name);
+                if (member != null) members.Add(member);
+                else
+                {
+                    var stub = Stub(method, explicitName);
+                    if (stub == null) return;
+                    stubs.Add(stub);
+                }
+            }
+            foreach (var property in source.GetProperties(Model.Declared).OrderBy(p => p.Name, StringComparer.Ordinal))
+            {
+                var getter = property.GetGetMethod(true);
+                var setter = property.GetSetMethod(true);
+                if (!(getter?.IsAbstract == true || setter?.IsAbstract == true)) continue;
+                var described = new List<Member>();
+                var expressible = property.GetIndexParameters().Length == 0;
+                if (expressible && getter != null) described.Add(DescribeAccessor(type, property, getter, true, "ig", source));
+                if (expressible && setter != null) described.Add(DescribeAccessor(type, property, setter, false, "is", source));
+                if (expressible && described.All(m => m != null)) members.AddRange(described);
+                else
+                {
+                    var indexes = property.GetIndexParameters();
+                    var name = indexes.Length > 0
+                        ? "this[" + string.Join(", ", indexes.Select(p => Names.CSharp(p.ParameterType) + " " + Names.Verbatim(p.Name))) + "]"
+                        : property.Name;
+                    stubs.Add($"{Names.CSharp(property.PropertyType)} {explicitName}.{name} {{ {(getter != null ? "get => default; " : "")}{(setter != null ? "set { } " : "")}}}");
+                }
+            }
+            foreach (var handled in source.GetEvents(Model.Declared))
+            {
+                if (handled.GetAddMethod(true)?.IsAbstract != true) continue;
+                stubs.Add($"event {Names.CSharp(handled.EventHandlerType)} {explicitName}.{handled.Name} {{ add {{ }} remove {{ }} }}");
+            }
+        }
+
+        foreach (var member in members.OrderBy(m => m.Parameters.Count))
+            member.Rust = names.Claim(Stem(member), Signature(member.Parameters));
+        members = members.OrderBy(m => m.Rust, StringComparer.Ordinal).ToList();
+
+        var gate = type.Feature == null ? "" : $"#[cfg(feature = \"{type.Feature}\")]\n";
+        var entries = members.Select(m => string.Join(Field, "R", m.Rust, m.Kind, m.Name, string.Join(",", m.Parameters.Select(p => p.Code)), Names.CSharp(m.Declaring)))
+            .Concat(stubs.Select(s => string.Join(Field, "S", s))).ToList();
+        entries.Sort(StringComparer.Ordinal);
+        var marker = $"|{Names.CSharp(type.Clr)}|{string.Join(Entry, entries)}";
+
+        var arms = new StringBuilder();
+        arms.Append("    (@implements $t:ty, $id:literal) => {\n        const _: () = {\n");
+        arms.Append("            #[unsafe(export_name = concat!(\"i|\", $id, ").Append(Quote(marker)).Append("))]\n");
+        arms.Append("            extern \"C\" fn shim() {}\n        };\n    };\n");
+        foreach (var member in members) Arm(arms, member);
+        WriteMacro(type.Rust, gate, arms, null);
+
+        var id = "C" + checkedClasses++;
+        checks.Add($"n|{id}|global::System.Object|||");
+        checks.Add($"i|{id}|{Names.CSharp(type.Clr)}|{string.Join(Entry, entries)}");
+        foreach (var member in members) checks.Add("o|" + id + Tail(member) + "|with_this");
+
+        checkRust.Append(gate).Append("#[derive(Default)]\nstruct Check").Append(type.Rust).Append(";\n");
+        checkRust.Append(gate).Append("#[vsferris::class]\nimpl Check").Append(type.Rust).Append(" {}\n");
+        checkRust.Append(gate).Append("#[vsferris::implements(").Append(type.Rust).Append(")]\nimpl Check").Append(type.Rust).Append(" {\n");
+        foreach (var member in members)
+        {
+            checkRust.Append("    fn ").Append(member.Rust).Append("(&self, this: &").Append(Public(type.Path));
+            foreach (var param in member.Parameters) checkRust.Append(", ").Append(param.Name).Append(": ").Append(Public(ParameterType(param)));
+            checkRust.Append(')').Append(Public(ResultType(member))).Append(" {\n        unimplemented!()\n    }\n");
+        }
+        checkRust.Append("}\n\n");
+
+        if (members.Count > 0) DocumentOverrides(type, members);
+    }
+
+    private void DocumentOverrides(TypeDef type, List<Member> members)
+    {
+        var attribute = type.Clr.IsInterface ? "implements" : "class";
+        var text = new StringBuilder("///\n/// # Overridable in Rust\n///\n");
+        text.Append($"/// With `#[vsferris::{attribute}({type.Rust})]`{(type.Clr.IsInterface ? "" : ", in addition to what the parent class offers")}:\n///\n/// ```text\n");
+        foreach (var member in members)
+        {
+            text.Append("/// fn ").Append(member.Rust).Append("(&self, this: &").Append(type.Rust);
+            foreach (var param in member.Parameters) text.Append(", ").Append(param.Name).Append(": ").Append(Short(ParameterType(param)));
+            text.Append(')').Append(Short(ResultType(member))).Append('\n');
+        }
+        text.Append("/// ```\n");
+        var existing = code[type].ToString();
+        var at = existing.IndexOf("#[", StringComparison.Ordinal);
+        code[type].Insert(at, text.ToString());
+    }
+
+    private static string Short(string type) =>
+        System.Text.RegularExpressions.Regex.Replace(type, "crate::(?:[a-z0-9_]+::)*", "");
+
+    private static void ClassArms(StringBuilder arms, Type clr, IReadOnlyList<Param> parameters, string entries, string path)
+    {
+        var codes = string.Join(",", parameters.Select(p => p.Code));
+        var types = parameters.Select(p => Macro(CallbackArgument(p))).ToList();
+        var export = $"|{Names.CSharp(clr)}|{codes}|{entries}|{Ancestors(clr)}";
+        var width = Math.Max(1, parameters.Sum(p => p.Kind.Width));
+        var arguments = string.Concat(types.Select((t, i) => $", a{i}: {t}"));
+
+        foreach (var (arm, create) in new[] { ("@class", "<$t>::new"), ("@class_default", "") })
+        {
+            arms.Append("    (").Append(arm).Append(" $t:ty, $id:literal) => {\n        const _: () = {\n");
+            arms.Append("            #[unsafe(export_name = concat!(\"n|\", $id, ").Append(Quote(export)).Append("))]\n");
+            arms.Append("            extern \"C\" fn shim(slots: *const u64) -> u32 {\n                let _ = slots;\n                unsafe {\n");
+            var index = 0;
+            for (var i = 0; i < parameters.Count; i++)
+            {
+                if (create.Length > 0)
+                    arms.Append("                    let a").Append(i).Append(" = <").Append(types[i]).Append(" as $crate::rt::Slot>::load(slots.add(").Append(index).Append("));\n");
+                index += parameters[i].Kind.Width;
+            }
+            var state = create.Length > 0
+                ? $"{create}({string.Join(", ", parameters.Select((_, i) => "a" + i))})"
+                : "<$t as ::core::default::Default>::default()";
+            arms.Append("                    $crate::rt::create(").Append(state).Append(")\n                }\n            }\n        };\n");
+            arms.Append("        impl $t {\n            /// Creates the C# object around existing state.\n            #[allow(dead_code)]\n");
+            arms.Append("            fn instantiate(self").Append(arguments).Append(") -> ").Append(Macro(path)).Append(" {\n");
+            arms.Append("                let mut slots = [0u64; ").Append(width).Append("];\n                let _ = &mut slots;\n");
+            index = 0;
+            for (var i = 0; i < parameters.Count; i++)
+            {
+                arms.Append("                unsafe { $crate::rt::Slot::lend(&a").Append(i).Append(", slots.as_mut_ptr().add(").Append(index).Append(")) };\n");
+                index += parameters[i].Kind.Width;
+            }
+            arms.Append("                $crate::rt::instantiate(self, $id, &slots)\n            }\n        }\n    };\n");
+        }
+    }
+
+    private static string Ancestors(Type type)
+    {
+        var names = new List<string>();
+        for (var current = type.BaseType; current != null && current != typeof(object); current = current.BaseType)
+            names.Add(Names.CSharp(current));
+        return string.Join(';', names);
+    }
+
+    private void WriteMacro(string name, string gate, StringBuilder arms, string fallback)
+    {
+        macros.Append(gate).Append("#[doc(hidden)]\n#[macro_export]\nmacro_rules! __vs_").Append(name).Append(" {\n");
+        macros.Append(arms);
+        if (string.IsNullOrEmpty(fallback))
+        {
+            macros.Append("    (@fn $name:ident $($rest:tt)*) => {\n        ::core::compile_error!(::core::concat!(\"`")
+                .Append(name).Append("` has no overridable member named `\", ::core::stringify!($name), \"`\"));\n    };\n");
+        }
+        else
+        {
+            macros.Append("    (@fn $($rest:tt)*) => {\n        $crate::__vs_").Append(fallback).Append("!(@fn $($rest)*);\n    };\n");
+        }
+        macros.Append("}\n\n");
+    }
+
+    private static string Macro(string type) => type.Replace("crate::", "$crate::");
+
+    private static string Stem(Member member)
+    {
+        if (member.Kind is "xg" or "xs") return member.Kind == "xg" ? "get_at" : "set_at";
+        var name = Names.Snake(member.Name);
+        return member.Kind is "s" or "is" ? "set_" + name : name;
+    }
+
+    private Member Describe(TypeDef type, MethodInfo method, string kind, Type declaring, string name)
+    {
+        if (method.IsGenericMethodDefinition || method.ReturnType.IsByRef) return null;
+        var parameters = Parameters(method, type, out _);
+        if (parameters == null || parameters.Any(p => p.Kind.Shape == Shape.Generic)) return null;
+        var result = model.Classify(method.ReturnType, type, out _);
+        if (result == null || result.Shape == Shape.Generic) return null;
+        if (result.Shape == Shape.Delegate) result = new Kind { Shape = Shape.Object, Clr = method.ReturnType };
+        foreach (var param in parameters)
+        {
+            if (param.Kind.Shape == Shape.Delegate) param.Kind = new Kind { Shape = Shape.Object, Clr = param.Kind.Clr };
+        }
+        return new Member
+        {
+            Kind = kind,
+            Owner = type,
+            Declaring = declaring,
+            Name = name,
+            Parameters = parameters,
+            Result = result,
+            Abstract = method.IsAbstract,
+            Access = Access(method),
+            Doc = type.Docs.Member(method),
+        };
+    }
+
+    private Member DescribeAccessor(TypeDef type, PropertyInfo property, MethodInfo accessor, bool getter, string kind, Type declaring)
+    {
+        var value = model.Classify(property.PropertyType, type, out _);
+        if (value == null || value.Shape == Shape.Generic || property.PropertyType.IsByRef) return null;
+        if (value.Shape == Shape.Delegate) value = new Kind { Shape = Shape.Object, Clr = property.PropertyType };
+        return new Member
+        {
+            Kind = kind,
+            Owner = type,
+            Declaring = declaring,
+            Name = property.Name,
+            Parameters = getter ? new() : new() { new Param { Name = "value_", Kind = value } },
+            Result = getter ? value : new Kind { Shape = Shape.Void, Clr = typeof(void) },
+            Abstract = accessor.IsAbstract,
+            Access = PropertyAccess(property) + "/" + Access(accessor),
+            Doc = type.Docs.Member(property),
+        };
+    }
+
+    // A C# member with an empty body, for abstract members that cannot be expressed in Rust.
+    private static string Stub(MethodInfo method, string explicitInterface)
+    {
+        var parameters = method.GetParameters();
+        if (method.ReturnType.IsPointer || method.ReturnType.IsByRef || parameters.Any(p => p.ParameterType.IsPointer)) return null;
+        var returns = method.ReturnType == typeof(void) ? "void" : Names.CSharp(method.ReturnType);
+        var list = string.Join(", ", parameters.Select((p, i) =>
+            (p.ParameterType.IsByRef ? p.IsOut ? "out " : p.IsIn ? "in " : "ref " : "") + Names.CSharp(p.ParameterType) + " a" + i));
+        var generics = method.IsGenericMethodDefinition ? "<" + string.Join(",", method.GetGenericArguments().Select(g => g.Name)) + ">" : "";
+        var outs = string.Concat(parameters.Select((p, i) => p.IsOut && p.ParameterType.IsByRef ? $"a{i} = default; " : ""));
+        var body = method.ReturnType == typeof(void) ? $"{{ {outs}}}" : $"{{ {outs}return default; }}";
+        var head = explicitInterface == null
+            ? $"{Access(method)} override {returns} {method.Name}{generics}({list})"
+            : $"{returns} {explicitInterface}.{method.Name}{generics}({list})";
+        return head + " " + body;
+    }
+
+    private static string CallbackArgument(Param param) =>
+        Types.Owned(param.Kind, Types.IsService(param.Kind.Clr));
+
+    private static string ParameterType(Param param) =>
+        (param.ByRef || param.Out ? "&mut " : "") + CallbackArgument(param);
+
+    private static string ResultType(Member member) =>
+        member.Result.Shape == Shape.Void ? "" : " -> " + Types.Owned(member.Result, Types.IsService(member.Result.Clr));
+
+    private static string Tail(Member member)
+    {
+        var codes = string.Join(",", member.Parameters.Select(p => p.Code));
+        return $"|{member.Kind}|{Names.CSharp(member.Declaring)}|{member.Name}|{codes}|{member.Result.Code}|{member.Access}";
+    }
+
+    private void EmitBaseCalls(TypeDef type, ClassInfo info, List<Member> members, string gate)
+    {
+        var parent = info.Parent.Type?.Path ?? "crate::rt::Object";
+        baseCalls.Append(gate).Append("impl crate::rt::HasBase for ").Append(type.Path)
+            .Append(" {\n    type Parent = ").Append(parent).Append(";\n}\n\n");
+        if (members.Count == 0) return;
+        baseCalls.Append(gate).Append("impl crate::rt::Base<").Append(type.Path).Append("> {\n");
+        var used = new HashSet<string>();
+        foreach (var member in members)
+        {
+            if (used.Add(member.Rust)) BaseMethod(baseCalls, member, type);
+        }
+        baseCalls.Append("}\n\n");
+    }
+
+    private void BaseMethod(StringBuilder text, Member member, TypeDef type)
+    {
+        var lowering = new Lowering();
+        lowering.Self("crate::rt::raw(&self.0)");
+        var arguments = new List<string> { "&self" };
+        var codes = new List<string>();
+        foreach (var param in member.Parameters)
+        {
+            codes.Add(param.Code);
+            arguments.Add(param.Name + ": " + ParameterType(param));
+            var owned = CallbackArgument(param);
+            if (param.ByRef || param.Out)
+            {
+                // Out values travel both ways here: the override may have prepared them.
+                lowering.Reference(param.Name, param.Kind.Width, true, owned);
+                continue;
+            }
+            lowering.Owned(param, param.Name, !owned.StartsWith("Option<", StringComparison.Ordinal));
+        }
+        var resultType = Types.Owned(member.Result, Types.IsService(member.Result.Clr));
+        var kind = member.Kind switch { "g" => "BG", "s" => "BS", "xg" => "BXG", "xs" => "BXS", _ => "B" };
+        var spec = Spec(kind, type.Clr, member.Name, codes, member.Result.Code, member.Access);
+        Import(spec);
+        Doc(text, member.Doc, $"`base.{member.Name}`.", "    ");
+        text.Append("    #[inline]\n    pub fn ").Append(member.Rust).Append('(').Append(string.Join(", ", arguments)).Append(')')
+            .Append(ResultType(member)).Append(" {\n");
+        text.Append(lowering.Build(spec, member.Result, resultType, Array.Empty<(string, string)>(), $"{type.Rust}::{member.Rust}"));
+        text.Append("    }\n\n");
+    }
+
+    private void Arm(StringBuilder arms, Member member)
+    {
+        var tail = Tail(member);
+        arms.Append("    (@fn ").Append(member.Rust).Append(" $mode:ident $t:ty, $id:literal) => {\n        const _: () = {\n");
+        arms.Append("            #[unsafe(export_name = concat!(\"o|\", $id, ").Append(Quote(tail)).Append(", \"|\", ::core::stringify!($mode)))]\n");
+        arms.Append("            extern \"C\" fn shim(instance: u32, slots: *mut u64) {\n");
+        arms.Append("                unsafe {\n                    $crate::rt::invoke::<$t>(instance, |object| {\n");
+        var index = 1;
+        var passed = new StringBuilder();
+        var writeback = new StringBuilder();
+        for (var i = 0; i < member.Parameters.Count; i++)
+        {
+            var param = member.Parameters[i];
+            var byReference = param.ByRef || param.Out;
+            arms.Append("                        let ").Append(byReference ? "mut " : "").Append('a').Append(i).Append(" = <")
+                .Append(Macro(CallbackArgument(param))).Append(" as $crate::rt::Slot>::load(slots.add(").Append(index).Append("));\n");
+            passed.Append(byReference ? ", &mut a" : ", a").Append(i);
+            if (byReference) writeback.Append("                        $crate::rt::Slot::store(a").Append(i).Append(", slots.add(").Append(index).Append("));\n");
+            index += param.Kind.Width;
+        }
+        arms.Append("                        ").Append(member.Result.Shape == Shape.Void ? "" : "let result = ")
+            .Append("$crate::__vs_call!($mode, <$t>::").Append(member.Rust).Append(", object, slots").Append(passed).Append(");\n");
+        arms.Append(writeback);
+        if (member.Result.Shape != Shape.Void)
+            arms.Append("                        $crate::rt::Slot::store(result, slots.add(").Append(index).Append("));\n");
+        arms.Append("                    })\n                }\n            }\n        };\n    };\n");
+    }
+}

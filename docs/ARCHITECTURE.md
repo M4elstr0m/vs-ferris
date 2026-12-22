@@ -1,37 +1,78 @@
 # Architecture
 
-## Build
+## Building the API
+
+```
+game DLLs + XML docs ──crates/vsferris/bindgen (.NET, run by build.rs)──▶ OUT_DIR/
+    bindings.rs   the Rust API
+    imports.txt, exports.txt, check.rs   everything that can be bound, for `just bindings`
+    coverage.md   what is bound and what is not, with reasons
+```
+
+`build.rs` finds the game (`locate.rs`, shared with the tool) and reruns the generator when the game or the generator changes.
+
+## Building a mod
 
 ```
 mod/src/*.rs ──cargo (wasm32-unknown-unknown)──▶ mod.wasm
 mod.wasm ──vsferris-translate──▶ GuestModule.g.cs
-GuestModule.g.cs + host/*.cs + Protocol.g.cs ──dotnet build──▶ {modid}.dll
+mod.wasm imports and exports ──vsferris-cli/src/glue──▶ Glue.g.cs
+GuestModule.g.cs + Glue.g.cs + host/*.cs ──dotnet build──▶ {modid}.dll
 {modid}.dll + modinfo.json + modicon.png + assets/ ──zip──▶ dist/{modid}_{version}.zip
 ```
 
 The intermediate C# project is left in `target/vsferris/{modid}/` for debugging.
 
+## The boundary
+
+The names of imports and exports are descriptions (ADR 0014):
+
+- Import `cs.{kind}|{C# type}|{member}|{parameters}|{result}|{flags}`: a call into the game. `glue/imports.rs` writes the method.
+- Import `rt.{name}`: a function of the hand-written runtime in `host/`.
+- Export `n|..`: a Rust type that is a C# class. `o|..`: one of its overrides. `i|..`: an interface it implements. `glue/classes.rs` writes the class.
+
+Type codes and value layouts are defined twice and must agree: `bindgen/Lowering.cs` with `rt/slot.rs` on the Rust side, `glue/spec.rs`, `glue/types.rs` and `host/Marshal.cs` on the C# side.
+
+Values cross as WebAssembly values or as 8-byte slots: a vector takes five, a nullable two. Strings are a pointer and a length. Objects are handles into a table in `host/Runtime.cs`.
+
 ## Run time
 
 ```
-game ──▶ ModEntry (ModSystem) ──▶ ModHost ──▶ GuestModule (the translated Rust)
-                                    ▲                │
-                                    └── vsferris.call(op, bytes)
+game ──▶ Rs_MyType (generated subclass) ──lock, Vsf.Begin──▶ GuestModule (translated Rust)
+                                                                  │
+game ◀── Glue.g.cs method or host/*.cs  ◀────── import ───────────┘
 ```
 
-- `ModHost`: one per side. Loads the guest, contains panics, routes events.
-- `GuestModule`: the translated Rust. Its memory is a byte array, its imports are methods in `host/Guest.cs`.
-- Events: the host calls `vsferris_dispatch(handler id)` after writing the payload into a buffer obtained from `vsferris_input`.
-- Behaviors: the game needs one class per behavior name, so `host/Behaviors.cs` instantiates generic classes over distinct marker types.
+- One `GuestModule` per mod DLL, behind the re-entrant lock `Vsf.Gate`.
+- Rust state of a class lives in a table in `rt/callbacks.rs`; the C# object holds its index. Closures are held the same way, released when .NET collects the delegate.
+- Failures stop at the boundary (ADR 0017).
 
 ## Guest side (`crates/vsferris`)
 
-- `runtime.rs`: handler table, busy flags, the re-entrancy queue, exported entry points.
-- `host.rs`: the two imports. Natively they do nothing, so mods can be unit tested.
-- One module per topic: `system`, `events`, `command`, `behavior`, `network`, `entity`, `player`, `world`, `data`, `math`.
+| Path | What |
+|---|---|
+| `bindgen/` | The generator |
+| `src/rt/` | Handles, slots, closures, instances, logging |
+| `src/collections.rs`, `math.rs`, `reflect.rs`, `patch.rs`, `network.rs`, `storage.rs` | Hand-written parts of the API |
+| `src/prelude.rs` | What `use vsferris::prelude::*` brings |
+
+## Cost
+
+Measured with `just bench` on the development laptop, after the runtime has optimised hot code:
+
+| Call | About |
+|---|---|
+| Rust arithmetic and memory access, one loop turn | 1 ns |
+| Reading a game property | 5 ns |
+| An object returned and dropped | 10 ns |
+| Block id at a position | 40 ns |
+| The game calling a Rust override | 30 ns |
+| A string returned (`ItemStack.GetName`, including the game's lookup) | 150 ns |
+
+In the first seconds of a server, before .NET has recompiled hot code, the same calls cost up to ten times more.
 
 ## Debugging
 
-- C# stack traces name Rust functions, for example `f12_vsferris_runtime_dispatch`.
+- C# stack traces name Rust functions.
 - Panic messages are written to the game log before the trap.
-- A C# build error after changing the host shows the path of the generated project.
+- A C# build error after changing the host or glue shows the path of the generated project.

@@ -1,6 +1,6 @@
 # 0007. The API follows Vintage Story's shape, not an entity component system
 
-- Status: accepted
+- Status: superseded by 0013 and 0016
 - Date: 2026-12-22
 
 ## Context

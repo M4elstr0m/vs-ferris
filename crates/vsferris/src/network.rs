@@ -1,29 +1,17 @@
+//! Typed messages between server and clients, without declaring C# packet types.
+
 use std::marker::PhantomData;
-use std::rc::Rc;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use vsferris_abi::{Op, Reader, Writer};
 
-use crate::host;
-use crate::player::Player;
-use crate::runtime::{Shared, add_handler};
+use crate::api::common::ICoreAPI;
+use crate::api::server::IServerPlayer;
+use crate::rt::{Arg, Slot, closure, raw, rt_import, str_parts};
 
-/// A named channel carrying one type of message between server and clients.
+/// A named channel carrying one type of message.
 ///
-/// Declare it once as a constant, register it in [`crate::ModSystem::start`], then send and
-/// receive through it:
-///
-/// ```
-/// use vsferris::prelude::*;
-///
-/// #[derive(serde::Serialize, serde::Deserialize)]
-/// struct Warning {
-///     distance: f64,
-/// }
-///
-/// const WARNINGS: Channel<Warning> = Channel::new("mymod:warnings");
-/// ```
+/// Declare it as a constant, register it on both sides, then send and receive through it.
 pub struct Channel<T> {
     name: &'static str,
     message: PhantomData<fn(T) -> T>,
@@ -37,7 +25,7 @@ impl<T> Clone for Channel<T> {
 
 impl<T> Copy for Channel<T> {}
 
-impl<T: Serialize + DeserializeOwned> Channel<T> {
+impl<T: Serialize + DeserializeOwned + 'static> Channel<T> {
     /// A channel with a name unique among mods, conventionally `modid:purpose`.
     pub const fn new(name: &'static str) -> Self {
         Self {
@@ -46,83 +34,89 @@ impl<T: Serialize + DeserializeOwned> Channel<T> {
         }
     }
 
-    fn send(self, op: Op, arguments: Writer, message: &T) {
+    /// Call once on each side, when it starts.
+    pub fn register(self, api: impl Arg<ICoreAPI>) {
+        let host = rt_import!("net_register", fn(api: u32, name: u32, length: u32));
+        let api = api.arg();
+        let name = str_parts(self.name);
+        unsafe { host(api.raw(), name.0, name.1) }
+    }
+
+    fn receive(self, api: u32, run: impl Fn(*mut u64) + 'static) {
+        let host = rt_import!(
+            "net_receive",
+            fn(api: u32, name: u32, length: u32, handler: u32)
+        );
+        let name = str_parts(self.name);
+        unsafe { host(api, name.0, name.1, closure(run)) }
+    }
+
+    fn decode(self, text: String) -> Option<T> {
+        serde_json::from_str(&text)
+            .map_err(|error| log::error!("bad message on {}: {error}", self.name))
+            .ok()
+    }
+
+    /// Handles messages arriving on the server, with the player who sent each one.
+    pub fn on_client_message(
+        self,
+        api: impl Arg<ICoreAPI>,
+        handler: impl Fn(IServerPlayer, T) + 'static,
+    ) {
+        let api = api.arg();
+        self.receive(api.raw(), move |slots| {
+            // SAFETY: the host writes the player and the message.
+            let (player, text) = unsafe {
+                (
+                    <IServerPlayer as Slot>::load(slots),
+                    <String as Slot>::load(slots.add(1)),
+                )
+            };
+            if let Some(message) = self.decode(text) {
+                handler(player, message);
+            }
+        });
+    }
+
+    /// Handles messages arriving on a client from the server.
+    pub fn on_server_message(self, api: impl Arg<ICoreAPI>, handler: impl Fn(T) + 'static) {
+        let api = api.arg();
+        self.receive(api.raw(), move |slots| {
+            // SAFETY: the host writes the message.
+            let text = unsafe { <String as Slot>::load(slots) };
+            if let Some(message) = self.decode(text) {
+                handler(message);
+            }
+        });
+    }
+
+    fn send(self, operation: i32, player: u32, message: &T) {
+        let host = rt_import!(
+            "net_send",
+            fn(operation: i32, name: u32, length: u32, player: u32, text: u32, text_length: u32)
+        );
         match serde_json::to_string(message) {
-            Ok(json) => host::send(op, arguments.str(self.name).str(&json)),
+            Ok(json) => {
+                let name = str_parts(self.name);
+                let text = str_parts(&json);
+                unsafe { host(operation, name.0, name.1, player, text.0, text.1) }
+            }
             Err(error) => log::error!("cannot send on {}: {error}", self.name),
         }
     }
 
     /// Sends to one player. Server side only.
-    pub fn send_to(self, player: Player, message: &T) {
-        self.send(Op::SendToPlayer, player.write(Writer::new()), message);
+    pub fn send_to(self, player: &IServerPlayer, message: &T) {
+        self.send(0, raw(player), message);
     }
 
     /// Sends to every player. Server side only.
     pub fn broadcast(self, message: &T) {
-        self.send(Op::Broadcast, Writer::new(), message);
+        self.send(1, 0, message);
     }
 
     /// Sends to the server. Client side only.
     pub fn send_to_server(self, message: &T) {
-        self.send(Op::SendToServer, Writer::new(), message);
-    }
-}
-
-/// Channel registration and receiving, reached through `api.network()`.
-pub struct Network<M> {
-    pub(crate) system: Rc<Shared<M>>,
-}
-
-impl<M: 'static> Network<M> {
-    /// Registers a channel. Both sides must do this, so call it from `start`.
-    pub fn register_channel<T: Serialize + DeserializeOwned>(&mut self, channel: Channel<T>) {
-        host::send(Op::RegisterChannel, Writer::new().str(channel.name));
-    }
-
-    fn receive<E: 'static, T: Serialize + DeserializeOwned + 'static>(
-        &mut self,
-        channel: Channel<T>,
-        sender: impl Fn(&mut Reader<'_>) -> E + 'static,
-        handler: impl Fn(&mut M, E, T) + 'static,
-    ) {
-        let system = self.system.clone();
-        let id = add_handler(move |reader| {
-            let sender = sender(reader);
-            match serde_json::from_str(&reader.read_string()) {
-                Ok(message) => system.with(|system| {
-                    handler(system, sender, message);
-                    Vec::new()
-                }),
-                Err(error) => {
-                    log::error!("bad message on {}: {error}", channel.name);
-                    Some(Vec::new())
-                }
-            }
-        });
-        let kind = format!("Message:{}", channel.name);
-        host::send(Op::Subscribe, Writer::new().u32(id).str(&kind));
-    }
-
-    /// Handles messages arriving on the server, with the player who sent each one.
-    pub fn on_client_message<T: Serialize + DeserializeOwned + 'static>(
-        &mut self,
-        channel: Channel<T>,
-        handler: impl Fn(&mut M, Player, T) + 'static,
-    ) {
-        self.receive(channel, Player::read, handler);
-    }
-
-    /// Handles messages arriving on a client from the server.
-    pub fn on_server_message<T: Serialize + DeserializeOwned + 'static>(
-        &mut self,
-        channel: Channel<T>,
-        handler: impl Fn(&mut M, T) + 'static,
-    ) {
-        self.receive(
-            channel,
-            |_| (),
-            move |system, (), message| handler(system, message),
-        );
+        self.send(2, 0, message);
     }
 }

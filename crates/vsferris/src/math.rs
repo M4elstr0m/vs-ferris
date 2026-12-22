@@ -1,31 +1,128 @@
-use std::ops::{Add, Mul, Sub};
+//! Positions and vectors, as plain Rust values: arithmetic on them never leaves the mod.
+//!
+//! Where C# holds the same thing as an object, `...Ref` types in [`crate::api::math_tools`]
+//! reach that object and its remaining members.
 
-use vsferris_abi::{Reader, Writer};
+use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 
-/// A position or direction in the world, in blocks.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Vec3 {
-    /// East.
-    pub x: f64,
-    /// Up.
-    pub y: f64,
-    /// South.
-    pub z: f64,
+macro_rules! vector {
+    ($name:ident, $scalar:ty, $doc:literal) => {
+        #[doc = $doc]
+        #[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd)]
+        pub struct $name {
+            pub x: $scalar,
+            pub y: $scalar,
+            pub z: $scalar,
+        }
+
+        impl $name {
+            pub const ZERO: Self = Self::new(0 as $scalar, 0 as $scalar, 0 as $scalar);
+
+            pub const fn new(x: $scalar, y: $scalar, z: $scalar) -> Self {
+                Self { x, y, z }
+            }
+
+            pub fn dot(self, other: Self) -> $scalar {
+                self.x * other.x + self.y * other.y + self.z * other.z
+            }
+
+            pub fn length_squared(self) -> $scalar {
+                self.dot(self)
+            }
+        }
+
+        impl Add for $name {
+            type Output = Self;
+            fn add(self, other: Self) -> Self {
+                Self::new(self.x + other.x, self.y + other.y, self.z + other.z)
+            }
+        }
+
+        impl Sub for $name {
+            type Output = Self;
+            fn sub(self, other: Self) -> Self {
+                Self::new(self.x - other.x, self.y - other.y, self.z - other.z)
+            }
+        }
+
+        impl Mul<$scalar> for $name {
+            type Output = Self;
+            fn mul(self, factor: $scalar) -> Self {
+                Self::new(self.x * factor, self.y * factor, self.z * factor)
+            }
+        }
+
+        impl Div<$scalar> for $name {
+            type Output = Self;
+            fn div(self, divisor: $scalar) -> Self {
+                Self::new(self.x / divisor, self.y / divisor, self.z / divisor)
+            }
+        }
+
+        impl AddAssign for $name {
+            fn add_assign(&mut self, other: Self) {
+                *self = *self + other;
+            }
+        }
+
+        impl SubAssign for $name {
+            fn sub_assign(&mut self, other: Self) {
+                *self = *self - other;
+            }
+        }
+
+        impl From<($scalar, $scalar, $scalar)> for $name {
+            fn from((x, y, z): ($scalar, $scalar, $scalar)) -> Self {
+                Self::new(x, y, z)
+            }
+        }
+    };
 }
 
-impl Vec3 {
-    /// A vector from its components.
-    pub const fn new(x: f64, y: f64, z: f64) -> Self {
-        Self { x, y, z }
-    }
+vector!(
+    Vec3d,
+    f64,
+    "A position or direction in the world, C#'s `Vec3d`."
+);
+vector!(Vec3f, f32, "A small direction or offset, C#'s `Vec3f`.");
+vector!(Vec3i, i32, "Three integers, C#'s `Vec3i`.");
 
-    /// Straight-line distance to another position.
-    pub fn distance_to(self, other: Self) -> f64 {
-        let delta = self - other;
-        (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z).sqrt()
-    }
+macro_rules! real_vector {
+    ($name:ident, $scalar:ty) => {
+        impl $name {
+            pub fn length(self) -> $scalar {
+                self.length_squared().sqrt()
+            }
 
-    /// The block containing this position.
+            pub fn distance_to(self, other: Self) -> $scalar {
+                (self - other).length()
+            }
+
+            /// This direction with length one, or zero if it has no length.
+            pub fn normalized(self) -> Self {
+                let length = self.length();
+                if length == 0.0 {
+                    Self::ZERO
+                } else {
+                    self / length
+                }
+            }
+        }
+
+        impl Neg for $name {
+            type Output = Self;
+            fn neg(self) -> Self {
+                Self::new(-self.x, -self.y, -self.z)
+            }
+        }
+    };
+}
+
+real_vector!(Vec3d, f64);
+real_vector!(Vec3f, f32);
+
+impl Vec3d {
+    /// The block containing this point.
     pub fn block_pos(self) -> BlockPos {
         BlockPos::new(
             self.x.floor() as i32,
@@ -34,73 +131,78 @@ impl Vec3 {
         )
     }
 
-    pub(crate) fn write(self, writer: Writer) -> Writer {
-        writer.f64(self.x).f64(self.y).f64(self.z)
-    }
-
-    pub(crate) fn read(reader: &mut Reader<'_>) -> Self {
-        Self::new(reader.read_f64(), reader.read_f64(), reader.read_f64())
+    pub fn to_vec3f(self) -> Vec3f {
+        Vec3f::new(self.x as f32, self.y as f32, self.z as f32)
     }
 }
 
-impl Add for Vec3 {
-    type Output = Self;
-    fn add(self, other: Self) -> Self {
-        Self::new(self.x + other.x, self.y + other.y, self.z + other.z)
+impl Vec3f {
+    pub fn to_vec3d(self) -> Vec3d {
+        Vec3d::new(self.x.into(), self.y.into(), self.z.into())
     }
 }
 
-impl Sub for Vec3 {
-    type Output = Self;
-    fn sub(self, other: Self) -> Self {
-        Self::new(self.x - other.x, self.y - other.y, self.z - other.z)
-    }
-}
-
-impl Mul<f64> for Vec3 {
-    type Output = Self;
-    fn mul(self, factor: f64) -> Self {
-        Self::new(self.x * factor, self.y * factor, self.z * factor)
-    }
-}
-
-/// The position of one block.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// A block position, C#'s `BlockPos`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BlockPos {
-    /// East.
     pub x: i32,
-    /// Up.
     pub y: i32,
-    /// South.
     pub z: i32,
+    pub dimension: i32,
 }
 
 impl BlockPos {
-    /// A block position from its coordinates.
+    /// A position in the overworld.
     pub const fn new(x: i32, y: i32, z: i32) -> Self {
-        Self { x, y, z }
+        Self {
+            x,
+            y,
+            z,
+            dimension: 0,
+        }
     }
 
-    /// The block `y` above this one.
-    pub const fn up(self, y: i32) -> Self {
-        Self::new(self.x, self.y + y, self.z)
+    pub const fn offset(self, x: i32, y: i32, z: i32) -> Self {
+        Self {
+            x: self.x + x,
+            y: self.y + y,
+            z: self.z + z,
+            dimension: self.dimension,
+        }
+    }
+
+    pub const fn up(self) -> Self {
+        self.offset(0, 1, 0)
+    }
+
+    pub const fn down(self) -> Self {
+        self.offset(0, -1, 0)
+    }
+
+    /// The six positions sharing a face with this one.
+    pub const fn neighbours(self) -> [Self; 6] {
+        [
+            self.offset(0, 0, -1),
+            self.offset(1, 0, 0),
+            self.offset(0, 0, 1),
+            self.offset(-1, 0, 0),
+            self.up(),
+            self.down(),
+        ]
     }
 
     /// The middle of the block.
-    pub fn center(self) -> Vec3 {
-        Vec3::new(
+    pub fn center(self) -> Vec3d {
+        Vec3d::new(
             f64::from(self.x) + 0.5,
             f64::from(self.y) + 0.5,
             f64::from(self.z) + 0.5,
         )
     }
 
-    pub(crate) fn write(self, writer: Writer) -> Writer {
-        writer.i32(self.x).i32(self.y).i32(self.z)
-    }
-
-    pub(crate) fn read(reader: &mut Reader<'_>) -> Self {
-        Self::new(reader.read_i32(), reader.read_i32(), reader.read_i32())
+    /// Steps needed walking along the axes.
+    pub fn manhattan_distance(self, other: Self) -> i32 {
+        (self.x - other.x).abs() + (self.y - other.y).abs() + (self.z - other.z).abs()
     }
 }
 
@@ -109,10 +211,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn negative_positions_round_down_to_their_block() {
+    fn block_of_a_negative_point_rounds_down() {
         assert_eq!(
-            Vec3::new(-0.5, 2.9, -1.0).block_pos(),
-            BlockPos::new(-1, 2, -1)
+            Vec3d::new(-0.5, 1.5, -2.0).block_pos(),
+            BlockPos::new(-1, 1, -2)
         );
+    }
+
+    #[test]
+    fn distances() {
+        assert_eq!(Vec3d::ZERO.distance_to(Vec3d::new(3.0, 4.0, 0.0)), 5.0);
+        assert_eq!(
+            BlockPos::new(1, 2, 3).manhattan_distance(BlockPos::default()),
+            6
+        );
+        assert_eq!(Vec3f::ZERO.normalized(), Vec3f::ZERO);
     }
 }

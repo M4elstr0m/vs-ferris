@@ -1,4 +1,4 @@
-//! Runs the smoke and sting mods on a real dedicated server. Needs the game, so it is ignored
+//! Runs the smoke, sting and tour mods on a real dedicated server. Needs the game, so it is ignored
 //! by default; run it with `just smoke`.
 
 use std::io::{BufRead, BufReader, Write};
@@ -24,6 +24,7 @@ fn mods_work_on_a_real_server() {
             "server",
             "examples/smoke",
             "examples/sting",
+            "examples/tour",
             "--port",
             "42499",
         ])
@@ -61,6 +62,12 @@ fn mods_work_on_a_real_server() {
     };
 
     let mut finished = wait_for("SMOKE done", &mut log);
+    // Nothing has gone wrong on purpose yet.
+    let errors: Vec<String> = log
+        .iter()
+        .filter(|line| line.contains("[Server Error]"))
+        .cloned()
+        .collect();
     if finished {
         writeln!(console, "/smokepanic").expect("console closed");
         finished = wait_for("deliberate panic", &mut log);
@@ -80,6 +87,7 @@ fn mods_work_on_a_real_server() {
         finished,
         "the server never reported back; see the output above"
     );
+    assert!(errors.is_empty(), "{errors:#?}");
     let failures: Vec<&String> = log
         .iter()
         .filter(|line| line.contains("SMOKE FAIL"))
@@ -91,6 +99,8 @@ fn mods_work_on_a_real_server() {
         "entity behavior spawn",
         "entity behavior tick",
         "entity behavior death",
+        "AI task starts",
+        "AI task keeps running",
         "args [\"one\", \"two\"]",
     ] {
         assert!(

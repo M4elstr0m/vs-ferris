@@ -77,17 +77,20 @@ const STARTER: &str = r#"use vsferris::prelude::*;
 #[derive(Default)]
 struct MyMod;
 
-impl ModSystem for MyMod {
-    fn start_server_side(&mut self, api: &mut ServerApi<Self>) {
-        api.event().player_now_playing(Self::greet);
+#[vsferris::class(ModSystem)]
+impl MyMod {
+    fn start_server_side(&self, api: ICoreServerAPI) {
+        api.event().on_player_now_playing(on(Self::greet));
     }
 }
 
 impl MyMod {
-    fn greet(&mut self, player: Player) {
-        player.send_message(&format!("Hello, {}!", player.name()));
+    fn greet(&self, player: IServerPlayer) {
+        player.send_message(
+            GlobalConstants::general_chat_group(),
+            &format!("Hello, {}!", player.player_name()),
+            EnumChatType::Notification,
+        );
     }
 }
-
-vsferris::mod_system!(MyMod);
 "#;

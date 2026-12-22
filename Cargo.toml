@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "examples/*"]
+members = ["crates/vsferris", "crates/vsferris-macros", "crates/vsferris-translate", "crates/vsferris-cli", "examples/smoke", "examples/sting", "examples/bench", "examples/tour"]
 
 [workspace.package]
 version = "0.1.0"

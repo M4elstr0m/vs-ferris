@@ -1,6 +1,6 @@
 # 0009. One instance per side, queued re-entrancy, contained panics
 
-- Status: accepted
+- Status: superseded by 0017
 - Date: 2026-12-22
 
 ## Context

@@ -2,12 +2,15 @@
 
 mod build;
 mod game;
+mod glue;
 mod scaffold;
 
 use std::path::PathBuf;
 use std::process::Command;
 
-use anyhow::{Context, Result, ensure};
+#[cfg(not(unix))]
+use anyhow::ensure;
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -86,7 +89,8 @@ fn serve(paths: &[PathBuf], data_path: PathBuf, port: u16) -> Result<()> {
     for path in paths {
         build::install(&build::build(path, &game)?, &mods)?;
     }
-    let status = Command::new("dotnet")
+    let mut server = Command::new("dotnet");
+    server
         .arg(game.join("VintagestoryServer.dll"))
         .arg("--dataPath")
         .arg(&data_path)
@@ -96,9 +100,19 @@ fn serve(paths: &[PathBuf], data_path: PathBuf, port: u16) -> Result<()> {
         .arg(port.to_string())
         .arg("--ip")
         .arg("127.0.0.1")
-        .current_dir(&game)
-        .status()
-        .context("cannot start the server")?;
+        .current_dir(&game);
+    run_in_place(server).context("cannot start the server")
+}
+
+// Becoming the server means that stopping `vsferris` stops it too.
+#[cfg(unix)]
+fn run_in_place(mut command: Command) -> Result<()> {
+    Err(std::os::unix::process::CommandExt::exec(&mut command).into())
+}
+
+#[cfg(not(unix))]
+fn run_in_place(mut command: Command) -> Result<()> {
+    let status = command.status()?;
     ensure!(status.success(), "the server exited with {status}");
     Ok(())
 }

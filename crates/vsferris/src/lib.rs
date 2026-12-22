@@ -1,85 +1,51 @@
 //! Write Vintage Story mods in Rust.
 //!
-//! The API follows the game's own shape: a mod is a type implementing [`ModSystem`], event
-//! handlers are its methods, and game objects are small handles you can copy around.
+//! The whole game API is here, generated from the installed game: [`api`] for the official modding
+//! API, and `game_content` and friends for what ships with it. A mod derives from C# classes with
+//! [`macro@class`]:
 //!
-//! ```no_run
+//! ```ignore
 //! use vsferris::prelude::*;
 //!
 //! #[derive(Default)]
-//! struct Greeter {
-//!     joined: u32,
-//! }
+//! struct Hello;
 //!
-//! impl ModSystem for Greeter {
-//!     fn start_server_side(&mut self, api: &mut ServerApi<Self>) {
-//!         api.event().player_join(Self::greet);
+//! #[vsferris::class(ModSystem)]
+//! impl Hello {
+//!     fn start_server_side(&self, api: ICoreServerAPI) {
+//!         api.logger().notification("Hello from Rust", &[]);
 //!     }
 //! }
-//!
-//! impl Greeter {
-//!     fn greet(&mut self, player: Player) {
-//!         self.joined += 1;
-//!         player.send_message(&format!("Welcome, visitor number {}", self.joined));
-//!     }
-//! }
-//!
-//! vsferris::mod_system!(Greeter);
-//! # fn main() {}
 //! ```
-//!
-//! Mods are built with the `vsferris` command, which turns them into ordinary Vintage Story mod
-//! zips.
 
-#![warn(missing_docs)]
+#![allow(
+    clippy::all,
+    deprecated,
+    non_camel_case_types,
+    non_snake_case,
+    non_upper_case_globals,
+    rustdoc::all,
+    unused,
+    unexpected_cfgs
+)]
 
-mod behavior;
-mod command;
-mod data;
-mod entity;
-mod events;
-mod host;
-mod math;
-mod network;
-mod player;
-mod runtime;
-mod system;
-pub mod world;
+// Generated code names the crate as its users do.
+extern crate self as vsferris;
 
-pub use behavior::{
-    BlockBehavior, CollectibleBehavior, Damage, EntityBehavior, Handling, Interaction,
-};
-pub use command::{ChatCommand, CommandCall, TextCommandResult, privilege};
-pub use entity::Entity;
-pub use events::{BlockChange, ChatLine, ClientEvents, ListenerId, ServerEvents};
-pub use math::{BlockPos, Vec3};
-pub use network::{Channel, Network};
-pub use player::{ItemStack, Player};
-pub use system::{Api, ClientApi, ModSystem, ServerApi, Side};
+pub mod collections;
+pub mod math;
+pub mod network;
+pub mod patch;
+pub mod prelude;
+pub mod reflect;
+pub mod rt;
+pub mod storage;
 
-/// Everything a typical mod needs.
-pub mod prelude {
-    pub use crate::{
-        Api, BlockBehavior, BlockChange, BlockPos, Channel, ChatLine, ClientApi,
-        CollectibleBehavior, CommandCall, Damage, Entity, EntityBehavior, Handling, Interaction,
-        ItemStack, ModSystem, Player, ServerApi, Side, TextCommandResult, Vec3, privilege, world,
-    };
-    pub use log::{debug, error, info, warn};
-    pub use std::time::Duration;
-}
+include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
+/// Where the build wrote the descriptions of every binding, for the build tool's tests.
 #[doc(hidden)]
-pub mod __private {
-    pub use crate::runtime::load;
-}
+pub const GENERATED_DIR: &str = env!("OUT_DIR");
 
-/// Declares the mod's entry point. Use it once, with your [`ModSystem`] type.
-#[macro_export]
-macro_rules! mod_system {
-    ($system:ty) => {
-        #[unsafe(no_mangle)]
-        extern "C" fn vsferris_load(side: i32) {
-            $crate::__private::load::<$system>(side);
-        }
-    };
-}
+pub use rt::{Null, Object, Subscription, Type, class_of, client_api, null, on, server_api};
+pub use vsferris_macros::{class, implements};

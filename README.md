@@ -8,24 +8,31 @@ use vsferris::prelude::*;
 #[derive(Default)]
 struct Greeter;
 
-impl ModSystem for Greeter {
-    fn start_server_side(&mut self, api: &mut ServerApi<Self>) {
-        api.event().player_now_playing(Self::greet);
+#[vsferris::class(ModSystem)]
+impl Greeter {
+    fn start_server_side(&self, api: ICoreServerAPI) {
+        api.event().on_player_now_playing(on(Self::greet));
     }
 }
 
 impl Greeter {
-    fn greet(&mut self, player: Player) {
-        player.send_message(&format!("Hello, {}!", player.name()));
+    fn greet(&self, player: IServerPlayer) {
+        player.send_message(
+            GlobalConstants::general_chat_group(),
+            &format!("Hello, {}!", player.player_name()),
+            EnumChatType::Notification,
+        );
     }
 }
-
-vsferris::mod_system!(Greeter);
 ```
 
 The result is an ordinary mod zip that runs wherever the game does.
 
-**Status: early.** See [what works and what is untested](docs/STATUS.md).
+- **The whole game API**, generated from your installed game: 99% of its public and protected members, typed and documented.
+- **Derive from any game class** in Rust: AI tasks, behaviors, blocks, items, block entities, GUI dialogs, renderers.
+- Events, commands, networking, `serde` storage and assets, reflection, Harmony patching.
+
+**Status: verified on a dedicated server, not yet on a client.** See [what works and what is untested](docs/STATUS.md).
 
 ## Requirements
 
@@ -34,7 +41,7 @@ The result is an ordinary mod zip that runs wherever the game does.
 - .NET 10 SDK
 - [just](https://github.com/casey/just) (optional)
 
-Set `VINTAGE_STORY` to the game's install folder if it is not found automatically.
+Set `VINTAGE_STORY` to the game's install folder if it is not found automatically. The API is generated from that install, so the game is needed to build.
 
 ## Use
 

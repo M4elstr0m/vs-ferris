@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "tour",
+  "name": "tour",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "The code of the guide",
+  "dependencies": { "game": "1.22.0" }
+}

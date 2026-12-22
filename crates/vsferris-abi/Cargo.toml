@@ -1,8 +1,0 @@
-[package]
-name = "vsferris-abi"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-description = "The boundary between Rust mods and the C# host"
-
-[dependencies]
