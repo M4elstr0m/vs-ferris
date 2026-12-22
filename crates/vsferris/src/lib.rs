@@ -33,13 +33,17 @@
 extern crate self as vsferris;
 
 pub mod collections;
+mod errors;
 pub mod math;
 pub mod network;
 pub mod patch;
 pub mod prelude;
+#[cfg(target_arch = "wasm32")]
+mod random;
 pub mod reflect;
 pub mod rt;
 pub mod storage;
+mod task;
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
@@ -47,5 +51,7 @@ include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 #[doc(hidden)]
 pub const GENERATED_DIR: &str = env!("OUT_DIR");
 
+pub use errors::{GameError, try_call};
 pub use rt::{Null, Object, Subscription, Type, class_of, client_api, null, on, server_api};
+pub use task::background;
 pub use vsferris_macros::{class, implements};

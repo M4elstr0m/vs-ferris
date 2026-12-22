@@ -54,10 +54,16 @@ internal sealed class Lowering
                 Pass("u32", name + ".ptr()");
                 Pass("u32", name + ".len()");
                 return;
-            case Shape.Array:
-                Before($"let {name} = crate::rt::{(optional ? "optional_slice" : "slice_parts")}({name});");
+            case Shape.Array when optional:
+                Before($"let {name} = crate::rt::optional_slice({name});");
                 Pass("u32", name + ".0");
                 Pass("u32", name + ".1");
+                return;
+            case Shape.Array:
+                Before($"let mut {name} = {name};");
+                Before($"let {name}_parts = crate::rt::ArrayArg::parts(&mut {name});");
+                Pass("u32", name + "_parts.0");
+                Pass("u32", name + "_parts.1");
                 return;
             case Shape.Value:
                 Value(kind, name, optional);

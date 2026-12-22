@@ -13,11 +13,15 @@ use zip::write::SimpleFileOptions;
 
 use crate::glue;
 
+/// Where a mod project keeps the DLLs or zips of other mods it wants bindings for.
+const LIBRARIES_FOLDER: &str = "libs";
+
 const NAMESPACE_PLACEHOLDER: &str = "VsFerrisMod";
 
 const HOST_SOURCES: &[(&str, &str)] = &[
     ("Collections.cs", include_str!("../host/Collections.cs")),
     ("Imports.cs", include_str!("../host/Imports.cs")),
+    ("Jobs.cs", include_str!("../host/Jobs.cs")),
     ("Marshal.cs", include_str!("../host/Marshal.cs")),
     ("Patching.cs", include_str!("../host/Patching.cs")),
     ("Reflection.cs", include_str!("../host/Reflection.cs")),
@@ -75,6 +79,22 @@ pub fn build(project: &Path, game: &Path) -> Result<PathBuf> {
     Ok(zip)
 }
 
+/// The mod zips a project keeps in its `libs` folder.
+pub fn library_mods(project: &Path) -> Result<Vec<PathBuf>> {
+    let folder = project.join(LIBRARIES_FOLDER);
+    if !folder.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut zips = Vec::new();
+    for entry in fs::read_dir(folder)? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|extension| extension == "zip") {
+            zips.push(path);
+        }
+    }
+    Ok(zips)
+}
+
 /// Copies a built zip into a mods folder, replacing other versions of the same mod.
 pub fn install(zip: &Path, mods: &Path) -> Result<PathBuf> {
     fs::create_dir_all(mods)?;
@@ -97,7 +117,20 @@ pub fn install(zip: &Path, mods: &Path) -> Result<PathBuf> {
 
 fn compile_rust(project: &Path) -> Result<(PathBuf, PathBuf)> {
     let manifest = project.join("Cargo.toml").canonicalize()?;
-    let mut child = Command::new("cargo")
+    let mut command = Command::new("cargo");
+    let libraries = project.join(LIBRARIES_FOLDER);
+    if libraries.is_dir() {
+        // Bindings of their own, so that other mods do not rebuild theirs in turn.
+        command
+            .env("VSFERRIS_BIND", &libraries)
+            .env("CARGO_TARGET_DIR", project.join("target/bound"));
+    }
+    let mut child = command
+        // Gives `getrandom`, and so `rand`, the backend `vsferris` provides.
+        .args([
+            "--config",
+            "target.wasm32-unknown-unknown.rustflags=['--cfg','getrandom_backend=\"custom\"']",
+        ])
         .args([
             "build",
             "--release",
@@ -164,11 +197,13 @@ fn write_sources(work: &Path, id: &str, wasm: &[u8]) -> Result<()> {
             class: "GuestModule",
         },
     )?;
-    let glue = glue::generate(&interface(wasm)?, &namespace)?;
+    let interface = interface(wasm)?;
+    let glue = glue::generate(&interface, &namespace)?;
     write_project(
         work,
         id,
         vec![("GuestModule.g.cs", module), ("Glue.g.cs", glue)],
+        &interface.libraries,
     )
 }
 
@@ -177,6 +212,7 @@ pub(crate) fn write_project(
     work: &Path,
     id: &str,
     mut sources: Vec<(&'static str, String)>,
+    libraries: &[String],
 ) -> Result<()> {
     fs::create_dir_all(work)?;
     let namespace = format!("VsFerris.{id}");
@@ -199,11 +235,15 @@ pub(crate) fn write_project(
     for (name, source) in &sources {
         write_if_changed(&work.join(name), source)?;
     }
-    write_if_changed(&work.join(format!("{id}.csproj")), &project_file(id))
+    write_if_changed(
+        &work.join(format!("{id}.csproj")),
+        &project_file(id, libraries),
+    )
 }
 
 // Bindings may name any type the game ships with, so every assembly is referenced.
-fn project_file(id: &str) -> String {
+fn project_file(id: &str, libraries: &[String]) -> String {
+    let others: String = libraries.iter().map(|path| reference(path)).collect();
     format!(
         r#"<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -225,9 +265,24 @@ fn project_file(id: &str) -> String {
       <!-- Some class names occur in two of these; the alias says which is meant. -->
       <Aliases>global,%(Filename)</Aliases>
     </Reference>
-  </ItemGroup>
+{others}  </ItemGroup>
 </Project>
 "#
+    )
+}
+
+// Another mod's DLL: the game loads it with that mod, so it is not copied into this one.
+fn reference(path: &str) -> String {
+    let escaped = path
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('"', "&quot;");
+    let name = Path::new(path)
+        .file_stem()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+    format!(
+        "    <Reference Include=\"{escaped}\">\n      <Private>false</Private>\n      \
+         <Aliases>global,{name}</Aliases>\n    </Reference>\n"
     )
 }
 

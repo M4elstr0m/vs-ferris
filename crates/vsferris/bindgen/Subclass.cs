@@ -14,6 +14,8 @@ internal sealed partial class Emitter
     private readonly StringBuilder checkRust = new();
     private readonly Dictionary<TypeDef, ClassInfo> classes = new();
     private ClassInfo objectClass;
+    private readonly SortedSet<string> notDerivable = new(StringComparer.Ordinal);
+    private readonly SortedSet<string> notOverridable = new(StringComparer.Ordinal);
     private int checkedClasses;
 
     private const char Entry = '\u001f';
@@ -86,7 +88,7 @@ internal sealed partial class Emitter
         objectClass.Slots[member.Key] = (member, false, null);
 
         var arms = new StringBuilder();
-        ClassArms(arms, typeof(object), Array.Empty<Param>(), "", "crate::rt::Object");
+        ClassArms(arms, typeof(object), Array.Empty<Param>(), "", "crate::rt::Object", new List<string>());
         Arm(arms, member);
         WriteMacro("Object", "", arms, "");
         checks.Add("n|C0|global::System.Object|||");
@@ -150,7 +152,10 @@ internal sealed partial class Emitter
         });
         var constructor = type.Clr.IsSealed || forbidden ? null : ChooseConstructor(type.Clr);
         var parameters = constructor == null ? null : Parameters(constructor, type, out _);
-        if (parameters != null && parameters.Any(p => p.ByRef || p.Out || p.Kind.Shape == Shape.Delegate)) parameters = null;
+        if (parameters != null && parameters.Any(p => p.ByRef || p.Out)) parameters = null;
+        if (parameters == null && !type.Clr.IsSealed)
+            notDerivable.Add(type.Clr.FullName + (forbidden ? ": the game forbids calling a member it overrides"
+                : constructor == null ? ": no public or protected constructor" : ": its constructor cannot be called from Rust"));
         if (parameters != null)
         {
             var entries = new List<string>();
@@ -165,7 +170,8 @@ internal sealed partial class Emitter
             {
                 entries.Sort(StringComparer.Ordinal);
                 var required = string.Join(Entry, entries);
-                ClassArms(arms, type.Clr, parameters, required, type.Path);
+                var makers = parameters.Select(p => p.Kind.Shape == Shape.Delegate ? Delegate(p.Kind, type.Feature) : null).ToList();
+                ClassArms(arms, type.Clr, parameters, required, type.Path, makers);
                 AddCheck(info, parameters, required);
             }
         }
@@ -206,6 +212,7 @@ internal sealed partial class Emitter
                 continue;
             }
             var member = Describe(type, method, "m", level, method.Name);
+            if (member == null) notOverridable.Add(level.FullName + "." + method.Name + (method.IsGenericMethodDefinition ? " (generic)" : ""));
             if (member != null)
             {
                 member.Key = key;
@@ -467,13 +474,14 @@ internal sealed partial class Emitter
     private static string Short(string type) =>
         System.Text.RegularExpressions.Regex.Replace(type, "crate::(?:[a-z0-9_]+::)*", "");
 
-    private static void ClassArms(StringBuilder arms, Type clr, IReadOnlyList<Param> parameters, string entries, string path)
+    // `makers` names, for each delegate parameter, the function turning a closure into it.
+    private static void ClassArms(StringBuilder arms, Type clr, IReadOnlyList<Param> parameters, string entries, string path, List<string> makers)
     {
         var codes = string.Join(",", parameters.Select(p => p.Code));
         var types = parameters.Select(p => Macro(CallbackArgument(p))).ToList();
         var export = $"|{Names.CSharp(clr)}|{codes}|{entries}|{Ancestors(clr)}";
         var width = Math.Max(1, parameters.Sum(p => p.Kind.Width));
-        var arguments = string.Concat(types.Select((t, i) => $", a{i}: {t}"));
+        var arguments = string.Concat(types.Select((t, i) => $", a{i}: {(makers[i] == null ? t : Macro(ClosureBound(parameters[i].Kind)))}"));
 
         foreach (var (arm, create) in new[] { ("@class", "<$t>::new"), ("@class_default", "") })
         {
@@ -494,6 +502,11 @@ internal sealed partial class Emitter
             arms.Append("        impl $t {\n            /// Creates the C# object around existing state.\n            #[allow(dead_code)]\n");
             arms.Append("            fn instantiate(self").Append(arguments).Append(") -> ").Append(Macro(path)).Append(" {\n");
             arms.Append("                let mut slots = [0u64; ").Append(width).Append("];\n                let _ = &mut slots;\n");
+            for (var i = 0; i < parameters.Count; i++)
+            {
+                if (makers[i] != null)
+                    arms.Append("                let a").Append(i).Append(" = Some($crate::delegates::").Append(makers[i]).Append("(a").Append(i).Append("));\n");
+            }
             index = 0;
             for (var i = 0; i < parameters.Count; i++)
             {
@@ -541,9 +554,9 @@ internal sealed partial class Emitter
     {
         if (method.IsGenericMethodDefinition || method.ReturnType.IsByRef) return null;
         var parameters = Parameters(method, type, out _);
-        if (parameters == null || parameters.Any(p => p.Kind.Shape == Shape.Generic)) return null;
+        if (parameters == null || parameters.Any(p => p.Kind.Span || p.Kind.Shape == Shape.Generic)) return null;
         var result = model.Classify(method.ReturnType, type, out _);
-        if (result == null || result.Shape == Shape.Generic) return null;
+        if (result == null || result.Span || result.Shape == Shape.Generic) return null;
         if (result.Shape == Shape.Delegate) result = new Kind { Shape = Shape.Object, Clr = method.ReturnType };
         foreach (var param in parameters)
         {
@@ -566,7 +579,7 @@ internal sealed partial class Emitter
     private Member DescribeAccessor(TypeDef type, PropertyInfo property, MethodInfo accessor, bool getter, string kind, Type declaring)
     {
         var value = model.Classify(property.PropertyType, type, out _);
-        if (value == null || value.Shape == Shape.Generic || property.PropertyType.IsByRef) return null;
+        if (value == null || value.Span || value.Shape == Shape.Generic || property.PropertyType.IsByRef) return null;
         if (value.Shape == Shape.Delegate) value = new Kind { Shape = Shape.Object, Clr = property.PropertyType };
         return new Member
         {

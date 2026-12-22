@@ -8,6 +8,13 @@ mod locate;
 
 fn main() {
     println!("cargo::rerun-if-env-changed=VINTAGE_STORY");
+    println!("cargo::rerun-if-env-changed=VSFERRIS_BIND");
+    if let Some(libraries) = env::var_os("VSFERRIS_BIND") {
+        println!(
+            "cargo::rerun-if-changed={}",
+            PathBuf::from(libraries).display()
+        );
+    }
     println!("cargo::rerun-if-changed=bindgen");
     println!("cargo::rerun-if-changed=locate.rs");
     let game = match locate::install_dir() {

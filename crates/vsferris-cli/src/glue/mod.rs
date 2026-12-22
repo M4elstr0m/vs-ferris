@@ -69,12 +69,18 @@ fn guard(member: &str, name: &str, signature: &Signature) -> String {
         .map(|index| format!("a{index}"))
         .collect();
     let result = signature.result.unwrap_or("void");
+    // A background job may log and draw random numbers, nothing else.
+    let together = if matches!(name, "log" | "random") {
+        ""
+    } else {
+        "Together();\n        "
+    };
     let (give, fallback) = match signature.result {
         Some(_) => ("return ", " return default;"),
         None => ("", ""),
     };
     format!(
-        "    private {result} {member}({})\n    {{\n        \
+        "    private {result} {member}({})\n    {{\n        {together}\
          try {{ {give}rt_{name}({}); }}\n        \
          catch (Exception exception) {{ Vsf.Threw(\"vsferris {name}\", exception);{fallback} }}\n    }}\n",
         parameters.join(", "),

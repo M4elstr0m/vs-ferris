@@ -36,7 +36,8 @@ internal sealed partial class GuestModule
     private void rt_log(int level, int text, int length)
     {
         var logger = Vsf.Any?.Logger;
-        var message = $"[{Vsf.ModId}] {Vsf.Str(text, length)}";
+        // A job's instance logs from its own memory.
+        var message = $"[{Vsf.ModId}] {System.Text.Encoding.UTF8.GetString(memory, text, length)}";
         if (logger == null) Console.WriteLine(message);
         else logger.Log(level switch
         {
@@ -46,6 +47,29 @@ internal sealed partial class GuestModule
             _ => EnumLogType.Debug,
         }, "{0}", message);
     }
+
+    private long rt_try(int run)
+    {
+        var failures = Vsf.Failures;
+        var call = Vsf.Begin(0);
+        try
+        {
+            export_vsf_run(run);
+        }
+        catch (Exception exception)
+        {
+            Vsf.Fail(call, "try_call", exception);
+            Vsf.Remember(exception);
+        }
+        finally
+        {
+            Vsf.End(call);
+        }
+        return Vsf.Pack(Vsf.Failures == failures ? null : Vsf.LastFailure);
+    }
+
+    private void rt_random(int destination, int length) =>
+        Random.Shared.NextBytes(memory.AsSpan(destination, length));
 
     private int rt_api(int side) => Vsf.Add(side == 0 ? (object)Vsf.Server : Vsf.Client);
 

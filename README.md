@@ -29,6 +29,8 @@ impl Greeter {
 The result is an ordinary mod zip that runs wherever the game does.
 
 - **The whole game API**, generated from your installed game: 99% of its public and protected members, typed and documented.
+- **Other mods too:** drop one in `libs/` and use it as typed Rust.
+- **Fast where it counts:** heavy work runs on other cores with `background`.
 - **Derive from any game class** in Rust: AI tasks, behaviors, blocks, items, block entities, GUI dialogs, renderers.
 - Events, commands, networking, `serde` storage and assets, reflection, Harmony patching.
 

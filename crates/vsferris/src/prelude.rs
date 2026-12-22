@@ -3,6 +3,7 @@
 pub use crate::collections::{List, Map, Set};
 pub use crate::math::{BlockPos, Vec3d, Vec3f, Vec3i};
 pub use crate::network::Channel;
+pub use crate::{GameError, background, try_call};
 pub use log::{debug, error, info, warn};
 
 pub use crate::rt::{Arg, Object, ObjectType, Type, class_of, client_api, null, on, server_api};

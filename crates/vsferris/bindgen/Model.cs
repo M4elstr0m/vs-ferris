@@ -56,10 +56,10 @@ internal sealed class Model
     public readonly List<Skip> Skipped = new();
     public readonly Dictionary<string, int[]> Coverage = new();
 
-    public void AddAssembly(Assembly assembly, string feature, Docs docs)
+    public void AddAssembly(Assembly assembly, string feature, Docs docs, string[] under = null)
     {
         foreach (var type in assembly.GetExportedTypes().OrderBy(t => t.FullName, StringComparer.Ordinal))
-            Add(type, feature, docs, external: false);
+            Add(type, feature, docs, external: false, under);
     }
 
     public void AddExternal()
@@ -91,7 +91,7 @@ internal sealed class Model
         return null;
     }
 
-    private void Add(Type type, string feature, Docs docs, bool external)
+    private void Add(Type type, string feature, Docs docs, bool external, string[] under = null)
     {
         if (ByType.ContainsKey(type) || type.IsDefined(typeof(CompilerGeneratedAttribute))) return;
         if (IsUnusable(type))
@@ -109,7 +109,9 @@ internal sealed class Model
         {
             Clr = type,
             Rust = Names.TypeName(type),
-            Module = Names.Module(type.Namespace),
+            // A namespace named after its assembly is not said twice.
+            Module = under == null ? Names.Module(type.Namespace)
+                : under.Concat(Names.Module(type.Namespace).SkipWhile((part, i) => i == 0 && part == under[^1])).ToArray(),
             Feature = feature,
             Docs = docs,
             External = external,
@@ -192,7 +194,7 @@ internal sealed class Model
         if (type == typeof(void)) return new Kind { Shape = Shape.Void, Clr = type };
         if (type == typeof(string)) return new Kind { Shape = Shape.Str, Clr = type };
         if (type.IsPointer) { reason = "pointer"; return null; }
-        if (type.IsByRefLike) { reason = "stack-only type such as Span"; return null; }
+        if (type.IsByRefLike) return Span(type, context, ref reason, depth);
         if (!IsPublicType(type)) { reason = "uses a type that is not public"; return null; }
         if (type.IsGenericParameter) return new Kind { Shape = Shape.Generic, Clr = type };
         if (type == typeof(IntPtr) || type == typeof(UIntPtr)) { reason = "native pointer"; return null; }
@@ -233,6 +235,21 @@ internal sealed class Model
         return Collection(type, context, depth) ?? Opaque(type, type, context);
     }
 
+    private Kind Span(Type type, TypeDef context, ref string reason, int depth)
+    {
+        if (type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(Span<>) || type.GetGenericTypeDefinition() == typeof(ReadOnlySpan<>)))
+        {
+            var element = type.GetGenericArguments()[0];
+            if (element == typeof(char) && type.GetGenericTypeDefinition() == typeof(ReadOnlySpan<>))
+                return new Kind { Shape = Shape.Str, Clr = typeof(string), Span = true };
+            var item = element.IsGenericParameter ? null : Classify(element, context, out _, depth + 1);
+            if (item != null && (item.IsPrimitive || item.Shape == Shape.Str))
+                return new Kind { Shape = Shape.Array, Clr = element.MakeArrayType(), Items = new[] { item }, Span = true };
+        }
+        reason = "stack-only type such as Span";
+        return null;
+    }
+
     private Kind Opaque(Type declared, Type lookup, TypeDef context)
     {
         var known = ByType.TryGetValue(lookup, out var definition) && Implies(context?.Feature, definition.Feature);
@@ -245,12 +262,12 @@ internal sealed class Model
         var invoke = type.GetMethod("Invoke");
         if (invoke == null) return null;
         var result = Classify(invoke.ReturnType, context, out _, depth + 1);
-        if (result == null || result.Shape is Shape.Delegate or Shape.Generic) return null;
+        if (result == null || result.Span || result.Shape is Shape.Delegate or Shape.Generic) return null;
         var parameters = new List<Param>();
         foreach (var info in invoke.GetParameters())
         {
             var param = Parameter(info, context, out _, depth + 1);
-            if (param == null || param.Kind.Shape is Shape.Generic) return null;
+            if (param == null || param.Kind.Span || param.Kind.Shape is Shape.Generic) return null;
             parameters.Add(param);
         }
         if (parameters.Count > 16) return null;
@@ -297,6 +314,7 @@ internal sealed class Model
         var type = info.ParameterType;
         var kind = Classify(type, context, out reason, depth);
         if (kind == null) return null;
+        if (kind.Span && type.IsByRef && !info.IsIn) { reason = "ref or out Span"; return null; }
         var optional = false;
         var nullDefault = false;
         try

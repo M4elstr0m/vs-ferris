@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "bridge",
+  "name": "bridge",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "Exercises bindings of another mod",
+  "dependencies": { "game": "1.22.0", "otherlib": "1.0.0" }
+}

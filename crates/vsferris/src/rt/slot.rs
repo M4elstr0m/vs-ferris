@@ -185,6 +185,85 @@ pub fn optional_slice<T: Primitive>(value: Option<&[T]>) -> (u32, u32) {
     value.map_or((0, NULL), slice_parts)
 }
 
+// Set in the length of an array the host is to write back.
+const WRITABLE: u32 = 1 << 30;
+
+/// An element the game can write into a Rust array: anything but `char`, which holds fewer values
+/// than C#'s.
+pub trait Writable: Primitive {}
+
+macro_rules! writable {
+    ($($type:ty),+) => {
+        $(impl Writable for $type {})+
+    };
+}
+
+writable!(bool, i8, u8, i16, u16, i32, u32, i64, u64, f32, f64);
+
+/// An array passed to the game. A shared one is copied in; a `&mut` one also receives whatever
+/// the game wrote into it, as C# code filling a buffer expects.
+///
+/// ```ignore
+/// let mut pixels = vec![0_i32; 16];
+/// bitmap.fill(&mut pixels);
+/// ```
+pub trait ArrayArg<T: Primitive> {
+    #[doc(hidden)]
+    fn parts(&mut self) -> (u32, u32);
+}
+
+macro_rules! array_args {
+    ($($target:ty),+) => {
+        $(
+            impl<T: Primitive> ArrayArg<T> for $target {
+                #[inline]
+                fn parts(&mut self) -> (u32, u32) {
+                    slice_parts(&self[..])
+                }
+            }
+        )+
+    };
+}
+
+array_args!(&[T], &Vec<T>, Vec<T>);
+
+macro_rules! writable_args {
+    ($($target:ty),+) => {
+        $(
+            impl<T: Writable> ArrayArg<T> for $target {
+                #[inline]
+                fn parts(&mut self) -> (u32, u32) {
+                    let length = self.len() as u32;
+                    (self.as_mut_ptr() as usize as u32, length | WRITABLE)
+                }
+            }
+        )+
+    };
+}
+
+writable_args!(&mut [T], &mut Vec<T>);
+
+impl<T: Primitive, const N: usize> ArrayArg<T> for [T; N] {
+    #[inline]
+    fn parts(&mut self) -> (u32, u32) {
+        slice_parts(self)
+    }
+}
+
+impl<T: Primitive, const N: usize> ArrayArg<T> for &[T; N] {
+    #[inline]
+    fn parts(&mut self) -> (u32, u32) {
+        slice_parts(&self[..])
+    }
+}
+
+impl<T: Writable, const N: usize> ArrayArg<T> for &mut [T; N] {
+    #[inline]
+    fn parts(&mut self) -> (u32, u32) {
+        (self.as_mut_ptr() as usize as u32, N as u32 | WRITABLE)
+    }
+}
+
 /// A list of borrowed strings laid out for the host.
 #[doc(hidden)]
 pub struct StrArray(Option<Vec<u64>>);

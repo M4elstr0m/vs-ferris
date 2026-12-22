@@ -15,6 +15,8 @@ internal sealed class Kind
     public Kind[] Items = System.Array.Empty<Kind>();
     public Param[] Parameters = System.Array.Empty<Param>();
     public Kind Result;
+    // A Span the game declares, crossing as the array it converts from.
+    public bool Span;
 
     public bool IsPrimitive => Shape is >= Shape.Bool and <= Shape.Char;
 

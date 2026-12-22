@@ -25,7 +25,9 @@ fn stand_in(exports: &[String], namespace: &str) -> String {
          internal void export_vsf_release_instance(int id) {{ }}\n    \
          internal void export_vsf_closure(int id, int slots) {{ }}\n    \
          internal int export_vsf_alloc(int size, int align) => 0;\n    \
-         internal void export_vsf_free(int pointer, int size, int align) {{ }}\n"
+         internal void export_vsf_free(int pointer, int size, int align) {{ }}\n    \
+         internal void export_vsf_run(int run) {{ }}\n    \
+         internal long export_vsf_job(int trampoline, int work, int pointer, int length) => 0;\n"
     );
     for (index, name) in exports.iter().enumerate() {
         let member = export_member(index, name);
@@ -61,6 +63,7 @@ fn every_binding_compiles() {
             .collect(),
         signatures: Vec::new(),
         exports: read("exports.txt"),
+        libraries: Vec::new(),
     };
     let namespace = "VsFerris.everything";
     let glue = super::generate(&interface, namespace).expect("glue for every binding");
@@ -73,6 +76,7 @@ fn every_binding_compiles() {
             ("GuestModule.g.cs", stand_in(&interface.exports, namespace)),
             ("Glue.g.cs", glue),
         ],
+        &[],
     )
     .expect("the sources are written");
     build::compile_csharp(&work, "everything", &game::install_dir().expect("the game"))

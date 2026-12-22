@@ -2,10 +2,13 @@
 //! `SMOKE FAIL:` for every expectation. Run it with `just smoke`.
 
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
+use vsferris::api::common::EnumInteractMode;
 use vsferris::api::math_tools::IRandom;
-use vsferris::api::server::{ITreeGenerator, TreeGenParams};
+use vsferris::api::server::{EnumWorldGenPass, ITreeGenerator, TreeGenParams};
+use vsferris::game_content::{EnumMapAppSide, IWorldMapManager, WorldMapManager};
 use vsferris::prelude::*;
 use vsferris::{patch, storage};
 
@@ -30,6 +33,9 @@ struct Record {
 #[derive(Default)]
 struct Smoke {
     ticks: Cell<u32>,
+    jobs: Rc<Cell<u32>>,
+    // The first chunk column generated after the mod started, and a block put in it.
+    generated: Rc<Cell<Option<(i32, i32)>>>,
     ticks_when_unregistered: Cell<u32>,
     listener: Cell<i64>,
     spawned: RefCell<Vec<Entity>>,
@@ -45,6 +51,13 @@ impl Smoke {
         api.register_entity_behavior_class("SmokeTracker", &class_of::<Tracker>());
         api.register_block_entity_class("SmokeWatch", &class_of::<Watch>());
         AiTaskRegistry::register::<Patrol>("smokepatrol");
+        api.register_entity("SmokeNpc", &class_of::<Npc>());
+        // A layer of the world map, chosen by type as C# does.
+        api.mod_loader()
+            .expect("the mod loader")
+            .get_mod_system_as::<WorldMapManager>()
+            .expect("the world map")
+            .register_map_layer::<Realms>("smokerealms", 2.0);
         NUMBERS.register(&api);
     }
 
@@ -54,6 +67,23 @@ impl Smoke {
             .set(api.event().register_game_tick_listener(on(Self::tick), 100));
         api.event().register_callback(on(Self::run_checks), 3000);
 
+        // Several at once, each in an instance of the module of its own.
+        for (limit, expected) in [
+            (10_000, 1229),
+            (20_000, 2262),
+            (30_000, 3245),
+            (40_000, 4203),
+        ] {
+            let jobs = self.jobs.clone();
+            let world = api.world();
+            background(&api, limit, primes_below, move |count| {
+                // The result arrives where the game can be used again.
+                if count == expected && world.seed() != i32::MIN {
+                    jobs.set(jobs.get() + 1);
+                }
+            });
+        }
+        self.generate_something(&api);
         check_storage();
         check_assets(&api);
         check_collections();
@@ -153,7 +183,7 @@ impl Smoke {
 
         let tracker = drifter
             .get_behavior("SmokeTracker")
-            .and_then(|behavior| behavior.state::<Tracker>());
+            .and_then(|behavior| behavior.rust_state::<Tracker>());
         check(
             "state of a behavior written in Rust",
             tracker.is_some_and(|tracker| tracker.hits.get() == 1),
@@ -207,7 +237,7 @@ impl Smoke {
                     tasks
                         .all_tasks()
                         .iter()
-                        .any(|task| task.state::<Patrol>().is_some())
+                        .any(|task| task.rust_state::<Patrol>().is_some())
                 }),
             );
             // The game only thinks for creatures near a player, and there is none here.
@@ -232,7 +262,18 @@ impl Smoke {
             "unregistered listener stops",
             self.ticks.get() == self.ticks_when_unregistered.get(),
         );
+        check("background jobs", self.jobs.get() == 4);
+        self.check_world();
         info!("SMOKE done");
+        // What follows fails on purpose and is logged, so it comes after the clean log.
+        let api = server_api().expect("the server");
+        check_failures(&api);
+        background(
+            &api,
+            (),
+            |()| server_api().is_some(),
+            |_| error!("SMOKE FAIL: a background job was let into the game"),
+        );
     }
 }
 
@@ -308,7 +349,7 @@ fn check_reflection() {
 fn check_block_entity(world: &IWorldAccessor, position: BlockPos) {
     let entity = world.block_accessor().get_block_entity(position);
     let Some((entity, watch)) =
-        entity.and_then(|entity| Some((entity.clone(), entity.state::<Watch>()?)))
+        entity.and_then(|entity| Some((entity.clone(), entity.rust_state::<Watch>()?)))
     else {
         return check("block entity written in Rust", false);
     };
@@ -340,7 +381,7 @@ fn check_interface(world: &IWorldAccessor, position: BlockPos) {
         check(
             "the game calls an interface method written in Rust",
             grower
-                .state::<Grower>()
+                .rust_state::<Grower>()
                 .is_some_and(|grower| grower.grown.get() == Some(position)),
         );
     }
@@ -497,5 +538,161 @@ impl Patrol {
             check("AI task keeps running", true);
         }
         true
+    }
+}
+
+fn primes_below(limit: u32) -> usize {
+    (2..limit)
+        .filter(|n| (2..).take_while(|d| d * d <= *n).all(|d| n % d != 0))
+        .count()
+}
+
+// What fails inside `try_call` comes back as an error and the mod carries on.
+fn check_failures(api: &ICoreServerAPI) {
+    let constructed = Rc::new(Cell::new(0));
+    let count = constructed.clone();
+    patch::constructor("Vintagestory.API.Common.DamageSource")
+        .postfix(move |_| count.set(count.get() + 1));
+    DamageSource::new();
+    check("a patched constructor", constructed.get() == 1);
+
+    check(
+        "a panic is caught",
+        try_call(|| -> u32 { panic!("expected by the smoke test") }).is_err(),
+    );
+    check(
+        "a sound call passes",
+        try_call(|| api.world().seed()).is_ok(),
+    );
+    let missing = try_call(|| {
+        api.world()
+            .block_accessor()
+            .call_dynamic("NoSuchMethod", &[])
+    });
+    check("a C# failure is caught", missing.is_err());
+
+    let rolls: Vec<u8> = (0..32).map(|_| rand::random_range(1..=6)).collect();
+    check(
+        "the rand crate works",
+        rolls.iter().all(|r| (1..=6).contains(r)) && rolls.iter().any(|r| *r != rolls[0]),
+    );
+}
+
+/// A creature class of the mod's own, for NPCs.
+#[derive(Default)]
+struct Npc {
+    greeted: Cell<u32>,
+}
+
+#[vsferris::class(EntityAgent)]
+impl Npc {
+    fn on_interact(
+        &self,
+        by: Option<EntityAgent>,
+        slot: Option<ItemSlot>,
+        hit: Vec3d,
+        mode: EnumInteractMode,
+    ) {
+        let _ = (by, slot, hit, mode);
+        self.greeted.set(self.greeted.get() + 1);
+    }
+
+    fn get_info_text(&self) -> String {
+        "A traveller".to_owned()
+    }
+}
+
+/// A world map layer of the mod's own.
+struct Realms;
+
+#[vsferris::class(MapLayer)]
+impl Realms {
+    fn new(_api: ICoreAPI, _sink: IWorldMapManager) -> Self {
+        Self
+    }
+
+    fn title(&self) -> String {
+        "Realms".to_owned()
+    }
+
+    fn data_side(&self) -> EnumMapAppSide {
+        EnumMapAppSide::Server
+    }
+
+    fn layer_group_code(&self) -> String {
+        "smokerealms".to_owned()
+    }
+
+    fn on_loaded(&self) {
+        info!("SMOKE ok: map layer loaded");
+    }
+}
+
+const PLANTED: &str = "game:glass-plain";
+const DEPTH: i32 = 3;
+
+impl Smoke {
+    // Adds to chunks as they are generated, on the game's world generation thread.
+    fn generate_something(&self, api: &ICoreServerAPI) {
+        let planted = api
+            .world()
+            .get_block(PLANTED)
+            .expect("the block to plant")
+            .block_id();
+        let generated = self.generated.clone();
+        api.event().chunk_column_generation(
+            move |request| {
+                let Some(request) = request else { return };
+                if generated.get().is_some() {
+                    return;
+                }
+                let chunk = request.chunks().get(0).expect("the lowest chunk");
+                chunk
+                    .data()
+                    .expect("blocks")
+                    .set_at(DEPTH * 32 * 32, planted);
+                generated.set(Some((request.chunk_x(), request.chunk_z())));
+            },
+            EnumWorldGenPass::TerrainFeatures,
+            "standard",
+        );
+        // More of the world, so that generation happens after the handler is in place.
+        api.world_manager().load_chunk_column_priority(1000, 1000);
+    }
+
+    fn check_world(&self) {
+        let api = server_api().expect("the server");
+        let world = api.world();
+        let found = self.generated.get().is_some_and(|(x, z)| {
+            let pos = BlockPos::new(x * 32, DEPTH, z * 32);
+            let block = world.block_accessor().get_block_by_pos(pos);
+            block.code().is_some_and(|code| code.to_string() == PLANTED)
+        });
+        check("world generation from rust", found);
+
+        let kind = world.get_entity_type("smoke:npc");
+        let npc = world
+            .class_registry()
+            .create_entity(&kind.expect("the npc type"));
+        npc.pos()
+            .set_pos_of_vec3d(world.default_spawn_position().xyz());
+        world.spawn_entity(&npc);
+        let hit = npc.pos().xyz();
+        npc.on_interact(null, null, hit, EnumInteractMode::Interact);
+        check(
+            "an entity class of the mod",
+            npc.rust_state::<Npc>()
+                .is_some_and(|npc| npc.greeted.get() == 1),
+        );
+        check(
+            "its override answers the game",
+            npc.get_info_text() == "A traveller",
+        );
+        check(
+            "its attributes",
+            npc.properties()
+                .and_then(|properties| properties.attributes())
+                .is_some_and(|a| a.get_at("greeting").as_string() == "well met"),
+        );
     }
 }

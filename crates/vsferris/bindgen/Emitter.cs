@@ -6,12 +6,19 @@ namespace Bindgen;
 
 internal sealed partial class Emitter
 {
+    // Other mods' DLLs that are bound, which the mod's C# must then reference.
+    public List<string> Libraries { get; init; } = new();
+
     private readonly Model model;
     private readonly string output;
     private readonly Dictionary<TypeDef, StringBuilder> code = new();
     private readonly SortedSet<string> imports = new(StringComparer.Ordinal);
     private readonly Dictionary<TypeDef, List<MethodInfo>> extensions = new();
     private readonly Dictionary<string, int[]> coverage = new();
+    // Every delegate type the API takes, by its C# name, with the feature that reaches it.
+    private readonly SortedDictionary<string, (Kind Kind, string Feature)> delegates = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> delegateNames = new(StringComparer.Ordinal);
+    private readonly Namer delegateNamer = new();
 
     public Emitter(Model model, string output)
     {
@@ -126,6 +133,7 @@ internal sealed partial class Emitter
         var namer = new Namer();
         var sources = new List<Type> { type.Clr };
         if (type.Clr.IsInterface) sources.AddRange(FlattenedInterfaces(type));
+        sources.AddRange(GenericBases(type));
 
         if (!type.IsStatic && !type.Clr.IsInterface && !type.Clr.IsAbstract) EmitConstructors(type, body, namer);
         foreach (var source in sources)
@@ -142,6 +150,23 @@ internal sealed partial class Emitter
         if (body.Length > 0)
             text.Append(gate).Append("impl ").Append(type.Rust).Append(" {\n").Append(body).Append("}\n\n");
     }
+
+    /// <summary>Generic classes between a type and its bound parent: they have no type of their own,
+    /// so their members are bound on each class that closes them.</summary>
+    private List<Type> GenericBases(TypeDef type)
+    {
+        var bases = new List<Type>();
+        if (type.Clr.IsInterface || type.IsStatic) return bases;
+        for (var current = type.Clr.BaseType; current != null && current != typeof(object); current = current.BaseType)
+        {
+            if (model.ByType.ContainsKey(current)) break;
+            if (current.IsGenericType && !current.ContainsGenericParameters && Model.IsPublicType(current)) bases.Add(current);
+        }
+        return bases;
+    }
+
+    // A non-public member of a generic class is out of reach of an accessor.
+    private static bool OnlyPublic(TypeDef type, Type source) => type.External || source.IsGenericType;
 
     /// <summary>Interfaces whose members are not reachable through the Deref chain.</summary>
     private IEnumerable<Type> FlattenedInterfaces(TypeDef type)
@@ -270,6 +295,7 @@ internal sealed partial class Emitter
             }
             if (param.Kind.Shape == Shape.Delegate)
             {
+                Delegate(param.Kind, type.Feature);
                 arguments.Add($"{param.Name}: {ClosureBound(param.Kind)}");
                 lowering.Before(Closure(param.Kind, param.Name));
                 lowering.Argument(param, param.Name);
@@ -390,7 +416,7 @@ internal sealed partial class Emitter
 
     private void EmitConstants(TypeDef type, Type source, StringBuilder body, Namer namer)
     {
-        foreach (var field in source.GetFields(Model.Declared).Where(f => f.IsLiteral && Visible(f, type.External) && Model.Usable(f)))
+        foreach (var field in source.GetFields(Model.Declared).Where(f => f.IsLiteral && Visible(f, OnlyPublic(type, source)) && Model.Usable(f)))
         {
             var value = field.GetRawConstantValue();
             var (rust, literal) = Literal(field.FieldType, value);
@@ -451,9 +477,12 @@ internal sealed partial class Emitter
         return text.Append('"').ToString();
     }
 
-    private static bool IsOverride(MethodInfo method, TypeDef type) =>
-        method.GetBaseDefinition().DeclaringType != method.DeclaringType
-        && (type.Base != null || method.GetBaseDefinition().DeclaringType == typeof(object));
+    private bool IsOverride(MethodInfo method, TypeDef type)
+    {
+        var declaring = method.GetBaseDefinition().DeclaringType;
+        return declaring != method.DeclaringType
+            && (type.Base != null || declaring == typeof(object) || GenericBases(type).Contains(declaring));
+    }
 
     private void EmitProperties(TypeDef type, Type source, StringBuilder body, Namer namer)
     {
@@ -461,8 +490,8 @@ internal sealed partial class Emitter
         {
             var getter = property.GetGetMethod(true);
             var setter = property.GetSetMethod(true);
-            if (getter != null && !Visible(getter, type.External)) getter = null;
-            if (setter != null && !Visible(setter, type.External)) setter = null;
+            if (getter != null && !Visible(getter, OnlyPublic(type, source))) getter = null;
+            if (setter != null && !Visible(setter, OnlyPublic(type, source))) setter = null;
             if (setter != null && setter.ReturnParameter.GetRequiredCustomModifiers().Any(m => m.Name == "IsExternalInit")) setter = null;
             var accessor = getter ?? setter;
             if (accessor == null || property.Name.Contains('.')) continue;
@@ -470,9 +499,9 @@ internal sealed partial class Emitter
 
             var indexes = property.GetIndexParameters();
             var kind = model.Classify(property.PropertyType, type, out var reason);
-            if (kind == null || kind.Shape == Shape.Generic)
+            if (kind == null || kind.Span || kind.Shape == Shape.Generic)
             {
-                Skip(property, reason ?? "generic");
+                Skip(property, reason ?? (kind.Span ? "returns a Span" : "generic"));
                 continue;
             }
             var parameters = new List<Param>();
@@ -539,7 +568,7 @@ internal sealed partial class Emitter
         var events = source.GetEvents(Model.Declared).Select(e => e.Name).ToHashSet();
         foreach (var field in source.GetFields(Model.Declared).OrderBy(f => f.Name, StringComparer.Ordinal))
         {
-            if (field.IsLiteral || field.IsSpecialName || !Visible(field, type.External) || !Model.Usable(field) || events.Contains(field.Name)) continue;
+            if (field.IsLiteral || field.IsSpecialName || !Visible(field, OnlyPublic(type, source)) || !Model.Usable(field) || events.Contains(field.Name)) continue;
             var kind = model.Classify(field.FieldType, type, out var reason);
             if (kind == null || kind.Shape == Shape.Generic)
             {
@@ -624,7 +653,7 @@ internal sealed partial class Emitter
     private void EmitMethods(TypeDef type, Type source, StringBuilder body, Namer namer)
     {
         var methods = source.GetMethods(Model.Declared)
-            .Where(m => Visible(m, type.External) && Model.Usable(m) && !m.Name.Contains('.'))
+            .Where(m => Visible(m, OnlyPublic(type, source)) && Model.Usable(m) && !m.Name.Contains('.'))
             .Where(m => !m.IsSpecialName || m.Name.StartsWith("op_", StringComparison.Ordinal))
             .Where(m => m.Name != "Finalize" && m.Name != "MemberwiseClone" && m.Name != "<Clone>$")
             .Where(m => !IsOverride(m, type))
@@ -649,6 +678,9 @@ internal sealed partial class Emitter
         }
         var generics = method.IsGenericMethodDefinition ? method.GetGenericArguments() : Type.EmptyTypes;
         var result = model.Classify(method.ReturnType, type, out reason);
+        if (result is { Span: true }) (result, reason) = (null, "returns a Span");
+        var spans = parameters.Any(p => p.Kind.Span);
+        if (spans && !method.IsPublic) (result, reason) = (null, "non-public member taking a Span");
         if (result == null)
         {
             if (!extension) Skip(method, reason);
@@ -670,6 +702,8 @@ internal sealed partial class Emitter
 
         var stem = Names.Snake(method.Name);
         if (!extension) Count(method.DeclaringType, true);
+        // An array overload already serves the same calls.
+        if (spans && siblings != null && siblings.Any(other => other != method && SameButSpans(method, other))) return;
         foreach (var variant in Variants(method, parameters.ToList(), siblings?.Where(s => s.Name == method.Name) ?? Enumerable.Empty<MethodBase>()))
         {
             EmitCall(type, new Call
@@ -694,7 +728,57 @@ internal sealed partial class Emitter
         }
     }
 
+    private static bool SameButSpans(MethodInfo spans, MethodInfo arrays)
+    {
+        if (spans.Name != arrays.Name) return false;
+        var mine = spans.GetParameters();
+        var theirs = arrays.GetParameters();
+        if (mine.Length != theirs.Length) return false;
+        for (var i = 0; i < mine.Length; i++)
+        {
+            var type = mine[i].ParameterType;
+            if (type.IsByRefLike && type.IsGenericType) type = type.GetGenericArguments()[0].MakeArrayType();
+            else if (type != theirs[i].ParameterType) return false;
+            if (type != theirs[i].ParameterType) return false;
+        }
+        return true;
+    }
+
     // ---- Closures ----
+
+    /// <summary>The name of the function in `delegates` that makes this delegate type.</summary>
+    private string Delegate(Kind kind, string feature)
+    {
+        var key = Names.CSharp(kind.Clr);
+        if (!delegates.TryGetValue(key, out var known) || !Model.Implies(feature, known.Feature))
+            delegates[key] = (kind, feature);
+        if (!delegateNames.TryGetValue(key, out var name))
+            delegateNames[key] = name = delegateNamer.Claim(Stem(kind.Clr));
+        return name;
+
+        static string Stem(Type type) => type.IsGenericType
+            ? string.Join("_", new[] { Names.Snake(type.Name.Split('`')[0]) }.Concat(type.GetGenericArguments().Select(Stem)))
+            : Names.Snake(type.Name.Replace("[]", "s"));
+    }
+
+    private void WriteDelegates(StringBuilder text)
+    {
+        text.Append("/// C# delegates running Rust closures, for constructors and reflection that take one.\n");
+        text.Append("pub mod delegates {\n");
+        foreach (var (cs, (kind, feature)) in delegates)
+        {
+            var name = delegateNames[cs];
+            var spec = $"D|{cs}|create|{kind.Code}|o{{{cs}}}|";
+            Import(spec);
+            if (feature != null) text.Append($"    #[cfg(feature = \"{feature}\")]\n");
+            text.Append($"    /// The C# `{kind.Clr.Name.Split('`')[0]}` running `handler`.\n");
+            text.Append("    #[inline]\n    pub fn ").Append(name).Append("(handler: ").Append(ClosureBound(kind)).Append(") -> crate::rt::Object {\n");
+            text.Append("        let host = crate::import!(\"").Append(spec).Append("\", fn(p0: u32) -> u32);\n");
+            text.Append("        ").Append(Closure(kind, "handler")).Append('\n');
+            text.Append("        crate::rt::required(unsafe { host(handler) }, \"").Append(name).Append("\")\n    }\n\n");
+        }
+        text.Append("}\n\n");
+    }
 
     private static string CallbackType(Param param) =>
         Types.Owned(param.Kind, !(param.ByRef || param.Out) && Types.PresentInCallbacks(param.Kind.Clr));

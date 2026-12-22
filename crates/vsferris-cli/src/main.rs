@@ -88,6 +88,10 @@ fn serve(paths: &[PathBuf], data_path: PathBuf, port: u16) -> Result<()> {
     }
     for path in paths {
         build::install(&build::build(path, &game)?, &mods)?;
+        // The mods it builds on have to run beside it.
+        for library in build::library_mods(path)? {
+            build::install(&library, &mods)?;
+        }
     }
     let mut server = Command::new("dotnet");
     server

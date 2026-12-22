@@ -1,0 +1,17 @@
+# A mod built on another one; the server test puts that one's zip in `libs`.
+[package]
+name = "bridge"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+vsferris = { path = "../../../vsferris" }
+
+[profile.release]
+panic = "abort"
+
+[workspace]

@@ -26,8 +26,10 @@ internal static class Patching
     {
         var type = Vsf.Named(typeName);
         var types = parameters?.Select(Vsf.Named).ToArray();
-        var original = (MethodBase)AccessTools.DeclaredMethod(type, name, types) ?? AccessTools.Method(type, name, types)
-            ?? throw new MissingMethodException(typeName, name);
+        var original = name == ".ctor"
+            ? AccessTools.DeclaredConstructor(type, types ?? Type.EmptyTypes)
+            : (MethodBase)AccessTools.DeclaredMethod(type, name, types) ?? AccessTools.Method(type, name, types);
+        if (original == null) throw new MissingMethodException(typeName, name);
         var key = (original, postfix);
         if (!Handlers.TryGetValue(key, out var list))
         {

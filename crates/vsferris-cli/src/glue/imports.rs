@@ -106,6 +106,8 @@ struct Argument {
     code: Code,
     /// Where a `ref` or `out` result goes.
     address: Option<String>,
+    /// Gives Rust what the call wrote into an array it lent as writable.
+    copy_back: Option<String>,
 }
 
 fn verbatim(name: &str) -> String {
@@ -220,8 +222,11 @@ fn argument(
             plain: local,
             code: code.clone(),
             address: Some(address),
+            copy_back: None,
         });
     }
+
+    let mut copy_back = None;
 
     let value = match code {
         Code::Text => {
@@ -230,13 +235,19 @@ fn argument(
         }
         Code::Array(element) => {
             let (pointer, length) = (signature.add("int"), signature.add("int"));
-            match element.as_ref() {
-                Code::Text => format!("Vsf.Strings({pointer}, {length})"),
-                Code::Scalar('c') => format!("Vsf.Chars({pointer}, {length})"),
-                _ => format!(
-                    "Vsf.ReadArray<{}>({pointer}, {length})",
-                    types::name(element)
-                ),
+            if **element == Code::Text {
+                format!("Vsf.Strings({pointer}, {length})")
+            } else {
+                let read = match element.as_ref() {
+                    Code::Scalar('c') => format!("Vsf.Chars({pointer}, {length})"),
+                    _ => format!(
+                        "Vsf.ReadArray<{}>({pointer}, {length})",
+                        types::name(element)
+                    ),
+                };
+                let _ = writeln!(before, "        var {local} = {read};");
+                copy_back = Some(format!("Vsf.CopyBack({local}, {pointer}, {length});"));
+                local.clone()
             }
         }
         Code::Vector(name) => {
@@ -300,6 +311,7 @@ fn argument(
         value,
         code: code.clone(),
         address: None,
+        copy_back,
     })
 }
 
@@ -466,6 +478,9 @@ impl Imports {
 
         let mut after = String::new();
         for argument in &arguments {
+            if let Some(copy_back) = &argument.copy_back {
+                let _ = writeln!(after, "            {copy_back}");
+            }
             if let Some(address) = &argument.address {
                 let value = if generic {
                     match &argument.code {
@@ -514,7 +529,7 @@ impl Imports {
         };
         let _ = write!(
             self.methods,
-            "    private {returns} {method}({})\n    {{\n{before}        try\n        {{\n            {statement}\n        }}\n        \
+            "    private {returns} {method}({})\n    {{\n        Together();\n{before}        try\n        {{\n            {statement}\n        }}\n        \
              catch (Exception e)\n        {{\n            Vsf.Threw(\"{}\", e);{fallback}\n        }}\n{finally}    }}\n\n",
             signature.parameters.join(", "),
             binding.what(),
@@ -622,7 +637,7 @@ impl Imports {
         }
         let _ = write!(
             self.methods,
-            "    private int {method}({})\n    {{\n        try\n        {{\n{setup}            var handler = {handler};\n            \
+            "    private int {method}({})\n    {{\n        Together();\n        try\n        {{\n{setup}            var handler = {handler};\n            \
              {target}.{member} += handler;\n            return Vsf.Add(new Subscription(() => {target}.{member} -= handler));\n        }}\n        \
              catch (Exception e)\n        {{\n            Vsf.Threw(\"{}\", e);\n            return default;\n        }}\n    }}\n\n",
             signature.parameters.join(", "),
@@ -647,6 +662,10 @@ fn direct(binding: &Binding, values: &[String]) -> Result<String> {
     let all = values.join(", ");
     Ok(match binding.kind {
         "C" => format!("new {type_name}({all})"),
+        "D" => values
+            .first()
+            .context("a delegate without a closure")?
+            .clone(),
         "S" if binding.member.starts_with("op_") => {
             operator(binding.member, values, &binding.result)?
         }

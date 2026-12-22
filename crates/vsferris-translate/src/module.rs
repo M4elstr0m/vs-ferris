@@ -6,6 +6,8 @@ use wasmparser::{
     FunctionBody, KnownCustom, Name, Operator, Parser, Payload, TypeRef,
 };
 
+const LIBRARIES_SECTION: &str = "vsferris.libraries";
+
 #[derive(Default)]
 pub struct Module<'a> {
     pub types: Vec<FuncType>,
@@ -20,6 +22,8 @@ pub struct Module<'a> {
     pub exports: Vec<(&'a str, u32)>,
     pub start: Option<u32>,
     pub names: HashMap<u32, &'a str>,
+    /// Paths of the DLLs the module's bindings were generated from, besides the game's.
+    pub libraries: Vec<String>,
 }
 
 pub struct Import<'a> {
@@ -173,6 +177,10 @@ impl<'a> Module<'a> {
                 }
             }
             Payload::CodeSectionEntry(body) => self.bodies.push(body),
+            Payload::CustomSection(custom) if custom.name() == LIBRARIES_SECTION => {
+                let list = std::str::from_utf8(custom.data())?;
+                self.libraries.extend(list.lines().map(str::to_owned));
+            }
             Payload::CustomSection(custom) => {
                 if let KnownCustom::Name(reader) = custom.as_known() {
                     for name in reader {

@@ -61,6 +61,11 @@ pub fn method<'a>(type_name: &'a str, name: &'a str) -> Method<'a> {
     }
 }
 
+/// Names a constructor: the one without parameters, or the one [`Method::with_parameters`] selects.
+pub fn constructor(type_name: &str) -> Method<'_> {
+    method(type_name, ".ctor")
+}
+
 impl<'a> Method<'a> {
     /// Selects one overload by the full names of its parameter types.
     pub fn with_parameters(mut self, parameters: &'a [&'a str]) -> Self {
