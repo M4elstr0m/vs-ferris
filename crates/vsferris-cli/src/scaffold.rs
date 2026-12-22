@@ -25,6 +25,11 @@ vsferris = $sdk
 [profile.release]
 panic = "abort"
 
+# The API is large: without these the build folder is several times the size.
+[profile.dev]
+debug = false
+incremental = false
+
 [workspace]
 "#;
 

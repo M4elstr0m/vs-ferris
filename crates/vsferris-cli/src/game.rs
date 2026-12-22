@@ -13,6 +13,20 @@ pub fn install_dir() -> Result<PathBuf> {
     locate::install_dir().map_err(|message| anyhow!(message))
 }
 
+/// Where `vsferris` keeps what all mods can share.
+pub fn cache_dir() -> Option<PathBuf> {
+    let base = if cfg!(windows) {
+        env::var_os("LOCALAPPDATA").map(PathBuf::from)
+    } else if cfg!(target_os = "macos") {
+        env::home_dir().map(|home| home.join("Library/Caches"))
+    } else {
+        env::var_os("XDG_CACHE_HOME")
+            .map(PathBuf::from)
+            .or_else(|| env::home_dir().map(|home| home.join(".cache")))
+    };
+    base.map(|base| base.join("vsferris"))
+}
+
 /// The game's data folder, which holds `Mods`, saves and logs.
 pub fn data_dir() -> Result<PathBuf> {
     let base = if cfg!(windows) {

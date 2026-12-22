@@ -14,7 +14,7 @@ use vsferris_translate::{Options, interface, translate};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-use crate::glue;
+use crate::{game, glue};
 
 /// Where a mod project keeps the DLLs or zips of other mods it wants bindings for.
 const LIBRARIES_FOLDER: &str = "libs";
@@ -73,9 +73,12 @@ fn mod_info(project: &Path) -> Result<ModInfo> {
 pub fn build(project: &Path, game: &Path) -> Result<PathBuf> {
     let project = std::path::absolute(project)?;
     let info = mod_info(&project)?;
-    let (wasm, target_dir) = compile_rust(&project)?;
+    let shared = shared_target(&project);
+    let (wasm, target_dir) = compile_rust(&project, shared.as_deref())?;
 
-    let work = target_dir.join("vsferris").join(&info.id);
+    // The C# project is the mod's own even when the Rust build is shared.
+    let own = shared.map_or(target_dir, |_| project.join("target"));
+    let work = own.join("vsferris").join(&info.id);
     write_sources(&work, &info.id, &fs::read(&wasm)?)?;
     let dll = compile_csharp(&work, &info.id, game)?;
 
@@ -122,9 +125,24 @@ pub fn install(zip: &Path, mods: &Path) -> Result<PathBuf> {
     Ok(target)
 }
 
-fn compile_rust(project: &Path) -> Result<(PathBuf, PathBuf)> {
+// A mod that is its own workspace has no reason to compile the API for itself alone.
+fn shared_target(project: &Path) -> Option<PathBuf> {
+    let manifest = fs::read_to_string(project.join("Cargo.toml")).ok()?;
+    let standalone = manifest.lines().any(|line| line.trim() == "[workspace]");
+    let chosen = std::env::var_os("CARGO_TARGET_DIR").is_some();
+    let bound = project.join(LIBRARIES_FOLDER).is_dir();
+    (standalone && !chosen && !bound)
+        .then(game::cache_dir)
+        .flatten()
+        .map(|cache| cache.join("target"))
+}
+
+fn compile_rust(project: &Path, shared: Option<&Path>) -> Result<(PathBuf, PathBuf)> {
     let manifest = project.join("Cargo.toml").canonicalize()?;
     let mut command = Command::new("cargo");
+    if let Some(shared) = shared {
+        command.env("CARGO_TARGET_DIR", shared);
+    }
     let libraries = project.join(LIBRARIES_FOLDER);
     if libraries.is_dir() {
         // Bindings of their own, so that other mods do not rebuild theirs in turn.
