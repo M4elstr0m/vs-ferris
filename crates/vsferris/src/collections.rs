@@ -1,0 +1,450 @@
+//! C# collections, used in place: changes are seen by the game.
+
+use std::fmt;
+use std::marker::PhantomData;
+use std::ops::Deref;
+
+use crate::rt::{Arg, ArgValue, Is, Object, ObjectType, OptionSlot, rt_import, str_parts};
+
+const WIDEST: usize = 5;
+
+fn code<T: OptionSlot>() -> (u32, u32) {
+    str_parts(T::CODE)
+}
+
+fn address(slots: &mut [u64; WIDEST]) -> u32 {
+    slots.as_mut_ptr() as usize as u32
+}
+
+fn lent<T: OptionSlot>(value: &T) -> [u64; WIDEST] {
+    let mut slots = [0; WIDEST];
+    // SAFETY: no value is wider than `WIDEST`.
+    unsafe { value.lend_value(slots.as_mut_ptr()) };
+    slots
+}
+
+fn loaded<T: OptionSlot>(slots: &[u64; WIDEST]) -> Option<T> {
+    // SAFETY: the host wrote a `T` in the layout its code names.
+    unsafe { T::load_option(slots.as_ptr()) }
+}
+
+fn length_of(object: &Object) -> usize {
+    let host = rt_import!("len", fn(collection: u32) -> i32);
+    unsafe { host(object.handle()) as usize }
+}
+
+fn empty(object: &Object) {
+    let host = rt_import!("clear", fn(collection: u32));
+    unsafe { host(object.handle()) }
+}
+
+macro_rules! wrapper {
+    ($name:ident<$($parameter:ident),+>, $cs:literal) => {
+        impl<$($parameter: OptionSlot),+> Deref for $name<$($parameter),+> {
+            type Target = Object;
+            fn deref(&self) -> &Object {
+                &self.0
+            }
+        }
+
+        impl<$($parameter: OptionSlot),+> Clone for $name<$($parameter),+> {
+            fn clone(&self) -> Self {
+                Self(self.0.clone(), PhantomData)
+            }
+        }
+
+        impl<$($parameter: OptionSlot),+> fmt::Debug for $name<$($parameter),+> {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                fmt::Display::fmt(&self.0, f)
+            }
+        }
+
+        impl<$($parameter: OptionSlot),+> PartialEq for $name<$($parameter),+> {
+            fn eq(&self, other: &Self) -> bool {
+                self.0 == other.0
+            }
+        }
+
+        impl<$($parameter: OptionSlot),+> ObjectType for $name<$($parameter),+> {
+            const CS_NAME: &'static str = $cs;
+            fn from_object(object: Object) -> Self {
+                Self(object, PhantomData)
+            }
+            fn as_object(&self) -> &Object {
+                &self.0
+            }
+            fn into_object(self) -> Object {
+                self.0
+            }
+        }
+
+        impl<$($parameter: OptionSlot),+> Is<$name<$($parameter),+>> for $name<$($parameter),+> {}
+        impl<$($parameter: OptionSlot),+> Is<Object> for $name<$($parameter),+> {}
+    };
+}
+
+// The host builds a collection of exactly these C# types, so that it can be passed on as is.
+fn create<T: ObjectType>(kind: i32, key: &str, value: &str) -> T {
+    let host = rt_import!(
+        "new_collection",
+        fn(kind: i32, key: u32, key_length: u32, value: u32, value_length: u32) -> u32
+    );
+    let key = str_parts(key);
+    let value = str_parts(value);
+    let handle = unsafe { host(kind, key.0, key.1, value.0, value.1) };
+    crate::rt::required(handle, "new collection")
+}
+
+/// A C# list, array or other sequence.
+pub struct List<T>(Object, PhantomData<T>);
+
+wrapper!(List<T>, "global::System.Collections.IEnumerable");
+
+impl<T: OptionSlot> List<T> {
+    /// A new, empty list. It becomes the list type the game expects when passed to it.
+    pub fn new() -> Self {
+        create(0, "", T::TYPE)
+    }
+
+    pub fn len(&self) -> usize {
+        length_of(&self.0)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The element at `index`, or `None` if there is none or it is `null`.
+    pub fn get(&self, index: usize) -> Option<T> {
+        let host = rt_import!(
+            "list_get",
+            fn(list: u32, index: i32, code: u32, length: u32, slots: u32)
+        );
+        let code = code::<T>();
+        let mut slots = [0; WIDEST];
+        unsafe {
+            host(
+                self.0.handle(),
+                i32::try_from(index).ok()?,
+                code.0,
+                code.1,
+                address(&mut slots),
+            )
+        };
+        loaded(&slots)
+    }
+
+    fn write(&self, operation: i32, index: i32, value: Option<&T>) -> bool {
+        let host = rt_import!(
+            "list_write",
+            fn(list: u32, operation: i32, index: i32, code: u32, length: u32, slots: u32) -> i32
+        );
+        let code = code::<T>();
+        let mut slots = match value {
+            Some(value) => lent(value),
+            None => {
+                let mut slots = [0; WIDEST];
+                // SAFETY: no value is wider than `WIDEST`.
+                unsafe { T::store_none(slots.as_mut_ptr()) };
+                slots
+            }
+        };
+        unsafe {
+            host(
+                self.0.handle(),
+                operation,
+                index,
+                code.0,
+                code.1,
+                address(&mut slots),
+            ) != 0
+        }
+    }
+
+    /// Replaces the element at `index`.
+    pub fn set(&self, index: usize, value: &T) {
+        self.write(0, index as i32, Some(value));
+    }
+
+    /// Empties the slot at `index` without shortening the list.
+    pub fn set_null(&self, index: usize) {
+        self.write(0, index as i32, None);
+    }
+
+    pub fn push(&self, value: &T) {
+        self.write(1, -1, Some(value));
+    }
+
+    pub fn insert(&self, index: usize, value: &T) {
+        self.write(1, index as i32, Some(value));
+    }
+
+    pub fn remove_at(&self, index: usize) {
+        self.write(2, index as i32, None);
+    }
+
+    /// Removes the first equal element, if there is one.
+    pub fn remove(&self, value: &T) -> bool {
+        self.write(3, 0, Some(value))
+    }
+
+    pub fn contains(&self, value: &T) -> bool {
+        self.write(4, 0, Some(value))
+    }
+
+    pub fn clear(&self) {
+        empty(&self.0);
+    }
+
+    /// The elements in order, skipping `null` ones.
+    pub fn iter(&self) -> impl Iterator<Item = T> + '_ {
+        (0..self.len()).filter_map(|index| self.get(index))
+    }
+
+    pub fn to_vec(&self) -> Vec<T> {
+        self.iter().collect()
+    }
+}
+
+impl<T: OptionSlot> Default for List<T> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T: OptionSlot> FromIterator<T> for List<T> {
+    fn from_iter<I: IntoIterator<Item = T>>(items: I) -> Self {
+        let list = Self::new();
+        for item in items {
+            list.push(&item);
+        }
+        list
+    }
+}
+
+impl<T: OptionSlot> Arg<List<T>> for &[T] {
+    fn arg(self) -> ArgValue {
+        let list = List::<T>::new();
+        for item in self {
+            list.push(item);
+        }
+        ArgValue::owned(list.into_object())
+    }
+}
+
+impl<T: OptionSlot, const N: usize> Arg<List<T>> for &[T; N] {
+    fn arg(self) -> ArgValue {
+        Arg::<List<T>>::arg(self.as_slice())
+    }
+}
+
+impl<T: OptionSlot> Arg<List<T>> for &Vec<T> {
+    fn arg(self) -> ArgValue {
+        Arg::<List<T>>::arg(self.as_slice())
+    }
+}
+
+impl<const N: usize> Arg<List<String>> for &[&str; N] {
+    fn arg(self) -> ArgValue {
+        let list: List<String> = self.iter().map(|text| (*text).to_owned()).collect();
+        ArgValue::owned(list.into_object())
+    }
+}
+
+/// A C# dictionary.
+pub struct Map<K, V>(Object, PhantomData<(K, V)>);
+
+wrapper!(Map<K, V>, "global::System.Collections.IDictionary");
+
+impl<K: OptionSlot, V: OptionSlot> Map<K, V> {
+    pub fn new() -> Self {
+        create(1, K::TYPE, V::TYPE)
+    }
+
+    pub fn len(&self) -> usize {
+        length_of(&self.0)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    fn entry(&self, operation: i32, key: &K, value: &mut [u64; WIDEST]) -> bool {
+        let host = rt_import!(
+            "map_entry",
+            fn(
+                map: u32,
+                operation: i32,
+                key_code: u32,
+                key_length: u32,
+                key: u32,
+                value_code: u32,
+                value_length: u32,
+                value: u32,
+            ) -> i32
+        );
+        let key_code = code::<K>();
+        let value_code = code::<V>();
+        let mut key = lent(key);
+        unsafe {
+            host(
+                self.0.handle(),
+                operation,
+                key_code.0,
+                key_code.1,
+                address(&mut key),
+                value_code.0,
+                value_code.1,
+                address(value),
+            ) != 0
+        }
+    }
+
+    pub fn get(&self, key: &K) -> Option<V> {
+        let mut value = [0; WIDEST];
+        if self.entry(0, key, &mut value) {
+            loaded(&value)
+        } else {
+            None
+        }
+    }
+
+    pub fn contains_key(&self, key: &K) -> bool {
+        self.entry(1, key, &mut [0; WIDEST])
+    }
+
+    pub fn insert(&self, key: &K, value: &V) {
+        self.entry(2, key, &mut lent(value));
+    }
+
+    pub fn remove(&self, key: &K) -> bool {
+        self.entry(3, key, &mut [0; WIDEST])
+    }
+
+    pub fn clear(&self) {
+        empty(&self.0);
+    }
+
+    fn part(&self, values: bool) -> u32 {
+        let host = rt_import!("map_part", fn(map: u32, values: i32) -> u32);
+        unsafe { host(self.0.handle(), values as i32) }
+    }
+
+    /// A copy of the keys.
+    pub fn keys(&self) -> List<K> {
+        crate::rt::required(self.part(false), "Keys")
+    }
+
+    /// A copy of the values.
+    pub fn values(&self) -> List<V> {
+        crate::rt::required(self.part(true), "Values")
+    }
+
+    /// The entries present when called.
+    pub fn iter(&self) -> impl Iterator<Item = (K, V)> + '_ {
+        let keys = self.keys().to_vec();
+        keys.into_iter()
+            .filter_map(|key| self.get(&key).map(|value| (key, value)))
+    }
+}
+
+impl<K: OptionSlot, V: OptionSlot> Default for Map<K, V> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<K: OptionSlot, V: OptionSlot> FromIterator<(K, V)> for Map<K, V> {
+    fn from_iter<I: IntoIterator<Item = (K, V)>>(items: I) -> Self {
+        let map = Self::new();
+        for (key, value) in items {
+            map.insert(&key, &value);
+        }
+        map
+    }
+}
+
+impl<K: OptionSlot, V: OptionSlot, S> Arg<Map<K, V>> for &std::collections::HashMap<K, V, S> {
+    fn arg(self) -> ArgValue {
+        let map = Map::<K, V>::new();
+        for (key, value) in self {
+            map.insert(key, value);
+        }
+        ArgValue::owned(map.into_object())
+    }
+}
+
+/// A C# set.
+pub struct Set<T>(Object, PhantomData<T>);
+
+wrapper!(Set<T>, "global::System.Collections.IEnumerable");
+
+impl<T: OptionSlot> Set<T> {
+    pub fn new() -> Self {
+        create(2, "", T::TYPE)
+    }
+
+    fn as_list(&self) -> List<T> {
+        List::from_object(self.0.clone())
+    }
+
+    pub fn len(&self) -> usize {
+        length_of(&self.0)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    pub fn contains(&self, value: &T) -> bool {
+        self.as_list().contains(value)
+    }
+
+    /// Adds a value, returning whether it was new.
+    pub fn insert(&self, value: &T) -> bool {
+        self.as_list().write(5, 0, Some(value))
+    }
+
+    pub fn remove(&self, value: &T) -> bool {
+        self.as_list().write(3, 0, Some(value))
+    }
+
+    pub fn clear(&self) {
+        empty(&self.0);
+    }
+
+    /// A copy of the elements.
+    pub fn to_vec(&self) -> Vec<T> {
+        self.as_list().to_vec()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = T> {
+        self.to_vec().into_iter()
+    }
+}
+
+impl<T: OptionSlot> Default for Set<T> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T: OptionSlot> FromIterator<T> for Set<T> {
+    fn from_iter<I: IntoIterator<Item = T>>(items: I) -> Self {
+        let set = Self::new();
+        for item in items {
+            set.insert(&item);
+        }
+        set
+    }
+}
+
+impl<T: OptionSlot> Arg<Set<T>> for &[T] {
+    fn arg(self) -> ArgValue {
+        let set = Set::<T>::new();
+        for item in self {
+            set.insert(item);
+        }
+        ArgValue::owned(set.into_object())
+    }
+}

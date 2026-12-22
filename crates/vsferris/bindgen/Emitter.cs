@@ -1,0 +1,715 @@
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+
+namespace Bindgen;
+
+internal sealed partial class Emitter
+{
+    private readonly Model model;
+    private readonly string output;
+    private readonly Dictionary<TypeDef, StringBuilder> code = new();
+    private readonly SortedSet<string> imports = new(StringComparer.Ordinal);
+    private readonly Dictionary<TypeDef, List<MethodInfo>> extensions = new();
+    private readonly Dictionary<string, int[]> coverage = new();
+
+    public Emitter(Model model, string output)
+    {
+        this.model = model;
+        this.output = output;
+    }
+
+    public void Run()
+    {
+        CollectExtensions();
+        foreach (var type in model.Types) Guard(type.Clr.FullName, () => EmitType(type));
+        foreach (var type in model.Enums) EmitEnum(type);
+        EmitSubclassing();
+        WriteBindings();
+        WriteCheck();
+        WriteReport();
+    }
+
+    private void Guard(string what, Action emit)
+    {
+        try
+        {
+            emit();
+        }
+        catch (Exception exception)
+        {
+            throw new InvalidOperationException("while binding " + what, exception);
+        }
+    }
+
+    private void CollectExtensions()
+    {
+        foreach (var type in model.Types.Where(t => t.IsStatic))
+        {
+            foreach (var method in type.Clr.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                if (!method.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute))) continue;
+                var first = method.GetParameters().FirstOrDefault()?.ParameterType;
+                if (first == null || !model.ByType.TryGetValue(first, out var target) || target.IsStatic || target.Clr.IsEnum) continue;
+                if (!Model.Implies(target.Feature, type.Feature)) continue;
+                if (!extensions.TryGetValue(target, out var list)) extensions[target] = list = new();
+                list.Add(method);
+            }
+        }
+    }
+
+    private void Count(Type assemblyOf, bool bound)
+    {
+        var name = assemblyOf.Assembly.GetName().Name;
+        if (!coverage.TryGetValue(name, out var counts)) coverage[name] = counts = new int[2];
+        counts[0]++;
+        if (bound) counts[1]++;
+    }
+
+    private void Skip(MemberInfo member, string reason)
+    {
+        model.Skipped.Add(new Skip
+        {
+            Member = member.DeclaringType.FullName + "." + member.Name,
+            Reason = reason,
+            Assembly = member.DeclaringType.Assembly.GetName().Name,
+        });
+        Count(member.DeclaringType, false);
+    }
+
+    private static void Doc(StringBuilder text, string summary, string fallback, string indent)
+    {
+        foreach (var line in (summary ?? fallback).Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.Length > 0) text.Append(indent).Append("/// ").Append(trimmed).Append('\n');
+        }
+    }
+
+    private void Import(string spec) => imports.Add(spec);
+
+    private static string SpecFlags(bool hidden, bool onStruct) => (hidden ? "!" : "") + (onStruct ? "%" : "");
+
+    private static string Spec(string kind, Type type, string member, IEnumerable<string> parameters, string result, string flags = "") =>
+        $"{kind}|{Names.CSharp(type)}|{member}|{string.Join(",", parameters)}|{result}|{flags}";
+
+    private static bool Visible(MethodBase method, bool external) =>
+        method.IsPublic || (!external && (method.IsFamily || method.IsFamilyOrAssembly));
+
+    private static bool Visible(FieldInfo field, bool external) =>
+        field.IsPublic || (!external && (field.IsFamily || field.IsFamilyOrAssembly));
+
+    // ---- One type ----
+
+    private void EmitType(TypeDef type)
+    {
+        var text = new StringBuilder();
+        code[type] = text;
+        var gate = type.Feature == null ? "" : $"#[cfg(feature = \"{type.Feature}\")]\n";
+        var cs = Names.CSharp(type.Clr);
+        Doc(text, type.Docs.Type(type.Clr), $"`{type.Clr.FullName}`.", "");
+        if (type.IsStatic)
+        {
+            text.Append(gate).Append("pub struct ").Append(type.Rust).Append(";\n\n");
+        }
+        else
+        {
+            var parent = type.Base?.Path ?? "crate::rt::Object";
+            var ancestors = type.Ancestors.Where(a => a != type).Select(a => a.Path).Distinct().ToList();
+            text.Append(gate).Append("#[derive(Clone, Debug, PartialEq, Eq, Hash)]\n#[repr(transparent)]\n");
+            text.Append("pub struct ").Append(type.Rust).Append("(pub(crate) ").Append(parent).Append(");\n\n");
+            text.Append(gate).Append("crate::cs_class!(").Append(type.Rust).Append(", ").Append(parent)
+                .Append(", \"").Append(cs).Append("\", [").Append(string.Join(", ", ancestors)).Append("]);\n\n");
+        }
+
+        var body = new StringBuilder();
+        var namer = new Namer();
+        var sources = new List<Type> { type.Clr };
+        if (type.Clr.IsInterface) sources.AddRange(FlattenedInterfaces(type));
+
+        if (!type.IsStatic && !type.Clr.IsInterface && !type.Clr.IsAbstract) EmitConstructors(type, body, namer);
+        foreach (var source in sources)
+        {
+            EmitConstants(type, source, body, namer);
+            EmitProperties(type, source, body, namer);
+            EmitFields(type, source, body, namer);
+            EmitEvents(type, source, body, namer);
+        }
+        foreach (var source in sources) EmitMethods(type, source, body, namer);
+        foreach (var method in extensions.GetValueOrDefault(type) ?? new())
+            EmitMethod(type, method, body, namer, extension: true);
+
+        if (body.Length > 0)
+            text.Append(gate).Append("impl ").Append(type.Rust).Append(" {\n").Append(body).Append("}\n\n");
+    }
+
+    /// <summary>Interfaces whose members are not reachable through the Deref chain.</summary>
+    private IEnumerable<Type> FlattenedInterfaces(TypeDef type)
+    {
+        var chain = new HashSet<Type>();
+        for (var current = type.Base; current != null; current = current.Base)
+        {
+            chain.Add(current.Clr);
+            foreach (var inherited in current.Clr.GetInterfaces()) chain.Add(inherited);
+        }
+        return type.Clr.GetInterfaces()
+            .Where(i => !chain.Contains(i) && Model.IsPublicType(i) && !i.ContainsGenericParameters
+                && !i.IsGenericType && (i.Namespace ?? "").StartsWith("Vintagestory", StringComparison.Ordinal))
+            .OrderBy(i => i.FullName, StringComparer.Ordinal);
+    }
+
+    private void EmitEnum(TypeDef type)
+    {
+        var text = new StringBuilder();
+        code[type] = text;
+        var gate = type.Feature == null ? "" : $"#[cfg(feature = \"{type.Feature}\")]\n";
+        var underlying = Enum.GetUnderlyingType(type.Clr);
+        var repr = underlying == typeof(long) || underlying == typeof(ulong) ? "i64" : "i32";
+        Doc(text, type.Docs.Type(type.Clr), $"`{type.Clr.FullName}`.", "");
+        text.Append(gate).Append("#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]\n");
+        text.Append("pub struct ").Append(type.Rust).Append("(pub ").Append(repr).Append(");\n\n");
+        text.Append(gate).Append("#[allow(non_upper_case_globals)]\nimpl ").Append(type.Rust).Append(" {\n");
+        var seen = new HashSet<string>();
+        foreach (var field in type.Clr.GetFields(BindingFlags.Public | BindingFlags.Static))
+        {
+            var name = Names.Identifier(field.Name);
+            if (!seen.Add(name)) continue;
+            var raw = field.GetRawConstantValue();
+            var value = repr == "i64"
+                ? (underlying == typeof(ulong) ? unchecked((long)Convert.ToUInt64(raw)) : Convert.ToInt64(raw)).ToString(CultureInfo.InvariantCulture)
+                : (underlying == typeof(uint) ? unchecked((int)Convert.ToUInt32(raw)) : (int)Convert.ToInt64(raw)).ToString(CultureInfo.InvariantCulture);
+            Doc(text, type.Docs.Member(field), $"`{field.Name}`.", "    ");
+            text.Append("    pub const ").Append(name).Append(": Self = Self(").Append(value).Append(");\n");
+            Count(type.Clr, true);
+        }
+        text.Append("}\n\n");
+        text.Append(gate).Append("crate::cs_enum!(").Append(type.Rust).Append(", ").Append(repr)
+            .Append(", \"").Append(Names.CSharp(type.Clr)).Append("\");\n\n");
+    }
+
+    // ---- Parameters ----
+
+    private List<Param> Parameters(MethodBase method, TypeDef type, out string reason)
+    {
+        var list = new List<Param>();
+        reason = null;
+        var used = new HashSet<string> { "this", "host", "value", "ret", "slots", "handler" };
+        foreach (var info in method.GetParameters())
+        {
+            var param = model.Parameter(info, type, out reason);
+            if (param == null) return null;
+            var name = Names.Snake(param.Name);
+            name = Names.Identifier(name);
+            while (!used.Add(name)) name += "_";
+            param.Name = name;
+            list.Add(param);
+        }
+        return list;
+    }
+
+    private static List<(string, string)> Signature(IEnumerable<Param> parameters) =>
+        parameters.Select(p => (p.Name.Trim('_'), Names.Snake(p.Kind.Clr.Name.Split('`')[0].Replace("[]", "s")))).ToList();
+
+    // ---- Calls ----
+
+    private sealed class Call
+    {
+        public string Kind;
+        public Type Declaring;
+        public string Member;
+        public string Receiver;
+        public string Flags = "";
+        public bool Instance;
+        public List<Param> Parameters = new();
+        public Kind Result;
+        public bool ResultRequired;
+        public string Name;
+        public Type[] Generics = Type.EmptyTypes;
+        // Tells overloads of a generic method apart at run time.
+        public string Overload;
+        public string Doc;
+        public bool Deprecated;
+    }
+
+    private void EmitCall(TypeDef type, Call call, StringBuilder body)
+    {
+        var lowering = new Lowering();
+        var arguments = new List<string>();
+        var outputs = new List<(string, string)>();
+        var outputTypes = new List<string>();
+        var codes = new List<string>();
+
+        if (call.Instance) lowering.Self("crate::rt::raw(self)");
+        if (call.Receiver != null) codes.Add(call.Receiver);
+        foreach (var generic in call.Generics)
+        {
+            var name = "type_" + Names.Snake(generic.Name);
+            lowering.Before($"let {name} = crate::rt::str_parts(<{generic.Name} as crate::rt::ObjectType>::CS_NAME);");
+            lowering.Pass("u32", name + ".0");
+            lowering.Pass("u32", name + ".1");
+        }
+
+        foreach (var param in call.Parameters)
+        {
+            codes.Add(param.Code);
+            if (param.Out || param.ByRef)
+            {
+                var owned = Types.Owned(param.Kind, false);
+                if (param.ByRef)
+                {
+                    arguments.Add($"{param.Name}: &mut {owned}");
+                    lowering.Reference(param.Name, param.Kind.Width, true, owned);
+                }
+                else
+                {
+                    lowering.Reference(param.Name, param.Kind.Width, false, owned);
+                    outputs.Add((param.Name, owned));
+                    outputTypes.Add(owned);
+                }
+                continue;
+            }
+            if (param.Kind.Shape == Shape.Delegate)
+            {
+                arguments.Add($"{param.Name}: {ClosureBound(param.Kind)}");
+                lowering.Before(Closure(param.Kind, param.Name));
+                lowering.Argument(param, param.Name);
+                continue;
+            }
+            arguments.Add($"{param.Name}: {Types.Argument(param)}");
+            lowering.Argument(param, param.Name);
+        }
+
+        var resultType = Types.Owned(call.Result, call.ResultRequired);
+        var spec = Spec(call.Kind, call.Declaring, call.Member, codes, call.Result.Code,
+            call.Flags + (call.Generics.Length > 0 ? "|" + string.Join(";", call.Generics.Select(g => g.Name)) + "|" + call.Overload : ""));
+        Import(spec);
+
+        var returns = new List<string>();
+        if (call.Result.Shape != Shape.Void) returns.Add(resultType);
+        returns.AddRange(outputTypes);
+        var signature = returns.Count switch
+        {
+            0 => "",
+            1 => " -> " + returns[0],
+            _ => " -> (" + string.Join(", ", returns) + ")",
+        };
+
+        Doc(body, call.Doc, $"`{call.Declaring.Name}.{call.Member}`.", "    ");
+        if (call.Deprecated) body.Append("    #[deprecated]\n");
+        body.Append("    #[inline]\n    pub fn ").Append(call.Name);
+        if (call.Generics.Length > 0)
+            body.Append('<').Append(string.Join(", ", call.Generics.Select(g => g.Name + ": crate::rt::ObjectType"))).Append('>');
+        body.Append('(');
+        if (call.Instance) arguments.Insert(0, "&self");
+        body.Append(string.Join(", ", arguments)).Append(')').Append(signature).Append(" {\n");
+        body.Append(lowering.Build(spec, call.Result, resultType, outputs, $"{type.Rust}::{call.Name}"));
+        body.Append("    }\n\n");
+    }
+
+    // ---- Constructors, properties, fields ----
+
+    private void EmitConstructors(TypeDef type, StringBuilder body, Namer namer)
+    {
+        var external = type.External;
+        var constructors = type.Clr.GetConstructors(BindingFlags.Instance | BindingFlags.Public)
+            .Where(Model.Usable)
+            .OrderBy(Model.IsDeprecated).ThenBy(c => c.GetParameters().Length).ThenBy(c => c.ToString(), StringComparer.Ordinal)
+            .ToList();
+        namer.Allow("new");
+        foreach (var constructor in constructors)
+        {
+            var parameters = Parameters(constructor, type, out var reason);
+            if (parameters == null)
+            {
+                Skip(constructor, reason);
+                continue;
+            }
+            foreach (var variant in Variants(constructor, parameters, constructors))
+            {
+                EmitCall(type, new Call
+                {
+                    Kind = "C",
+                    Declaring = type.Clr,
+                    Member = "new",
+                    Parameters = variant.Parameters,
+                    Result = new Kind { Shape = Shape.Object, Clr = type.Clr, Def = type },
+                    ResultRequired = true,
+                    Name = namer.Claim("new" + variant.Suffix, Signature(variant.Parameters)),
+                    Doc = type.Docs.Member(constructor),
+                    Deprecated = Model.IsDeprecated(constructor),
+                }, body);
+            }
+            Count(type.Clr, true);
+        }
+    }
+
+    // Optional parameters give two forms: the short one with C#'s defaults and `_with` for all.
+    private static IEnumerable<(List<Param> Parameters, string Suffix)> Variants(
+        MethodBase method, List<Param> parameters, IEnumerable<MethodBase> siblings)
+    {
+        var required = parameters.Count;
+        while (required > 0 && parameters[required - 1].Optional) required--;
+        if (required == parameters.Count)
+        {
+            yield return (parameters, "");
+            yield break;
+        }
+
+        var prefix = method.GetParameters().Take(required).Select(p => p.ParameterType).ToArray();
+        var ambiguous = siblings.Any(other =>
+        {
+            if (other == method) return false;
+            var theirs = other.GetParameters();
+            if (theirs.Length < required) return false;
+            if (!theirs.Take(required).Select(p => p.ParameterType).SequenceEqual(prefix)) return false;
+            return theirs.Skip(required).All(p => p.IsOptional || p.IsDefined(typeof(ParamArrayAttribute)));
+        });
+        if (ambiguous)
+        {
+            yield return (parameters, "");
+            yield break;
+        }
+        yield return (parameters.Take(required).ToList(), "");
+        yield return (parameters, "_with");
+    }
+
+    private void EmitConstants(TypeDef type, Type source, StringBuilder body, Namer namer)
+    {
+        foreach (var field in source.GetFields(Model.Declared).Where(f => f.IsLiteral && Visible(f, type.External) && Model.Usable(f)))
+        {
+            var value = field.GetRawConstantValue();
+            var (rust, literal) = Literal(field.FieldType, value);
+            if (rust == null)
+            {
+                Skip(field, "constant of an unsupported type");
+                continue;
+            }
+            var name = namer.Claim(Names.Snake(field.Name)).ToUpperInvariant().Replace("R#", "");
+            Doc(body, type.Docs.Member(field), $"`{source.Name}.{field.Name}`.", "    ");
+            body.Append("    pub const ").Append(name).Append(": ").Append(rust).Append(" = ").Append(literal).Append(";\n\n");
+            Count(source, true);
+        }
+    }
+
+    private static (string, string) Literal(Type type, object value)
+    {
+        if (value == null) return (null, null);
+        var invariant = CultureInfo.InvariantCulture;
+        if (type == typeof(string)) return ("&str", Quote((string)value));
+        if (type == typeof(bool)) return ("bool", (bool)value ? "true" : "false");
+        if (type.IsEnum) return ("i64", Convert.ToInt64(value).ToString(invariant));
+        if (type == typeof(float))
+        {
+            var f = (float)value;
+            return ("f32", float.IsFinite(f) ? f.ToString("R", invariant) + "f32" : float.IsNaN(f) ? "f32::NAN" : f > 0 ? "f32::INFINITY" : "f32::NEG_INFINITY");
+        }
+        if (type == typeof(double))
+        {
+            var d = (double)value;
+            return ("f64", double.IsFinite(d) ? d.ToString("R", invariant) + "f64" : double.IsNaN(d) ? "f64::NAN" : d > 0 ? "f64::INFINITY" : "f64::NEG_INFINITY");
+        }
+        if (type == typeof(char)) return ("char", "'\\u{" + ((int)(char)value).ToString("x") + "}'");
+        var name = Type.GetTypeCode(type) switch
+        {
+            TypeCode.SByte => "i8",
+            TypeCode.Byte => "u8",
+            TypeCode.Int16 => "i16",
+            TypeCode.UInt16 => "u16",
+            TypeCode.Int32 => "i32",
+            TypeCode.UInt32 => "u32",
+            TypeCode.Int64 => "i64",
+            TypeCode.UInt64 => "u64",
+            _ => null,
+        };
+        return name == null ? (null, null) : (name, Convert.ToString(value, invariant));
+    }
+
+    private static string Quote(string value)
+    {
+        var text = new StringBuilder("\"");
+        foreach (var c in value)
+        {
+            if (c is '"' or '\\') text.Append('\\').Append(c);
+            else if (c < ' ' || c > '~') text.Append("\\u{").Append(((int)c).ToString("x")).Append('}');
+            else text.Append(c);
+        }
+        return text.Append('"').ToString();
+    }
+
+    private static bool IsOverride(MethodInfo method, TypeDef type) =>
+        method.GetBaseDefinition().DeclaringType != method.DeclaringType
+        && (type.Base != null || method.GetBaseDefinition().DeclaringType == typeof(object));
+
+    private void EmitProperties(TypeDef type, Type source, StringBuilder body, Namer namer)
+    {
+        foreach (var property in source.GetProperties(Model.Declared).Where(Model.Usable).OrderBy(p => p.Name, StringComparer.Ordinal))
+        {
+            var getter = property.GetGetMethod(true);
+            var setter = property.GetSetMethod(true);
+            if (getter != null && !Visible(getter, type.External)) getter = null;
+            if (setter != null && !Visible(setter, type.External)) setter = null;
+            if (setter != null && setter.ReturnParameter.GetRequiredCustomModifiers().Any(m => m.Name == "IsExternalInit")) setter = null;
+            var accessor = getter ?? setter;
+            if (accessor == null || property.Name.Contains('.')) continue;
+            if (IsOverride(accessor, type)) continue;
+
+            var indexes = property.GetIndexParameters();
+            var kind = model.Classify(property.PropertyType, type, out var reason);
+            if (kind == null || kind.Shape == Shape.Generic)
+            {
+                Skip(property, reason ?? "generic");
+                continue;
+            }
+            var parameters = new List<Param>();
+            if (indexes.Length > 0)
+            {
+                parameters = Parameters(accessor, type, out reason);
+                if (parameters == null)
+                {
+                    Skip(property, reason);
+                    continue;
+                }
+                if (accessor == setter) parameters.RemoveAt(parameters.Count - 1);
+            }
+            var isStatic = accessor.IsStatic;
+            var indexed = indexes.Length > 0;
+            var stem = indexed ? "at" : Names.Snake(property.Name);
+            Count(source, true);
+
+            if (getter != null)
+            {
+                EmitCall(type, new Call
+                {
+                    Kind = indexed ? "I" : isStatic ? "g" : "G",
+                    Declaring = source,
+                    Member = property.Name,
+                    Flags = SpecFlags(!getter.IsPublic, type.IsStruct),
+                    Instance = !isStatic,
+                    Parameters = parameters,
+                    Result = kind,
+                    ResultRequired = Types.PresentInReturns(property.PropertyType, source, ""),
+                    Name = namer.Claim(indexed ? "get_at" : stem, Signature(parameters)),
+                    Doc = type.Docs.Member(property),
+                    Deprecated = Model.IsDeprecated(property),
+                }, body);
+            }
+            if (setter == null) continue;
+            var given = new List<Param>(parameters) { Assigned(kind) };
+            EmitCall(type, new Call
+            {
+                Kind = indexed ? "J" : isStatic ? "p" : "P",
+                Declaring = source,
+                Member = property.Name,
+                Flags = SpecFlags(!setter.IsPublic, type.IsStruct),
+                Instance = !isStatic,
+                Parameters = given,
+                Result = new Kind { Shape = Shape.Void, Clr = typeof(void) },
+                Name = namer.Claim("set_" + stem, Signature(given)),
+                Doc = type.Docs.Member(property),
+                Deprecated = Model.IsDeprecated(property),
+            }, body);
+        }
+    }
+
+    // The value of a setter: anything that can hold null accepts it.
+    private static Param Assigned(Kind kind) => new()
+    {
+        Name = "value",
+        Kind = kind,
+        NullDefault = kind.Shape is Shape.Str or Shape.Array,
+    };
+
+    private void EmitFields(TypeDef type, Type source, StringBuilder body, Namer namer)
+    {
+        var events = source.GetEvents(Model.Declared).Select(e => e.Name).ToHashSet();
+        foreach (var field in source.GetFields(Model.Declared).OrderBy(f => f.Name, StringComparer.Ordinal))
+        {
+            if (field.IsLiteral || field.IsSpecialName || !Visible(field, type.External) || !Model.Usable(field) || events.Contains(field.Name)) continue;
+            var kind = model.Classify(field.FieldType, type, out var reason);
+            if (kind == null || kind.Shape == Shape.Generic)
+            {
+                Skip(field, reason ?? "generic");
+                continue;
+            }
+            Count(source, true);
+            var stem = Names.Snake(field.Name);
+            var hidden = !field.IsPublic;
+            var writable = !field.IsInitOnly;
+
+            EmitCall(type, new Call
+            {
+                Kind = field.IsStatic ? "g" : "G",
+                Declaring = source,
+                Member = field.Name,
+                Flags = SpecFlags(hidden, type.IsStruct) + (hidden ? "f" : ""),
+                Instance = !field.IsStatic,
+                Result = kind.Shape == Shape.Delegate ? new Kind { Shape = Shape.Object, Clr = field.FieldType } : kind,
+                ResultRequired = Types.PresentInReturns(field.FieldType, source, ""),
+                Name = namer.Claim(stem),
+                Doc = type.Docs.Member(field),
+                Deprecated = Model.IsDeprecated(field),
+            }, body);
+
+            if (!writable) continue;
+            var given = new List<Param> { Assigned(kind) };
+            EmitCall(type, new Call
+            {
+                Kind = field.IsStatic ? "p" : "P",
+                Declaring = source,
+                Member = field.Name,
+                Flags = SpecFlags(hidden, type.IsStruct) + (hidden ? "f" : ""),
+                Instance = !field.IsStatic,
+                Parameters = given,
+                Result = new Kind { Shape = Shape.Void, Clr = typeof(void) },
+                Name = namer.Claim("set_" + stem, Signature(given)),
+                Doc = type.Docs.Member(field),
+                Deprecated = Model.IsDeprecated(field),
+            }, body);
+
+            if (kind.Shape == Shape.Delegate && !hidden)
+                EmitSubscription(type, source, field.Name, kind, field.IsStatic, namer.Claim("add_" + stem), type.Docs.Member(field), body);
+        }
+    }
+
+    private void EmitEvents(TypeDef type, Type source, StringBuilder body, Namer namer)
+    {
+        foreach (var handled in source.GetEvents(Model.Declared).Where(Model.Usable).OrderBy(e => e.Name, StringComparer.Ordinal))
+        {
+            var add = handled.GetAddMethod(true);
+            if (add == null || !add.IsPublic || handled.Name.Contains('.') || IsOverride(add, type)) continue;
+            var kind = model.Classify(handled.EventHandlerType, type, out var reason);
+            if (kind == null || kind.Shape != Shape.Delegate)
+            {
+                Skip(handled, reason ?? "event handler with an unsupported signature");
+                continue;
+            }
+            Count(source, true);
+            var stem = Names.Snake(handled.Name);
+            if (!stem.StartsWith("on_", StringComparison.Ordinal)) stem = "on_" + stem;
+            EmitSubscription(type, source, handled.Name, kind, add.IsStatic, namer.Claim(stem), type.Docs.Member(handled), body);
+        }
+    }
+
+    private void EmitSubscription(TypeDef type, Type source, string member, Kind kind, bool isStatic, string name, string doc, StringBuilder body)
+    {
+        var spec = Spec(isStatic ? "a" : "A", source, member, new[] { kind.Code }, "o{global::System.Object}", SpecFlags(false, type.IsStruct));
+        Import(spec);
+        Doc(body, doc, $"Subscribes to `{source.Name}.{member}`.", "    ");
+        body.Append("    #[inline]\n    pub fn ").Append(name).Append('(').Append(isStatic ? "" : "&self, ")
+            .Append("handler: ").Append(ClosureBound(kind)).Append(") -> crate::rt::Subscription {\n");
+        body.Append("        let host = crate::import!(\"").Append(spec).Append("\", fn(")
+            .Append(isStatic ? "p0: u32" : "p0: u32, p1: u32").Append(") -> u32);\n");
+        body.Append("        ").Append(Closure(kind, "handler")).Append('\n');
+        body.Append("        let value = unsafe { host(").Append(isStatic ? "handler" : "crate::rt::raw(self), handler").Append(") };\n");
+        body.Append("        crate::rt::Subscription::from_raw(value)\n    }\n\n");
+    }
+
+    // ---- Methods ----
+
+    private void EmitMethods(TypeDef type, Type source, StringBuilder body, Namer namer)
+    {
+        var methods = source.GetMethods(Model.Declared)
+            .Where(m => Visible(m, type.External) && Model.Usable(m) && !m.Name.Contains('.'))
+            .Where(m => !m.IsSpecialName || m.Name.StartsWith("op_", StringComparison.Ordinal))
+            .Where(m => m.Name != "Finalize" && m.Name != "MemberwiseClone" && m.Name != "<Clone>$")
+            .Where(m => !IsOverride(m, type))
+            .OrderBy(Model.IsDeprecated)
+            .ThenBy(m => !m.IsPublic)
+            .ThenBy(m => m.GetParameters().Count(p => !p.IsOptional))
+            .ThenBy(m => m.GetParameters().Count(p => p.ParameterType.IsPrimitive || p.ParameterType == typeof(string)))
+            .ThenBy(m => m.ToString(), StringComparer.Ordinal)
+            .ToList();
+        foreach (var method in methods) EmitMethod(type, method, body, namer, extension: false, methods);
+    }
+
+    private void EmitMethod(TypeDef type, MethodInfo method, StringBuilder body, Namer namer, bool extension, List<MethodInfo> siblings = null)
+    {
+        var parameters = Parameters(method, type, out var reason);
+        if (parameters == null)
+        {
+            if (!extension) Skip(method, reason);
+            return;
+        }
+        var generics = method.IsGenericMethodDefinition ? method.GetGenericArguments() : Type.EmptyTypes;
+        var result = model.Classify(method.ReturnType, type, out reason);
+        if (result == null)
+        {
+            if (!extension) Skip(method, reason);
+            return;
+        }
+        if (method.ReturnType.IsByRef)
+        {
+            if (!extension) Skip(method, "returns a reference");
+            return;
+        }
+        if (result.Shape == Shape.Delegate) result = new Kind { Shape = Shape.Object, Clr = method.ReturnType };
+
+        var receiver = !method.IsStatic;
+        if (extension)
+        {
+            parameters.RemoveAt(0);
+            receiver = true;
+        }
+
+        var stem = Names.Snake(method.Name);
+        if (!extension) Count(method.DeclaringType, true);
+        foreach (var variant in Variants(method, parameters.ToList(), siblings?.Where(s => s.Name == method.Name) ?? Enumerable.Empty<MethodBase>()))
+        {
+            EmitCall(type, new Call
+            {
+                Kind = extension ? "S" : generics.Length > 0 ? (method.IsStatic ? "x" : "X") : method.IsStatic ? "S" : "M",
+                Declaring = method.DeclaringType,
+                Member = method.Name,
+                Receiver = extension ? "o{" + Names.CSharp(type.Clr) + "}" : null,
+                Flags = SpecFlags(!method.IsPublic, type.IsStruct && !extension),
+                Instance = receiver,
+                Parameters = variant.Parameters,
+                Result = result,
+                ResultRequired = Types.PresentInReturns(method.ReturnType, type.Clr, method.Name),
+                Name = namer.Claim(stem + variant.Suffix, Signature(variant.Parameters)),
+                Generics = generics,
+                Overload = string.Join(",", method.GetParameters().Select(p => p.ParameterType.Name)),
+                Doc = type.Docs.Member(method),
+                Deprecated = Model.IsDeprecated(method),
+            }, body);
+        }
+    }
+
+    // ---- Closures ----
+
+    private static string CallbackType(Param param) =>
+        Types.Owned(param.Kind, !(param.ByRef || param.Out) && Types.PresentInCallbacks(param.Kind.Clr));
+
+    private static string CallbackResult(Kind result) =>
+        Types.Owned(result, result.Clr.Name.EndsWith("Result", StringComparison.Ordinal));
+
+    private static string ClosureBound(Kind kind)
+    {
+        var parameters = kind.Parameters.Select(p => (p.ByRef || p.Out ? "&mut " : "") + CallbackType(p));
+        var result = kind.Result.Shape == Shape.Void ? "" : " -> " + CallbackResult(kind.Result);
+        return $"impl Fn({string.Join(", ", parameters)}){result} + 'static";
+    }
+
+    private static string Closure(Kind kind, string name)
+    {
+        var text = new StringBuilder($"let {name} = crate::rt::closure(move |slots: *mut u64| unsafe {{ ");
+        var index = 0;
+        var passed = new List<string>();
+        var writeback = new StringBuilder();
+        for (var i = 0; i < kind.Parameters.Length; i++)
+        {
+            var param = kind.Parameters[i];
+            var type = CallbackType(param);
+            if (param.Out) text.Append($"let mut x{i} = <{type} as Default>::default(); ");
+            else text.Append($"let {(param.ByRef ? "mut " : "")}x{i} = <{type} as crate::rt::Slot>::load(slots.add({index})); ");
+            passed.Add(param.ByRef || param.Out ? $"&mut x{i}" : $"x{i}");
+            if (param.ByRef || param.Out) writeback.Append($"crate::rt::Slot::store(x{i}, slots.add({index})); ");
+            index += param.Kind.Width;
+        }
+        var call = $"{name}({string.Join(", ", passed)})";
+        text.Append(kind.Result.Shape == Shape.Void ? call + "; " : $"let result = {call}; ");
+        text.Append(writeback);
+        if (kind.Result.Shape != Shape.Void) text.Append($"crate::rt::Slot::store(result, slots.add({index})); ");
+        return text.Append("});").ToString();
+    }
+}

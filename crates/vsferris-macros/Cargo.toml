@@ -1,0 +1,15 @@
+[package]
+name = "vsferris-macros"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Attributes for deriving from C# classes in Rust"
+
+[lib]
+proc-macro = true
+doctest = false
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }

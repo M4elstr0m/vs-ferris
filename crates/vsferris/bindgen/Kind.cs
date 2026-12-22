@@ -1,0 +1,73 @@
+namespace Bindgen;
+
+internal enum Shape
+{
+    Void, Bool, I8, U8, I16, U16, I32, U32, I64, U64, F32, F64, Char,
+    Str, Object, Enum, Value, Array, Nullable, Delegate, List, Map, Set, Generic,
+}
+
+// How one C# type crosses the boundary.
+internal sealed class Kind
+{
+    public Shape Shape;
+    public Type Clr;
+    public TypeDef Def;
+    public Kind[] Items = System.Array.Empty<Kind>();
+    public Param[] Parameters = System.Array.Empty<Param>();
+    public Kind Result;
+
+    public bool IsPrimitive => Shape is >= Shape.Bool and <= Shape.Char;
+
+    public bool IsReference => Shape is Shape.Object or Shape.List or Shape.Map or Shape.Set or Shape.Delegate;
+
+    public int Width => Shape switch { Shape.Value => 5, Shape.Nullable => 2, Shape.Void => 0, _ => 1 };
+
+    /// <summary>The type code understood by the glue generator and by the host's marshaller.</summary>
+    public string Code => Shape switch
+    {
+        Shape.Void => "v",
+        Shape.Bool => "z",
+        Shape.I8 => "b",
+        Shape.U8 => "B",
+        Shape.I16 => "h",
+        Shape.U16 => "H",
+        Shape.I32 => "i",
+        Shape.U32 => "I",
+        Shape.I64 => "l",
+        Shape.U64 => "L",
+        Shape.F32 => "f",
+        Shape.F64 => "d",
+        Shape.Char => "c",
+        Shape.Str => "$",
+        Shape.Enum => (Is64BitEnum ? "E{" : "e{") + Names.CSharp(Clr) + "}",
+        Shape.Value => "V{" + Names.CSharp(Clr) + "}",
+        Shape.Array => "a" + Items[0].Code,
+        Shape.Nullable => "?" + Items[0].Code,
+        Shape.Delegate => "F{" + Names.CSharp(Clr) + "}("
+            + string.Join(",", Parameters.Select(p => p.Code)) + ")" + Result.Code,
+        Shape.Generic => "g{" + Clr.Name + "}",
+        _ => "o{" + Names.CSharp(Clr) + "}",
+    };
+
+    public bool Is64BitEnum
+    {
+        get
+        {
+            var underlying = System.Enum.GetUnderlyingType(Clr);
+            return underlying == typeof(long) || underlying == typeof(ulong);
+        }
+    }
+}
+
+internal sealed class Param
+{
+    public string Name;
+    public Kind Kind;
+    public bool ByRef;
+    public bool Out;
+    public bool In;
+    public bool Optional;
+    public bool NullDefault;
+
+    public string Code => (Out ? ">" : ByRef ? "&" : In ? "^" : "") + Kind.Code;
+}

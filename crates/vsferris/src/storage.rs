@@ -1,0 +1,65 @@
+//! Keeping `serde` values in the save game and in mod configuration files.
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use crate::rt::{rt_import, str_parts, string};
+
+fn read(configuration: bool, name: &str) -> Option<String> {
+    let host = rt_import!(
+        "storage_read",
+        fn(configuration: i32, name: u32, length: u32, found: u32) -> i64
+    );
+    let name = str_parts(name);
+    let mut found = 0u32;
+    let text = string(unsafe {
+        host(
+            configuration as i32,
+            name.0,
+            name.1,
+            (&raw mut found) as usize as u32,
+        )
+    });
+    (found != 0).then_some(text)
+}
+
+fn write(configuration: bool, name: &str, value: &impl Serialize) {
+    let host = rt_import!(
+        "storage_write",
+        fn(configuration: i32, name: u32, length: u32, text: u32, text_length: u32)
+    );
+    match serde_json::to_string_pretty(value) {
+        Ok(json) => {
+            let name = str_parts(name);
+            let text = str_parts(&json);
+            unsafe { host(configuration as i32, name.0, name.1, text.0, text.1) }
+        }
+        Err(error) => log::error!("cannot store {name}: {error}"),
+    }
+}
+
+fn decode<T: DeserializeOwned>(name: &str, text: Option<String>) -> Option<T> {
+    serde_json::from_str(&text?)
+        .map_err(|error| log::error!("cannot read {name}: {error}"))
+        .ok()
+}
+
+/// Reads a value kept in the save game. Server side only.
+pub fn load<T: DeserializeOwned>(key: &str) -> Option<T> {
+    decode(key, read(false, key))
+}
+
+/// Keeps a value in the save game, under a key private to this mod. Server side only.
+pub fn save<T: Serialize>(key: &str, value: &T) {
+    write(false, key, value);
+}
+
+/// Reads a JSON file from the `ModConfig` folder.
+pub fn load_config<T: DeserializeOwned>(file_name: &str) -> Option<T> {
+    decode(file_name, read(true, file_name))
+}
+
+/// Writes a JSON file to the `ModConfig` folder.
+pub fn save_config<T: Serialize>(file_name: &str, value: &T) {
+    write(true, file_name, value);
+}
