@@ -10,7 +10,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 - No CI. `just check` before merging; `just smoke` after touching the host, translator or API (it needs the game).
 - Commit as you go, Conventional Commits, one coherent change each. Branches `type/short-description`, merged into `main` with `--no-ff`. Do not push unless asked. Co-author lines are allowed here.
 - Record every decision as a new ADR and list it in the ADR index.
-- Public API items get doc comments. Elsewhere, comment only what is not obvious.
+- Hand-written public API items get doc comments (generated ones carry the game's). Elsewhere, comment only what is not obvious.
 - No em dashes or spaced hyphens as sentence connectors, in prose or comments.
 - Never read or write the author's game data folder (`~/.config/VintagestoryData`) from tests.
 - Keep the mod-facing API free of boilerplate, lifetimes and .NET concepts.
@@ -20,22 +20,27 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 
 | Path | What |
 |---|---|
-| `crates/vsferris` | The API mod authors use |
-| `crates/vsferris-abi` | Operation list and binary codec |
+| `crates/vsferris` | The API mod authors use; `bindgen/` generates most of it from the game |
+| `crates/vsferris-macros` | `#[class]` and `#[implements]` |
 | `crates/vsferris-translate` | WebAssembly to C# |
-| `crates/vsferris-cli` | The `vsferris` command; `host/` holds the C# compiled into every mod |
-| `examples/sting` | The test case from the original request |
+| `crates/vsferris-cli` | The `vsferris` command; `src/glue` writes each mod's C#, `host/` holds its runtime |
 | `examples/smoke` | Server test mod |
+| `examples/sting` | The test case from the original request |
+| `examples/tour` | The code of the guide |
+| `examples/bench` | What calls cost |
 
-## Adding an API function
+## Changing the API
 
-1. Add a name to `operations!` in `crates/vsferris-abi/src/lib.rs`.
-2. Add the Rust method in `crates/vsferris`, with a doc comment.
-3. Add the `case` in `crates/vsferris-cli/host/Requests.cs` (read arguments in the order written).
-4. Add a check to `examples/smoke` if a server without players can exercise it.
-5. `just check && just smoke`.
+- Almost everything is generated (ADR 0013): to bind something better or differently, change `crates/vsferris/bindgen`, then `just bindings`.
+- Hand-written additions go in `crates/vsferris/src`. A function of the runtime is declared with `rt_import!` and implemented as `rt_{name}` in `host/`.
+- A type code or value layout lives on both sides (see "The boundary" in `docs/ARCHITECTURE.md`): change them together.
+- Add a check to `examples/smoke` if a server without players can exercise it, then `just check && just smoke`.
 
-Events go in `events.rs` plus `host/Events.cs`; behavior hooks in `behavior.rs` plus `host/Behaviors.cs`.
+## Running things
+
+- Never open a window on the author's desktop: tests use the dedicated server only, never the client.
+- The author's laptop can crash under heavy load. Keep benchmarks small, and do not run heavy jobs side by side.
+- A test server that outlives its test holds port 42499; stop only the process you started.
 
 ## Game facts learned the hard way
 
@@ -44,3 +49,6 @@ Events go in `events.rs` plus `host/Events.cs`; behavior hooks in `behavior.rs` 
 - Timers registered during start-up all fire on the first tick once loading ends, if it took longer than their delay. Chain them.
 - `BlockBehavior.OnBlockBroken` is obsolete; the API uses `OnBlockRemoved`.
 - Survival assets are in the `game` domain (`game:entities/lore/drifter.json`).
+- Entity AI only runs near a player, so a server test has to tick the task manager itself.
+- A game update changes the bindings; `just check` shows what broke.
+- .NET optimises hot code late during server start-up; measure with `DOTNET_TC_CallCountingDelayMs=0` or wait.

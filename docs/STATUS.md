@@ -1,41 +1,43 @@
 # Status
 
-Last updated: 2026-12-22.
+Last updated: 2026-12-22. Game 1.22.7, Linux only.
+
+## Coverage
+
+99.1% of the public and protected members of the game's assemblies are bound (39,436 of 39,794), on 3,468 classes, structs and interfaces and 299 enums. The generator writes the full list of exceptions to `coverage.md` in its output folder (`target/*/build/vsferris-*/out/`).
+
+Not bound: native pointers (146), `Span` parameters (115, most with an array twin), open generic methods (82, callable with `call_generic`), generic types (40), a handful of others.
 
 ## Verified
 
-- Translator: 120 native-versus-translated comparisons match.
-- On a real 1.22.7 dedicated server (`just smoke`): chat commands, tick listeners and unregistering, callbacks, entity spawn events, block read and write, block behaviors, entity spawn, health, damage, attributes, death, entity behaviors, item spawn, config, save data, panic recovery, and `examples/sting` loading without errors.
-- Linux only.
+- Translator: native-versus-translated comparisons match.
+- Every binding and every overridable member compiles to C# against the game (`just bindings`).
+- On a real dedicated server (`just smoke`), from Rust: storage, config, JSON assets, collections, reflection and generic calls, chat commands with arguments, ticks and callbacks, events, block read and write, spawning, health, damage and attributes, subclasses of block, collectible and entity behaviors, an AI task that pathfinds, item and block entity classes registering, Harmony patching, recovery from a panic.
 
 ## Not verified (needs a person in the game)
 
-- **The mod on a client at all**: single player start-up, or a client joining.
+- **A client at all**: single player start-up, joining, GUI dialogs, HUD, hotkeys, renderers, particles, shaders.
 - Sting itself: the variant swap, the blue light, the tooltip.
-- Everything about players: messages, held item, giving items, privileges.
-- Player events (join, chat, death, break and place).
-- Collectible behavior hooks.
+- Anything with a connected player: messages, held items, player events.
 - Network message delivery.
+- Bindings not exercised by the tests compile but have not run. Non-public members bind through `UnsafeAccessor`, which .NET resolves on first use.
 - Windows and macOS.
 
-First thing to do: `just install examples/sting`, create a creative world, run `/giveitem sting:sting-dull`, hold it, and spawn a drifter nearby.
-
-## Not yet in the API
-
-Roughly in the order the author's plans will need them:
-
-1. Player attributes, stats, classes and inventory beyond the active slot.
-2. Item attributes and durability.
-3. Client side: HUD and dialogs, hotkeys, particles, sounds, point lights.
-4. Entity AI, spawning rules, dialogue and traders (quests and NPCs).
-5. Custom item, block and entity classes (today: behaviors only).
-6. Block entities.
-7. Harmony-style patching of game methods (localized health will likely need it).
-8. World generation (runs on other threads; needs its own design).
-9. Rendering and shaders.
+First thing to do: `just install examples/sting`, create a creative world, run `/giveitem sting:sting-dull`, hold it, and spawn a drifter nearby. Then `just install examples/tour` and press `K`.
 
 ## Known limits
 
-- Each call into the game allocates on both sides; no bulk operations yet.
+- One lock per mod: calls from several game threads are serialised.
+- When C# fills an array passed by Rust, Rust does not see the change.
+- A handle held by Rust keeps its C# object alive; a C# object held by the state of its own Rust class is never collected.
+- Some overload names are long.
+- The first build of the API takes about a minute; `engine` adds more and is off by default.
 - A mod built with `vsferris new` points at this checkout by path.
 - No licence chosen (ADR 0004).
+
+## Next
+
+1. Play-test on a client; fix what it shows.
+2. Friendlier helpers over the generated API where LOTR work proves it verbose (GUI composing, entity spawning, sounds).
+3. Better names for the longest overloads.
+4. Worldgen from Rust, tried for real.
