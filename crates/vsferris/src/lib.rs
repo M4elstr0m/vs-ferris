@@ -36,9 +36,9 @@ pub mod collections;
 mod conveniences;
 mod errors;
 pub mod math;
-pub mod network;
 #[cfg(feature = "survival")]
 pub mod microblock;
+pub mod network;
 pub mod patch;
 pub mod prelude;
 pub mod reflect;

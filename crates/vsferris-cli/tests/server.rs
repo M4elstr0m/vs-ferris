@@ -93,10 +93,7 @@ fn mods_work_on_a_real_server() {
             "crates/vsferris-cli/tests/bridge",
         ])
         .arg(&hello)
-        .args([
-            "--port",
-            "42499",
-        ])
+        .args(["--port", "42499"])
         .arg("--data-path")
         .arg(&data)
         .stdin(Stdio::piped())

@@ -292,11 +292,39 @@ patch::method("Vintagestory.API.Common.EntityAgent", "ReceiveDamage").prefix(|ca
 patch::constructor("Vintagestory.API.Common.DamageSource").postfix(|call| ..);
 ```
 
-## Rules of the sandbox
+`finalizer` runs even when the method threw, and may swallow or replace the exception. `transpiler` receives Harmony's `CodeInstruction` list and edits it.
 
-- No threads, files or sockets from Rust. Use `background`, storage, assets and the API.
-- Crates that are pure Rust and need no operating system work, `rand` 0.9 and later included.
-- The parts of `std` that need an operating system do nothing: `println!` prints nowhere (use `info!`), and `Instant::now` panics (use `api.world().elapsed_milliseconds()`).
+## Generics, pointers and the rest of C#
+
+A generic type or method takes its type from Rust:
+
+```rust
+let seen = FastSmallDictionary::<String, i32>::new(4);
+seen.add_with_key_value(&"orc".to_owned(), &3);
+let sorted = ArrayExtensions::contains_as(&[1, 2, 3], &2);
+```
+
+These go through reflection, so a call costs about 80 ns instead of a few, and a type the game does not accept is reported when the call runs.
+
+- A generic virtual method is overridden with its type argument as a `Type`: answer only for the types you mean to, because the game asks too.
+- C# pointers and `IntPtr` are `NativePtr`. `NativeBuffer` is native memory of your own to lend to a call. Reading and writing through a pointer is `unsafe`, as it is in C#.
+- Codes compare with text (`stack_code == "game:stick"`), enums print their names, lists work in `for` loops, and a command handler may answer `"done".into()`.
+
+## The standard library
+
+Mods compile for `wasm32-wasip1`, and the host answers what it asks of an operating system:
+
+```rust
+let folder = std::path::PathBuf::from(api.get_or_create_data_path("tour"));
+std::fs::write(folder.join("ledger.txt"), "opened\n")?;
+```
+
+`std::fs`, `std::time`, `std::thread::sleep`, `std::env::var`, `println!` and `eprintln!` (to the game's log) behave as their .NET counterparts do, with the game's own rights: a mod can touch any file the game can. Crates that stick to these work.
+
+`std::thread::spawn` and `std::net` do not: use `background` for work on other cores, and reflection for .NET's networking.
+
+## Rules to know
+
 - One lock guards your mod: calls from the game's other threads wait their turn.
 - A panic is logged and contained, and the game carries on with the base behaviour. State may be left half updated.
 - Borrowing a `RefCell` across a call into the game can panic if the game calls you back. Take what you need, drop the borrow, then call.

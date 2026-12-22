@@ -7,13 +7,13 @@ use std::rc::Rc;
 use serde::{Deserialize, Serialize};
 use vsferris::api::common::EnumInteractMode;
 use vsferris::api::datastructures::{FastSmallDictionary, JsonObject};
-use vsferris::api::util::{ArrayExtensions, ObjectCacheUtil};
-use vsferris::game_content::RefList;
-use vsferris::rt::NativeBuffer;
 use vsferris::api::math_tools::IRandom;
 use vsferris::api::server::{EnumWorldGenPass, ITreeGenerator, TreeGenParams};
+use vsferris::api::util::{ArrayExtensions, ObjectCacheUtil};
+use vsferris::game_content::RefList;
 use vsferris::game_content::{EnumMapAppSide, IWorldMapManager, WorldMapManager};
 use vsferris::prelude::*;
+use vsferris::rt::NativeBuffer;
 use vsferris::{patch, storage};
 
 const DRIFTER: &str = "game:drifter-normal";
@@ -162,9 +162,7 @@ impl Smoke {
         world.spawn_entity(&drifter);
         check(
             "entity code",
-            drifter
-                .code()
-                .is_some_and(|code| code.to_string() == DRIFTER),
+            drifter.code().is_some_and(|code| code == DRIFTER),
         );
         check(
             "entity position",
@@ -342,8 +340,8 @@ fn check_std(api: &ICoreAPI) {
     use std::io::{Read, Seek, SeekFrom, Write};
     use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-    println!("SMOKE ok: {} {}", "println", "reaches the log");
-    eprintln!("standard error {} too", "arrives");
+    println!("SMOKE ok: println reaches the log");
+    eprintln!("standard error arrives too");
 
     let folder = std::path::PathBuf::from(api.get_or_create_data_path("smoke"));
     let file = folder.join("notes.txt");
@@ -382,20 +380,25 @@ fn check_std(api: &ICoreAPI) {
     );
     check(
         "a missing file is an error",
-        std::fs::read(folder.join("none"))
-            .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
+        std::fs::read(folder.join("none")).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
     );
 
     let before = Instant::now();
     std::thread::sleep(Duration::from_millis(15));
-    check("std::time::Instant", before.elapsed() >= Duration::from_millis(10));
+    check(
+        "std::time::Instant",
+        before.elapsed() >= Duration::from_millis(10),
+    );
     check(
         "std::time::SystemTime",
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .is_ok_and(|since| since.as_secs() > 1_700_000_000),
     );
-    check("std::env", std::env::var("PWD").is_ok_and(|dir| !dir.is_empty()));
+    check(
+        "std::env",
+        std::env::var("PWD").is_ok_and(|dir| !dir.is_empty()),
+    );
     let set: std::collections::HashSet<u32> = (0..100).collect();
     check("std's random hasher", set.len() == 100);
 }
@@ -403,7 +406,10 @@ fn check_std(api: &ICoreAPI) {
 // The conversions and printing that make the API read like C#.
 fn check_idioms() {
     let code = AssetLocation::new_with_domain_path("game", "stick");
-    check("a code compares with text", code == "game:stick" && code == "stick");
+    check(
+        "a code compares with text",
+        code == "game:stick" && code == "stick",
+    );
     check(
         "an enum prints its name",
         format!("{:?}", EnumChatType::Notification) == "EnumChatType::Notification",
@@ -432,7 +438,10 @@ fn check_generics(api: &ICoreAPI) {
 
     let list = RefList::<i32>::new(2);
     list.add(&7);
-    check("a generic type returning references", list.get_at(0) == Some(7));
+    check(
+        "a generic type returning references",
+        list.get_at(0) == Some(7),
+    );
 
     check(
         "a generic method",
@@ -463,7 +472,10 @@ fn check_native_memory() {
     let mut tail = [0i32; 2];
     // SAFETY: the last two of the three numbers just written.
     unsafe { buffer.ptr().offset(4).read(&mut tail) };
-    check("native memory", tail == [2, 3] && buffer.to_vec() == [1, 2, 3]);
+    check(
+        "native memory",
+        tail == [2, 3] && buffer.to_vec() == [1, 2, 3],
+    );
 }
 
 fn check_patch_kinds() {
@@ -478,13 +490,15 @@ fn check_patch_kinds() {
         }
     });
     let outcome = try_call(|| JsonObject::from_json("{"));
-    check("a finalizer swallows an exception", outcome.is_ok() && failed.get());
+    check(
+        "a finalizer swallows an exception",
+        outcome.is_ok() && failed.get(),
+    );
     finalizer.cancel();
 
     let instructions = Rc::new(Cell::new(0));
     let count = instructions.clone();
-    let transpiler =
-        patch::method(parse, "FromJson").transpiler(move |code| count.set(code.len()));
+    let transpiler = patch::method(parse, "FromJson").transpiler(move |code| count.set(code.len()));
     check("a transpiler sees the instructions", instructions.get() > 0);
     check(
         "a transpiled method still works",
@@ -856,7 +870,7 @@ impl Smoke {
         let found = self.generated.get().is_some_and(|(x, z)| {
             let pos = BlockPos::new(x * 32, DEPTH, z * 32);
             let block = world.block_accessor().get_block_by_pos(pos);
-            block.code().is_some_and(|code| code.to_string() == PLANTED)
+            block.code().is_some_and(|code| code == PLANTED)
         });
         check("world generation from rust", found);
 

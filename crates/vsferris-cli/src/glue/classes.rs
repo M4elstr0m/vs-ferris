@@ -226,15 +226,8 @@ fn body(id: &str, method: &Override, parameters: &[Param], fallback: &str) -> St
             element,
         } = &parameter.code
         {
-            let array = types::read(
-                &Code::Array(element.clone()),
-                &address,
-                Ownership::Taken,
-            );
-            let _ = writeln!(
-                reads,
-                "                        {array}.CopyTo({local});"
-            );
+            let array = types::read(&Code::Array(element.clone()), &address, Ownership::Taken);
+            let _ = writeln!(reads, "                        {array}.CopyTo({local});");
         }
         if matches!(parameter.passing, Passing::Ref | Passing::Out) {
             let _ = writeln!(
@@ -548,7 +541,10 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
             members.push_str(&interfaces[i].implementation);
         }
 
-        let _ = write!(source, "public unsafe class Rs_{id}{parents}\n{{\n{members}}}\n\n");
+        let _ = write!(
+            source,
+            "public unsafe class Rs_{id}{parents}\n{{\n{members}}}\n\n"
+        );
         let _ = writeln!(types_by_id, "        \"{id}\" => typeof(Rs_{id}),");
         let _ = writeln!(
             constructions,

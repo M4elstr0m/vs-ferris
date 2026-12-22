@@ -1,7 +1,7 @@
 //! C# collections, used in place: changes are seen by the game.
 
-use std::fmt;
 use std::borrow::Borrow;
+use std::fmt;
 use std::marker::PhantomData;
 use std::ops::Deref;
 

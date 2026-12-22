@@ -5,6 +5,8 @@ use std::cell::Cell;
 
 use serde::{Deserialize, Serialize};
 use vsferris::api::client::{ElementBounds, ElementStdBounds, GlKeys, GuiElementSwitch};
+use vsferris::api::datastructures::FastSmallDictionary;
+use vsferris::api::util::ArrayExtensions;
 use vsferris::game_content::{EnumMapAppSide, IWorldMapManager, WorldMapManager};
 use vsferris::prelude::*;
 use vsferris::{patch, storage};
@@ -251,11 +253,7 @@ fn prey(task: &AiTaskBase) -> Option<Entity> {
     task.world()
         .get_entities_around(here, 24.0, 6.0)
         .iter()
-        .find(|other| {
-            other
-                .code()
-                .is_some_and(|code| code.to_string() == "game:player")
-        })
+        .find(|other| other.code().is_some_and(|code| code == "game:player"))
 }
 
 /// A piece of HUD.
@@ -364,4 +362,17 @@ impl Toggle {}
 #[allow(dead_code)]
 fn a_toggle(api: ICoreClientAPI, bounds: ElementBounds) -> GuiElementSwitch {
     Toggle.instantiate(api, |on| info!("toggled: {on}"), Some(bounds), 30.0, 4.0)
+}
+
+/// The standard library works, and generics take their types from Rust.
+#[allow(dead_code)]
+fn keep_a_ledger(api: &ICoreServerAPI) -> std::io::Result<()> {
+    let folder = std::path::PathBuf::from(api.get_or_create_data_path("tour"));
+    std::fs::write(folder.join("ledger.txt"), "opened\n")?;
+
+    let seen = FastSmallDictionary::<String, i32>::new(4);
+    seen.add_with_key_value(&"orc".to_owned(), &3);
+    let sorted = ArrayExtensions::contains_as(&[1, 2, 3], &2);
+    info!("{:?} orcs, {sorted}", seen.get_at(&"orc".to_owned()));
+    Ok(())
 }

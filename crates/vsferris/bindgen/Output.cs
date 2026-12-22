@@ -92,7 +92,9 @@ internal sealed partial class Emitter
         text.Append($"| **All** | {total[0]} | {total[1]} | {100.0 * total[1] / Math.Max(1, total[0]):F1}% |\n\n");
         text.Append($"Types bound: {model.Types.Count} classes, structs and interfaces, {model.Enums.Count} enums. ");
         text.Append($"Host functions: {imports.Count}.\n\n## Not bound\n\n");
-        text.Append("What is left can be reached through reflection, or not from any code.\n\n");
+        text.Append(model.Skipped.Count == 0
+            ? "Nothing.\n\n"
+            : "What is left can be reached through reflection, or not from any code.\n\n");
         foreach (var group in model.Skipped.GroupBy(s => s.Reason).OrderByDescending(g => g.Count()))
         {
             text.Append($"### {group.Key} ({group.Count()})\n\n");

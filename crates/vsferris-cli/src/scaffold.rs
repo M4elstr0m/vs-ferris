@@ -185,7 +185,10 @@ mod tests {
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join(".gitignore"), "mine").unwrap();
         init(&folder, Some("shire")).unwrap();
-        assert_eq!(fs::read_to_string(folder.join(".gitignore")).unwrap(), "mine");
+        assert_eq!(
+            fs::read_to_string(folder.join(".gitignore")).unwrap(),
+            "mine"
+        );
         assert!(folder.join("assets/shire/lang/en.json").is_file());
         assert!(init(&folder, Some("shire")).is_err());
         fs::remove_dir_all(&folder).unwrap();
