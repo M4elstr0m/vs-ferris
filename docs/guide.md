@@ -102,6 +102,8 @@ AiTaskRegistry::register::<Stalk>("stalk");
 - `fn new(..)` receives the constructor's arguments; without it the type implements `Default`.
 - `#[vsferris::implements(IRenderer)]` adds an interface.
 - `object.rust_state::<T>()` gets your Rust value back from a game object.
+- A constructor that takes a callback takes a closure: a `GuiElementSwitch` of yours is made with `Toggle.instantiate(api, |on| .., Some(bounds), 30.0, 4.0)`. `vsferris::delegates` turns a closure into a C# delegate for reflection.
+- Types that C# chooses by generic parameter accept your classes: `maps.register_map_layer::<Realms>("realms", 0.6)`.
 
 ### An entity behavior
 
@@ -206,6 +208,66 @@ api.input().register_hot_key("compass", "Show the compass", GlKeys::K);
 api.input().set_hot_key_handler("compass", move |_| hud.try_open());
 ```
 
+## Heavy work
+
+A long path search or a simulation on the game's thread makes the server stutter. `background` runs a plain function on another core and hands the result back on the main thread:
+
+```rust
+let world = api.world();
+background(api, costs, cheapest, move |total| {
+    info!("the route costs {total}, on day {}", world.calendar().total_days());
+});
+```
+
+The function captures nothing and cannot touch the game: read what it needs first, pass it in (any `serde` type), and act on the world when it is done. Several jobs run at once, on up to half of the machine's cores.
+
+## Other mods
+
+Put a mod's zip (or DLL) in a `libs/` folder of your project and its whole public API is typed Rust under `vsferris::mods`, exactly like the game's: call it, derive from its classes, subscribe to its events.
+
+```rust,ignore
+// libs/otherlib_1.0.0.zip
+use vsferris::mods::otherlib::{Race, Races};
+
+#[derive(Default)]
+struct Elf;
+
+#[vsferris::class(Race)]
+impl Elf {
+    fn strength(&self, level: i32) -> i32 {
+        level * 7
+    }
+}
+
+Races::register(&Elf.instantiate("elf".to_owned()));
+```
+
+Also name the mod under `dependencies` in your `modinfo.json`, so that the game loads it first. `vsferris build` finds `libs/` by itself; so that your editor does too, add to `.cargo/config.toml`:
+
+```toml
+[env]
+VSFERRIS_BIND = { value = "libs", relative = true }
+```
+
+## Arrays
+
+Where C# fills an array you pass, pass it `&mut`: `Races::fill(&mut values)`. A shared one (`&values`, `&[1.0, 2.0]`) is only copied in.
+
+## When something fails
+
+A game call that throws is logged and answers with a default; a panic ends the callback. To find out and carry on:
+
+```rust
+let outcome = try_call(|| {
+    api.mod_loader()
+        .and_then(|loader| loader.get_mod_system("Other.ModSystem"))
+        .and_then(|system| system.call_dynamic("Greet", &["hello".into()]))
+});
+if let Err(error) = outcome {
+    warn!("the other mod refused: {error}");
+}
+```
+
 ## When nothing else will do
 
 **Reflection** reaches anything the typed API cannot, including private members:
@@ -216,7 +278,7 @@ object.call_dynamic("Method", &["text".into()]);
 Type::named("Some.Mod.Type").and_then(|class| class.construct(&[]));
 ```
 
-This is also how you talk to another mod, such as a race or armour mod, without depending on it at build time.
+This is also how you talk to a mod that may or may not be installed. For one you depend on, see "Other mods" above.
 
 **Harmony** changes what existing methods do:
 
@@ -225,12 +287,14 @@ patch::method("Vintagestory.API.Common.EntityAgent", "ReceiveDamage").prefix(|ca
     let who = call.instance();
     true // false skips the original
 });
+patch::constructor("Vintagestory.API.Common.DamageSource").postfix(|call| ..);
 ```
 
 ## Rules of the sandbox
 
-- No threads, files or sockets from Rust. Use storage, assets and the API.
-- Crates that are pure Rust and need no operating system work.
+- No threads, files or sockets from Rust. Use `background`, storage, assets and the API.
+- Crates that are pure Rust and need no operating system work, `rand` 0.9 and later included.
+- The parts of `std` that need an operating system do nothing: `println!` prints nowhere (use `info!`), and `Instant::now` panics (use `api.world().elapsed_milliseconds()`).
 - One lock guards your mod: calls from the game's other threads wait their turn.
 - A panic is logged and contained, and the game carries on with the base behaviour. State may be left half updated.
 - Borrowing a `RefCell` across a call into the game can panic if the game calls you back. Take what you need, drop the borrow, then call.

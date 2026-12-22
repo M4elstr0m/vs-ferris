@@ -24,3 +24,6 @@ Each record has: status, date, context, decision, consequences.
 | [0016](0016-derive-from-csharp-classes.md) | Rust types derive from C# classes |
 | [0017](0017-one-instance-and-contained-failures.md) | One instance per mod behind one lock, failures contained |
 | [0018](0018-verifying-generated-code.md) | Compile every binding, and measure the boundary |
+| [0019](0019-bind-other-mods.md) | Bind the DLLs a mod keeps in `libs/` |
+| [0020](0020-background-jobs.md) | Heavy work runs in module instances of its own |
+| [0021](0021-rust-conveniences-at-the-boundary.md) | Writable arrays, `try_call` and `rand` |

@@ -31,6 +31,8 @@ The names of imports and exports are descriptions (ADR 0014):
 - Import `rt.{name}`: a function of the hand-written runtime in `host/`.
 - Export `n|..`: a Rust type that is a C# class. `o|..`: one of its overrides. `i|..`: an interface it implements. `glue/classes.rs` writes the class.
 
+An array argument's length carries a bit saying that Rust lent it as writable, so that the host copies it back. Bindings from other mods' DLLs travel as a list in a custom section of the module, which the tool turns into C# references.
+
 Type codes and value layouts are defined twice and must agree: `bindgen/Lowering.cs` with `rt/slot.rs` on the Rust side, `glue/spec.rs`, `glue/types.rs` and `host/Marshal.cs` on the C# side.
 
 Values cross as WebAssembly values or as 8-byte slots: a vector takes five, a nullable two. Strings are a pointer and a length. Objects are handles into a table in `host/Runtime.cs`.
@@ -43,7 +45,7 @@ game ──▶ Rs_MyType (generated subclass) ──lock, Vsf.Begin──▶ Gue
 game ◀── Glue.g.cs method or host/*.cs  ◀────── import ───────────┘
 ```
 
-- One `GuestModule` per mod DLL, behind the re-entrant lock `Vsf.Gate`.
+- One `GuestModule` per mod DLL, behind the re-entrant lock `Vsf.Gate`; background jobs run in further instances that may only log and draw random numbers (ADR 0020).
 - Rust state of a class lives in a table in `rt/callbacks.rs`; the C# object holds its index. Closures are held the same way, released when .NET collects the delegate.
 - Failures stop at the boundary (ADR 0017).
 
@@ -53,7 +55,7 @@ game ◀── Glue.g.cs method or host/*.cs  ◀────── import ─�
 |---|---|
 | `bindgen/` | The generator |
 | `src/rt/` | Handles, slots, closures, instances, logging |
-| `src/collections.rs`, `math.rs`, `reflect.rs`, `patch.rs`, `network.rs`, `storage.rs` | Hand-written parts of the API |
+| `src/collections.rs`, `math.rs`, `reflect.rs`, `patch.rs`, `network.rs`, `storage.rs`, `task.rs`, `errors.rs`, `random.rs` | Hand-written parts of the API |
 | `src/prelude.rs` | What `use vsferris::prelude::*` brings |
 
 ## Cost

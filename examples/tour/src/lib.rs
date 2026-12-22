@@ -4,7 +4,8 @@
 use std::cell::Cell;
 
 use serde::{Deserialize, Serialize};
-use vsferris::api::client::{ElementBounds, ElementStdBounds, GlKeys};
+use vsferris::api::client::{ElementBounds, ElementStdBounds, GlKeys, GuiElementSwitch};
+use vsferris::game_content::{EnumMapAppSide, IWorldMapManager, WorldMapManager};
 use vsferris::prelude::*;
 use vsferris::{patch, storage};
 
@@ -34,6 +35,12 @@ impl Tour {
         api.register_entity_behavior_class("Morale", &class_of::<Morale>());
         api.register_block_entity_class("Watchfire", &class_of::<Watchfire>());
         AiTaskRegistry::register::<Stalk>("stalk");
+        if let Some(maps) = api
+            .mod_loader()
+            .and_then(|loader| loader.get_mod_system_as::<WorldMapManager>())
+        {
+            maps.register_map_layer::<Realms>("realms", 0.6);
+        }
         WARNINGS.register(&api);
     }
 
@@ -284,4 +291,80 @@ impl Compass {
             .compose();
         this.set_single_composer(&composer);
     }
+}
+
+/// A layer of the world map.
+struct Realms;
+
+#[vsferris::class(MapLayer)]
+impl Realms {
+    fn new(_api: ICoreAPI, _map: IWorldMapManager) -> Self {
+        Self
+    }
+
+    fn title(&self) -> String {
+        "Realms".to_owned()
+    }
+
+    fn layer_group_code(&self) -> String {
+        "realms".to_owned()
+    }
+
+    fn data_side(&self) -> EnumMapAppSide {
+        EnumMapAppSide::Client
+    }
+}
+
+/// Heavy work away from the game: the cheapest way across a grid of walking costs.
+#[allow(dead_code)]
+fn plan_a_route(api: &ICoreServerAPI, costs: Vec<Vec<u32>>) {
+    fn cheapest(costs: Vec<Vec<u32>>) -> u32 {
+        let mut row = vec![u32::MAX; costs.first().map_or(0, Vec::len)];
+        for (y, line) in costs.iter().enumerate() {
+            let mut left = u32::MAX;
+            for (x, cost) in line.iter().enumerate() {
+                let from = if x == 0 && y == 0 {
+                    0
+                } else {
+                    row[x].min(left)
+                };
+                left = from.saturating_add(*cost);
+                row[x] = left;
+            }
+        }
+        row.last().copied().unwrap_or_default()
+    }
+
+    let world = api.world();
+    background(api, costs, cheapest, move |total| {
+        info!(
+            "the route costs {total}, on day {}",
+            world.calendar().total_days()
+        );
+    });
+}
+
+/// Calls that may fail, such as into a mod that may not be there.
+#[allow(dead_code)]
+fn greet_another_mod(api: &ICoreServerAPI) {
+    let outcome = try_call(|| {
+        api.mod_loader()
+            .and_then(|loader| loader.get_mod_system("Other.ModSystem"))
+            .and_then(|system| system.call_dynamic("Greet", &["hello".into()]))
+    });
+    if let Err(error) = outcome {
+        warn!("the other mod refused: {error}");
+    }
+}
+
+/// A GUI element of the mod's own, with the callback its C# constructor takes.
+#[derive(Default)]
+struct Toggle;
+
+#[vsferris::class(GuiElementSwitch)]
+impl Toggle {}
+
+#[allow(dead_code)]
+fn a_toggle(api: ICoreClientAPI, bounds: ElementBounds) -> GuiElementSwitch {
+    Toggle.instantiate(api, |on| info!("toggled: {on}"), Some(bounds), 30.0, 4.0)
 }
