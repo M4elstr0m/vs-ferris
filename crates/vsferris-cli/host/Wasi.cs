@@ -112,7 +112,7 @@ internal sealed partial class GuestModule
     }
 
     // Ending the process would take the game with it: only the call that asked for it fails.
-    private void wasi_snapshot_preview1_proc_exit(int code) => throw new WasmTrapException($"the mod called exit({code})");
+    private void wasi_snapshot_preview1_proc_exit(int code) => throw new InvalidOperationException($"the mod called exit({code})");
 
     private int wasi_snapshot_preview1_proc_raise(int signal) => NotSupported;
 

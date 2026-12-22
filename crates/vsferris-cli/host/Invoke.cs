@@ -66,42 +66,55 @@ internal static partial class Vsf
     private const BindingFlags Exact = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public
         | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-    private enum Operation { Call, Subscribe, GetField, SetField, Construct }
+    public enum Operation { Call, Subscribe, GetField, SetField, Construct }
 
-    private static readonly ConcurrentDictionary<(Type, string, string, int), MethodBase> Found = new();
-    private static readonly ConcurrentDictionary<MethodInfo, Func<object, object[], object>> SpanCallers = new();
+    // What one call site in Rust asks for: its static strings, by address and length.
+    public readonly record struct SiteKey(long Type, long Member, long Signature, long First, long Second, long Third);
 
-    // `values` holds the arguments on the way in and, for `ref` and `out` ones, the results on the way out.
-    public static object Dynamic(int operation, string typeName, string member, string signature, string[] typeNames,
-        object target, object[] values, out bool[] byReference)
+    // A member found and closed over its type arguments, so that only the first call pays for it.
+    public sealed class Site
     {
-        byReference = new bool[values.Length];
+        public Operation Operation;
+        public FieldInfo Field;
+        public EventInfo Event;
+        public MethodInvoker Method;
+        public ConstructorInvoker Constructor;
+        public Func<object, object[], object> Spans;
+        public Type[] Wanted;
+        public bool[] ByReference;
+        public bool[] Out;
+        public string Name;
+    }
+
+    public static readonly ConcurrentDictionary<SiteKey, Site> Sites = new();
+
+    public static Site Resolve(Operation operation, string typeName, string member, string signature, string[] typeNames)
+    {
         var definition = Named(typeName);
         var arity = definition.IsGenericTypeDefinition ? definition.GetGenericArguments().Length : 0;
         var chosen = typeNames.Select(CodeType).ToArray();
         var type = arity > 0 ? definition.MakeGenericType(chosen[..arity]) : definition;
-        switch ((Operation)operation)
+        var site = new Site { Operation = operation, Name = typeName + "." + member, ByReference = Array.Empty<bool>() };
+        switch (operation)
         {
             case Operation.Subscribe:
-                var handled = type.GetEvent(member, Exact);
-                var handler = (Delegate)Convert(values[0], handled.EventHandlerType);
-                handled.AddEventHandler(target, handler);
-                return new Subscription(() => handled.RemoveEventHandler(target, handler));
+                site.Event = type.GetEvent(member, Exact);
+                return site;
             case Operation.GetField:
-                return type.GetField(member, Exact).GetValue(target);
             case Operation.SetField:
-                var field = type.GetField(member, Exact);
-                field.SetValue(target, Convert(values[0], field.FieldType));
-                return null;
+                site.Field = type.GetField(member, Exact);
+                return site;
         }
 
         var methodArguments = chosen[arity..];
-        var found = Found.GetOrAdd((definition, member, signature, methodArguments.Length), Find);
+        var found = Find(definition, member, signature, methodArguments.Length);
         if (arity > 0) found = MethodBase.GetMethodFromHandle(found.MethodHandle, type.TypeHandle);
         if (found is MethodInfo generic && generic.IsGenericMethodDefinition) found = generic.MakeGenericMethod(methodArguments);
 
         var parameters = found.GetParameters();
-        var arguments = new object[parameters.Length];
+        site.Wanted = new Type[parameters.Length];
+        site.ByReference = new bool[parameters.Length];
+        site.Out = new bool[parameters.Length];
         var spans = false;
         for (var i = 0; i < parameters.Length; i++)
         {
@@ -109,28 +122,52 @@ internal static partial class Vsf
             if (wanted.IsByRef)
             {
                 wanted = wanted.GetElementType();
-                byReference[i] = true;
+                site.ByReference[i] = true;
             }
-            if (parameters[i].IsOut) continue;
+            site.Out[i] = parameters[i].IsOut;
             if (wanted.IsByRefLike)
             {
                 spans = true;
                 wanted = wanted.GetGenericArguments()[0].MakeArrayType();
             }
-            arguments[i] = Convert(values[i], wanted);
+            site.Wanted[i] = wanted;
+        }
+        if (found is ConstructorInfo constructor) site.Constructor = ConstructorInvoker.Create(constructor);
+        else if (spans) site.Spans = SpanCaller((MethodInfo)found);
+        else site.Method = MethodInvoker.Create(found);
+        return site;
+    }
+
+    // `values` holds the arguments on the way in and, for `ref` and `out` ones, the results on the way out.
+    public static object Run(Site site, object target, object[] values)
+    {
+        switch (site.Operation)
+        {
+            case Operation.Subscribe:
+                var handled = site.Event;
+                var handler = (Delegate)Convert(values[0], handled.EventHandlerType);
+                handled.AddEventHandler(target, handler);
+                return new Subscription(() => handled.RemoveEventHandler(target, handler));
+            case Operation.GetField:
+                return site.Field.GetValue(target);
+            case Operation.SetField:
+                site.Field.SetValue(target, Convert(values[0], site.Field.FieldType));
+                return null;
         }
 
-        object result;
-        if (found is ConstructorInfo constructor)
-            result = constructor.Invoke(BindingFlags.DoNotWrapExceptions, null, arguments, null);
-        else if (spans)
-            result = SpanCallers.GetOrAdd((MethodInfo)found, SpanCaller)(target, arguments);
-        else
-            result = found.Invoke(target, BindingFlags.DoNotWrapExceptions, null, arguments, null);
-
-        for (var i = 0; i < parameters.Length; i++)
+        var arguments = new object[site.Wanted.Length];
+        for (var i = 0; i < arguments.Length; i++)
         {
-            if (byReference[i]) values[i] = arguments[i];
+            if (!site.Out[i]) arguments[i] = Convert(values[i], site.Wanted[i]);
+        }
+
+        var result = site.Constructor != null ? site.Constructor.Invoke(arguments.AsSpan())
+            : site.Spans != null ? site.Spans(target, arguments)
+            : site.Method.Invoke(target, arguments.AsSpan());
+
+        for (var i = 0; i < arguments.Length; i++)
+        {
+            if (site.ByReference[i]) values[i] = arguments[i];
             // A list converted on the way in gets back what the game did to the copy.
             else if (arguments[i] is IList made && values[i] is IList given && !ReferenceEquals(made, given)
                 && made.Count == given.Count && !given.IsReadOnly)
@@ -141,14 +178,14 @@ internal static partial class Vsf
         return result;
     }
 
-    private static MethodBase Find((Type Definition, string Member, string Signature, int Generics) key)
+    private static MethodBase Find(Type definition, string member, string signature, int generics)
     {
-        IEnumerable<MethodBase> candidates = key.Member == ".ctor"
-            ? key.Definition.GetConstructors(Exact)
-            : key.Definition.GetMethods(Exact).Where(m => m.Name == key.Member
-                && (m.IsGenericMethodDefinition ? m.GetGenericArguments().Length : 0) == key.Generics);
-        return candidates.FirstOrDefault(m => string.Join(",", m.GetParameters().Select(p => p.ParameterType.ToString())) == key.Signature)
-            ?? throw new MissingMethodException(key.Definition.FullName, key.Member);
+        IEnumerable<MethodBase> candidates = member == ".ctor"
+            ? definition.GetConstructors(Exact)
+            : definition.GetMethods(Exact).Where(m => m.Name == member
+                && (m.IsGenericMethodDefinition ? m.GetGenericArguments().Length : 0) == generics);
+        return candidates.FirstOrDefault(m => string.Join(",", m.GetParameters().Select(p => p.ParameterType.ToString())) == signature)
+            ?? throw new MissingMethodException(definition.FullName, member);
     }
 
     // Reflection cannot pass a Span, so those calls are compiled.
@@ -205,24 +242,31 @@ internal sealed partial class GuestModule
         int types, int typeCount, int target, int values, int count, int outs)
     {
         Together();
-        var given = new object[count];
+        var given = count == 0 ? Array.Empty<object>() : new object[count];
         for (var i = 0; i < count; i++)
             given[i] = Object(BinaryPrimitives.ReadInt32LittleEndian(memory.AsSpan(values + i * 4, 4)));
-        var typeName = Vsf.Literal(type, typeLength);
-        var memberName = Vsf.Literal(member, memberLength);
+        Vsf.Site site = null;
         try
         {
-            var result = Vsf.Dynamic(operation, typeName, memberName, Vsf.Literal(signature, signatureLength),
-                Vsf.LiteralList(types, typeCount), Object(target), given, out var byReference);
-            for (var i = 0; i < count; i++)
+            long Chosen(int i) => i < typeCount ? BinaryPrimitives.ReadInt64LittleEndian(memory.AsSpan(types + i * 8, 8)) : 0;
+            var key = new Vsf.SiteKey((long)type << 32 | (uint)typeLength, (long)member << 32 | (uint)memberLength,
+                (long)signature << 32 | (uint)signatureLength, Chosen(0), Chosen(1), Chosen(2));
+            if (typeCount > 3 || !Vsf.Sites.TryGetValue(key, out site))
             {
-                if (byReference[i]) BinaryPrimitives.WriteInt32LittleEndian(memory.AsSpan(outs + i * 4, 4), Vsf.Add(given[i]));
+                site = Vsf.Resolve((Vsf.Operation)operation, Vsf.Literal(type, typeLength), Vsf.Literal(member, memberLength),
+                    Vsf.Literal(signature, signatureLength), Vsf.LiteralList(types, typeCount));
+                if (typeCount <= 3) Vsf.Sites[key] = site;
+            }
+            var result = Vsf.Run(site, Object(target), given);
+            for (var i = 0; i < site.ByReference.Length; i++)
+            {
+                if (site.ByReference[i]) BinaryPrimitives.WriteInt32LittleEndian(memory.AsSpan(outs + i * 4, 4), Vsf.Add(given[i]));
             }
             return Vsf.Add(result);
         }
         catch (Exception e)
         {
-            Vsf.Threw(typeName + "." + memberName, e);
+            Vsf.Threw(site?.Name ?? Vsf.Literal(type, typeLength) + "." + Vsf.Literal(member, memberLength), e);
             return default;
         }
     }
