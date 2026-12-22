@@ -65,12 +65,13 @@ internal sealed partial class Emitter
         }
         text.Append($"| **All** | {total[0]} | {total[1]} | {100.0 * total[1] / Math.Max(1, total[0]):F1}% |\n\n");
         text.Append($"Types bound: {model.Types.Count} classes, structs and interfaces, {model.Enums.Count} enums. ");
-        text.Append($"Host functions: {imports.Count}.\n\n## Not bound\n\nAll of these remain reachable through reflection.\n\n");
+        text.Append($"Host functions: {imports.Count}.\n\n## Not bound\n\n");
+        text.Append("Generic methods and types are reachable through reflection (`call_generic`, `Type::generic`). ");
+        text.Append("Members that take or return pointers or stack-only types are not reachable.\n\n");
         foreach (var group in model.Skipped.GroupBy(s => s.Reason).OrderByDescending(g => g.Count()))
         {
             text.Append($"### {group.Key} ({group.Count()})\n\n");
-            foreach (var skip in group.Take(12)) text.Append($"- `{skip.Member}`\n");
-            if (group.Count() > 12) text.Append($"- and {group.Count() - 12} more\n");
+            foreach (var skip in group) text.Append($"- `{skip.Member}`\n");
             text.Append('\n');
         }
         File.WriteAllText(Path.Combine(output, "coverage.md"), text.ToString());
