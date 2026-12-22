@@ -28,6 +28,8 @@ internal sealed class Namer
 
     public void Allow(string name) => used.Remove(name);
 
+    public bool Taken(string name) => used.Contains(name);
+
     public string Claim(string name, IReadOnlyList<(string Name, string Type)> parameters = null)
     {
         parameters ??= Array.Empty<(string, string)>();

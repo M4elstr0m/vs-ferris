@@ -124,6 +124,26 @@ pub trait ObjectType: Sized {
     fn into_object(self) -> Object;
 }
 
+/// A type C# can be told about by name, as a generic argument: every [`ObjectType`], and every
+/// class written in Rust.
+pub trait TypeArgument {
+    #[doc(hidden)]
+    const NAME: &'static str;
+}
+
+impl<T: ObjectType> TypeArgument for T {
+    const NAME: &'static str = T::CS_NAME;
+}
+
+impl Object {
+    /// The Rust value behind an object made from a `#[vsferris::class]` of this mod, such as
+    /// your behavior on an entity: `entity.get_behavior_by_name("limbs")?.state::<Limbs>()`.
+    pub fn state<T: crate::rt::RustClass>(&self) -> Option<std::rc::Rc<T>> {
+        let host = rt_import!("instance_of", fn(object: u32) -> u32);
+        super::callbacks::state(unsafe { host(self.handle()) })
+    }
+}
+
 impl ObjectType for Object {
     const CS_NAME: &'static str = "object";
     fn from_object(object: Object) -> Self {

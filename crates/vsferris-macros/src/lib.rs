@@ -93,6 +93,9 @@ fn expand(block: &ItemImpl, base: &Ident, is_class: bool) -> proc_macro2::TokenS
             impl ::vsferris::rt::RustClass for #self_type {
                 const ID: &'static str = #name;
             }
+            impl ::vsferris::rt::TypeArgument for #self_type {
+                const NAME: &'static str = ::core::concat!("rust:", #name);
+            }
             ::vsferris::#dispatch!(@#arm #self_type, #name);
         }
     } else {

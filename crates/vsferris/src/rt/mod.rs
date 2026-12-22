@@ -9,8 +9,8 @@ mod slot;
 pub use callbacks::{Handler, RustClass, class_of, closure, create, instantiate, invoke, on, this};
 pub use host::{Level, client_api, log, outside_game, server_api};
 pub use object::{
-    Arg, ArgValue, Base, HasBase, Is, Null, Object, ObjectType, Subscription, Type, null, object,
-    raw, raw_option, required,
+    Arg, ArgValue, Base, HasBase, Is, Null, Object, ObjectType, Subscription, Type, TypeArgument,
+    null, object, raw, raw_option, required,
 };
 pub use slot::{
     OptionSlot, Primitive, Slot, StrArray, optional_slice, optional_str, optional_strs,
@@ -22,10 +22,10 @@ pub use slot::{
 #[doc(hidden)]
 #[macro_export]
 macro_rules! import {
-    ($name:literal, fn($($parameter:ident: $type:ty),*) $(-> $result:ty)?) => {
+    ($name:literal, fn($($parameter:ident: $type:ty),* $(,)?) $(-> $result:ty)?) => {
         $crate::import!(@"cs", $name, fn($($parameter: $type),*) $(-> $result)?)
     };
-    (@$module:literal, $name:literal, fn($($parameter:ident: $type:ty),*) $(-> $result:ty)?) => {{
+    (@$module:literal, $name:literal, fn($($parameter:ident: $type:ty),* $(,)?) $(-> $result:ty)?) => {{
         #[cfg(target_arch = "wasm32")]
         #[link(wasm_import_module = $module)]
         unsafe extern "C" {
@@ -43,7 +43,7 @@ macro_rules! import {
 
 /// A function of the hand-written host.
 macro_rules! rt_import {
-    ($name:literal, fn($($parameter:ident: $type:ty),*) $(-> $result:ty)?) => {
+    ($name:literal, fn($($parameter:ident: $type:ty),* $(,)?) $(-> $result:ty)?) => {
         $crate::import!(@"rt", $name, fn($($parameter: $type),*) $(-> $result)?)
     };
 }

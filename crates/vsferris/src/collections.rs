@@ -244,6 +244,35 @@ impl<T: OptionSlot> Arg<List<T>> for &Vec<T> {
     }
 }
 
+/// A tuple builds a list from things of different types: `(&word, &number)` where a list of
+/// argument parsers is wanted.
+macro_rules! tuple_lists {
+    ($($item:ident),+) => {
+        impl<T, $($item),+> Arg<List<T>> for ($(&$item,)+)
+        where
+            T: OptionSlot + ObjectType,
+            $($item: Is<T> + ObjectType,)+
+        {
+            fn arg(self) -> ArgValue {
+                #[allow(non_snake_case)]
+                let ($($item,)+) = self;
+                let list = List::<T>::new();
+                $(list.push(&T::from_object($item.as_object().clone()));)+
+                ArgValue::owned(list.into_object())
+            }
+        }
+    };
+}
+
+tuple_lists!(A);
+tuple_lists!(A, B);
+tuple_lists!(A, B, C);
+tuple_lists!(A, B, C, D);
+tuple_lists!(A, B, C, D, E);
+tuple_lists!(A, B, C, D, E, F);
+tuple_lists!(A, B, C, D, E, F, G);
+tuple_lists!(A, B, C, D, E, F, G, H);
+
 impl<const N: usize> Arg<List<String>> for &[&str; N] {
     fn arg(self) -> ArgValue {
         let list: List<String> = self.iter().map(|text| (*text).to_owned()).collect();

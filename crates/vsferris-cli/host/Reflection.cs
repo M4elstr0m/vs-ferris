@@ -21,6 +21,8 @@ internal static partial class Vsf
     // Accepts C# spelling: "global::", dots between nested types and <> around generic arguments.
     private static Type Resolve(string name)
     {
+        // A class written in Rust, known to Rust only by its own name.
+        if (name.StartsWith("rust:")) return ClassType(name["rust:".Length..]);
         var text = name.Replace("global::", "").Trim();
         Type found;
         if (text == "object") found = typeof(object);

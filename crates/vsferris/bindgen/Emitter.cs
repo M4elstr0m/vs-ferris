@@ -244,7 +244,7 @@ internal sealed partial class Emitter
         foreach (var generic in call.Generics)
         {
             var name = "type_" + Names.Snake(generic.Name);
-            lowering.Before($"let {name} = crate::rt::str_parts(<{generic.Name} as crate::rt::ObjectType>::CS_NAME);");
+            lowering.Before($"let {name} = crate::rt::str_parts(<{generic.Name} as crate::rt::TypeArgument>::NAME);");
             lowering.Pass("u32", name + ".0");
             lowering.Pass("u32", name + ".1");
         }
@@ -279,7 +279,8 @@ internal sealed partial class Emitter
             lowering.Argument(param, param.Name);
         }
 
-        var resultType = Types.Owned(call.Result, call.ResultRequired);
+        // The game's null collections read as empty ones.
+        var resultType = Types.Owned(call.Result, call.ResultRequired || call.Result.Shape is Shape.List or Shape.Map or Shape.Set);
         var spec = Spec(call.Kind, call.Declaring, call.Member, codes, call.Result.Code,
             call.Flags + (call.Generics.Length > 0 ? "|" + string.Join(";", call.Generics.Select(g => g.Name)) + "|" + call.Overload : ""));
         Import(spec);
@@ -298,13 +299,27 @@ internal sealed partial class Emitter
         if (call.Deprecated) body.Append("    #[deprecated]\n");
         body.Append("    #[inline]\n    pub fn ").Append(call.Name);
         if (call.Generics.Length > 0)
-            body.Append('<').Append(string.Join(", ", call.Generics.Select(g => g.Name + ": crate::rt::ObjectType"))).Append('>');
+            body.Append('<').Append(string.Join(", ", call.Generics.Select(g => g.Name + ": " + Bound(g, call)))).Append('>');
         body.Append('(');
         if (call.Instance) arguments.Insert(0, "&self");
         body.Append(string.Join(", ", arguments)).Append(')').Append(signature).Append(" {\n");
         body.Append(lowering.Build(spec, call.Result, resultType, outputs, $"{type.Rust}::{call.Name}"));
         body.Append("    }\n\n");
     }
+
+    // A type that only names a choice may be any class, a mod's own included; one whose values
+    // cross the boundary must wrap a C# object.
+    private static string Bound(Type generic, Call call)
+    {
+        var used = call.Result.Shape == Shape.Generic || Mentions(call.Result.Clr, generic)
+            || call.Parameters.Any(p => Mentions(p.Kind.Clr, generic));
+        return used ? "crate::rt::ObjectType" : "crate::rt::TypeArgument";
+    }
+
+    private static bool Mentions(Type type, Type generic) =>
+        type == generic
+        || (type.HasElementType && Mentions(type.GetElementType(), generic))
+        || (type.IsGenericType && type.GetGenericArguments().Any(a => Mentions(a, generic)));
 
     // ---- Constructors, properties, fields ----
 
@@ -615,6 +630,8 @@ internal sealed partial class Emitter
             .Where(m => !IsOverride(m, type))
             .OrderBy(Model.IsDeprecated)
             .ThenBy(m => !m.IsPublic)
+            // A plain overload keeps the plain name over its generic twin.
+            .ThenBy(m => m.IsGenericMethodDefinition)
             .ThenBy(m => m.GetParameters().Count(p => !p.IsOptional))
             .ThenBy(m => m.GetParameters().Count(p => p.ParameterType.IsPrimitive || p.ParameterType == typeof(string)))
             .ThenBy(m => m.ToString(), StringComparer.Ordinal)
@@ -665,8 +682,10 @@ internal sealed partial class Emitter
                 Instance = receiver,
                 Parameters = variant.Parameters,
                 Result = result,
-                ResultRequired = Types.PresentInReturns(method.ReturnType, type.Clr, method.Name),
-                Name = namer.Claim(stem + variant.Suffix, Signature(variant.Parameters)),
+                // Looking a block up by its code finds nothing for unknown codes.
+                ResultRequired = Types.PresentInReturns(method.ReturnType, type.Clr, method.Name)
+                    && !(method.Name == "GetBlock" && method.GetParameters().Any(p => p.ParameterType.Name == "AssetLocation")),
+                Name = namer.Claim(stem + variant.Suffix + (generics.Length > 0 && namer.Taken(stem + variant.Suffix) ? "_as" : ""), Signature(variant.Parameters)),
                 Generics = generics,
                 Overload = string.Join(",", method.GetParameters().Select(p => p.ParameterType.Name)),
                 Doc = type.Docs.Member(method),

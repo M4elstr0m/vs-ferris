@@ -9,7 +9,7 @@ internal static class Types
         Shape.Void => "()",
         Shape.Array => "Vec<" + Owned(kind.Items[0], true) + ">",
         Shape.Nullable => "Option<" + Owned(kind.Items[0], true) + ">",
-        _ when kind.IsReference => required ? Bare(kind) : "Option<" + Bare(kind) + ">",
+        _ when kind.IsReference || kind.Shape == Shape.Generic => required ? Bare(kind) : "Option<" + Bare(kind) + ">",
         _ => Bare(kind),
     };
 

@@ -406,7 +406,7 @@ fn constructor(id: &str, class: &Class) -> Result<String> {
     };
     Ok(format!(
         "    private readonly int instance;\n    [ThreadStatic] private static int pending;\n\n    \
-         public Rs_{id}({}){base}\n    {{\n        lock (Vsf.Gate)\n        {{\n            \
+         int IVsfObject.Instance => instance;\n\n    public Rs_{id}({}){base}\n    {{\n        lock (Vsf.Gate)\n        {{\n            \
          // Rust made this object itself when a state is already waiting.\n            \
          if (pending != 0)\n            {{\n                instance = pending;\n                pending = 0;\n                \
          return;\n            }}\n            var call = Vsf.Begin({});\n            try\n            {{\n{writes}                \
@@ -478,6 +478,7 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
             parents.push(base.clone());
         }
         parents.extend(class.interfaces.iter().cloned());
+        parents.push("IVsfObject".to_owned());
         let needed: Vec<usize> = base_calls
             .iter()
             .enumerate()

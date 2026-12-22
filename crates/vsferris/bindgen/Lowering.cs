@@ -182,6 +182,8 @@ internal sealed class Lowering
 
     private static string Lift(Kind result, string type, string message)
     {
+        if (result.Shape is Shape.List or Shape.Map or Shape.Set && !type.StartsWith("Option<", StringComparison.Ordinal))
+            return "crate::rt::object(value).unwrap_or_default()";
         if (result.IsReference || result.Shape == Shape.Generic)
             return type.StartsWith("Option<", StringComparison.Ordinal)
                 ? "crate::rt::object(value)"

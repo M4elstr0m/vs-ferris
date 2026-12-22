@@ -110,6 +110,12 @@ pub fn this<T: Slot>(slots: *const u64) -> T {
     unsafe { T::load(slots) }
 }
 
+pub(super) fn state<T: 'static>(instance: u32) -> Option<Rc<T>> {
+    INSTANCES
+        .with_borrow(|instances| instances.get(instance))
+        .and_then(|state| state.downcast().ok())
+}
+
 /// Registers a closure the host can call through a C# delegate.
 #[doc(hidden)]
 pub fn closure(run: impl Fn(*mut u64) + 'static) -> u32 {

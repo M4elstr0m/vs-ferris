@@ -14,6 +14,8 @@ internal sealed partial class GuestModule
     private int rt_is(int target, int name, int length) =>
         Vsf.Named(Vsf.Str(name, length)).IsInstanceOfType(Vsf.Get(target)) ? 1 : 0;
 
+    private int rt_instance_of(int target) => Vsf.Get(target) is IVsfObject made ? made.Instance : 0;
+
     private int rt_type_of(int target) => Vsf.Add(Vsf.Get(target).GetType());
 
     private int rt_dup(int target) => Vsf.Add(Vsf.Get(target));

@@ -159,6 +159,12 @@ internal static partial class Vsf
     }
 }
 
+// An object whose state lives in Rust.
+internal interface IVsfObject
+{
+    int Instance { get; }
+}
+
 // A Rust closure held by a C# delegate; collecting the delegate releases the closure.
 internal sealed class Closure
 {
