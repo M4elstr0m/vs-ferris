@@ -1,0 +1,18 @@
+[package]
+name = "vsferris-translate"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+description = "Translates a compiled WebAssembly module into C# source"
+
+[dependencies]
+anyhow = "1.0.105"
+rustc-demangle = "0.1.28"
+wasmparser = "0.264.0"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[lints.rust]
+unsafe_code = "forbid"
