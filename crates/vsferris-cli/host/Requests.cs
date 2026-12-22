@@ -42,21 +42,27 @@ internal sealed partial class ModHost
         return false;
     }
 
+    // Events build their payloads outside the guest lock, so the handle table has its own.
     private Writer WritePlayer(Writer writer, IPlayer player)
     {
-        var handle = players.IndexOf(player.PlayerUID);
-        if (handle < 0)
+        lock (players)
         {
-            handle = players.Count;
-            players.Add(player.PlayerUID);
+            var handle = players.IndexOf(player.PlayerUID);
+            if (handle < 0)
+            {
+                handle = players.Count;
+                players.Add(player.PlayerUID);
+            }
+            return writer.U32((uint)handle);
         }
-        return writer.U32((uint)handle);
     }
 
     private IPlayer ReadPlayer(Reader reader)
     {
         var handle = (int)reader.U32();
-        return handle >= 0 && handle < players.Count ? World.PlayerByUid(players[handle]) : null;
+        string uid;
+        lock (players) uid = handle >= 0 && handle < players.Count ? players[handle] : null;
+        return uid == null ? null : World.PlayerByUid(uid);
     }
 
     private Entity ReadEntity(Reader reader) => World.GetEntityById(reader.I64());
