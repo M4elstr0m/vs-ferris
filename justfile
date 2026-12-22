@@ -21,7 +21,7 @@ fmt-check:
 # Lint for this machine and for the mod target
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
-    cargo clippy --target wasm32-unknown-unknown --package vsferris --package sting --package smoke -- -D warnings
+    cargo clippy --target wasm32-unknown-unknown --package vsferris --package sting --package smoke --package bench -- -D warnings
 
 # Unit tests and the translator's differential test (no game needed)
 test:
@@ -34,6 +34,11 @@ bindings:
 # Run the test mods on a real dedicated server (needs the game, about a minute)
 smoke:
     cargo test --package vsferris-cli --test server -- --ignored --nocapture
+
+# Time the calls between Rust and the game on a local server, which then stops (needs the game).
+# The variable makes .NET optimise hot code at once, as a server that has settled has done.
+bench $DOTNET_TC_CallCountingDelayMs="0":
+    {{ vsferris }} server examples/bench --port 42498 --data-path target/vsferris-bench
 
 # Generate the API reference in target/doc
 docs:

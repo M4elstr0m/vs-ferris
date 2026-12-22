@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "bench",
+  "name": "bench",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "Measures what calling between Rust and the game costs",
+  "dependencies": { "game": "1.22.0" }
+}
