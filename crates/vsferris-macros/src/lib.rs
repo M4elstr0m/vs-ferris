@@ -103,6 +103,8 @@ fn expand(block: &ItemImpl, base: &Ident, is_class: bool) -> proc_macro2::TokenS
     };
 
     quote! {
+        // Names and signatures of overrides are the game's to choose.
+        #[allow(clippy::wrong_self_convention, clippy::too_many_arguments)]
         #block
         #declaration
         #(#overrides)*

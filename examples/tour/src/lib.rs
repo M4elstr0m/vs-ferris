@@ -100,7 +100,6 @@ struct Horn;
 
 #[vsferris::class(Item)]
 impl Horn {
-    #[allow(clippy::too_many_arguments)]
     fn on_held_interact_start(
         &self,
         this: &Item,
