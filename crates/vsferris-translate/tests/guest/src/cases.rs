@@ -213,7 +213,9 @@ fn branching(seed: i64) -> i64 {
         for _ in 0..(step & 3) {
             total = total.wrapping_add(step);
         }
-        state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(step);
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(step);
     }
     mix(state, total)
 }
@@ -241,7 +243,9 @@ fn memory_growth(seed: i64) -> i64 {
     let hash = chunks
         .iter()
         .fold(0, |hash, chunk| mix(hash, chunk[chunk.len() / 2] as i64));
-    bytes.iter().fold(hash, |hash, &byte| mix(hash, byte.into()))
+    bytes
+        .iter()
+        .fold(hash, |hash, &byte| mix(hash, byte.into()))
 }
 
 fn wide_arithmetic(seed: i64) -> i64 {
