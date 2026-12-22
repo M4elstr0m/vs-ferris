@@ -1,51 +1,14 @@
 use std::env;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 
-const API_ASSEMBLY: &str = "VintagestoryAPI.dll";
+#[path = "../../vsferris/locate.rs"]
+mod locate;
 
 /// The folder holding the game, from `VINTAGE_STORY` or the usual places.
 pub fn install_dir() -> Result<PathBuf> {
-    if let Some(path) = env::var_os("VINTAGE_STORY").map(PathBuf::from) {
-        if path.join(API_ASSEMBLY).is_file() {
-            return Ok(path);
-        }
-        bail!(
-            "VINTAGE_STORY is {}, which has no {API_ASSEMBLY}",
-            path.display()
-        );
-    }
-    candidates()
-        .into_iter()
-        .find(|path| path.join(API_ASSEMBLY).is_file())
-        .context("cannot find Vintage Story; set VINTAGE_STORY to its install folder")
-}
-
-fn candidates() -> Vec<PathBuf> {
-    let mut paths = Vec::new();
-    if let Some(app_data) = env::var_os("APPDATA").map(PathBuf::from) {
-        paths.push(app_data.join("Vintagestory"));
-    }
-    if let Some(home) = env::home_dir() {
-        for relative in [
-            "Games/VintageStory/installed",
-            "Games/vintagestory",
-            ".local/share/vintagestory",
-            "ApplicationData/vintagestory",
-        ] {
-            paths.push(home.join(relative));
-        }
-    }
-    paths.extend(
-        [
-            "/opt/vintagestory",
-            "/usr/share/vintagestory",
-            "/Applications/Vintage Story.app",
-        ]
-        .map(PathBuf::from),
-    );
-    paths
+    locate::install_dir().map_err(|message| anyhow!(message))
 }
 
 /// The game's data folder, which holds `Mods`, saves and logs.

@@ -2,6 +2,7 @@
 
 mod build;
 mod game;
+mod glue;
 mod scaffold;
 
 use std::path::PathBuf;

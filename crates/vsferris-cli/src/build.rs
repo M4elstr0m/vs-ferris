@@ -7,22 +7,23 @@ use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::Value;
-use vsferris_abi::Op;
-use vsferris_translate::{Options, translate};
+use vsferris_translate::{Options, interface, translate};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
+
+use crate::glue;
 
 const NAMESPACE_PLACEHOLDER: &str = "VsFerrisMod";
 
 const HOST_SOURCES: &[(&str, &str)] = &[
-    ("Behaviors.cs", include_str!("../host/Behaviors.cs")),
-    ("Events.cs", include_str!("../host/Events.cs")),
-    ("Guest.cs", include_str!("../host/Guest.cs")),
-    ("ModEntry.cs", include_str!("../host/ModEntry.cs")),
-    ("ModHost.cs", include_str!("../host/ModHost.cs")),
-    ("Network.cs", include_str!("../host/Network.cs")),
-    ("Requests.cs", include_str!("../host/Requests.cs")),
-    ("Wire.cs", include_str!("../host/Wire.cs")),
+    ("Collections.cs", include_str!("../host/Collections.cs")),
+    ("Imports.cs", include_str!("../host/Imports.cs")),
+    ("Marshal.cs", include_str!("../host/Marshal.cs")),
+    ("Patching.cs", include_str!("../host/Patching.cs")),
+    ("Reflection.cs", include_str!("../host/Reflection.cs")),
+    ("Runtime.cs", include_str!("../host/Runtime.cs")),
+    ("Sequences.cs", include_str!("../host/Sequences.cs")),
+    ("Services.cs", include_str!("../host/Services.cs")),
 ];
 
 struct ModInfo {
@@ -146,19 +147,6 @@ fn compile_rust(project: &Path) -> Result<(PathBuf, PathBuf)> {
     Ok((wasm, target_dir))
 }
 
-fn protocol_source(namespace: &str) -> String {
-    let operations: String = Op::NAMES
-        .iter()
-        .map(|name| format!("    {name},\n"))
-        .collect();
-    format!(
-        "namespace {namespace};\n\n\
-         internal static class Protocol\n{{\n    public const uint Fingerprint = {}u;\n}}\n\n\
-         internal enum Op\n{{\n{operations}}}\n",
-        vsferris_abi::fingerprint()
-    )
-}
-
 /// Writes only what changed, so that dotnet can skip work it already did.
 fn write_if_changed(path: &Path, contents: &str) -> Result<()> {
     if fs::read_to_string(path).is_ok_and(|existing| existing == contents) {
@@ -168,7 +156,6 @@ fn write_if_changed(path: &Path, contents: &str) -> Result<()> {
 }
 
 fn write_sources(work: &Path, id: &str, wasm: &[u8]) -> Result<()> {
-    fs::create_dir_all(work)?;
     let namespace = format!("VsFerris.{id}");
     let module = translate(
         wasm,
@@ -177,18 +164,45 @@ fn write_sources(work: &Path, id: &str, wasm: &[u8]) -> Result<()> {
             class: "GuestModule",
         },
     )?;
-    write_if_changed(&work.join("GuestModule.g.cs"), &module)?;
-    write_if_changed(&work.join("Protocol.g.cs"), &protocol_source(&namespace))?;
+    let glue = glue::generate(&interface(wasm)?, &namespace)?;
+    write_project(
+        work,
+        id,
+        vec![("GuestModule.g.cs", module), ("Glue.g.cs", glue)],
+    )
+}
+
+/// Lays out the C# project of a mod: what was generated for it plus the host every mod shares.
+pub(crate) fn write_project(
+    work: &Path,
+    id: &str,
+    mut sources: Vec<(&'static str, String)>,
+) -> Result<()> {
+    fs::create_dir_all(work)?;
+    let namespace = format!("VsFerris.{id}");
     for (name, source) in HOST_SOURCES {
         let source = source.replace(
             &format!("namespace {NAMESPACE_PLACEHOLDER};"),
             &format!("namespace {namespace};"),
         );
-        write_if_changed(&work.join(name), &source)?;
+        sources.push((name, source));
+    }
+    // A file left over from another version of this tool would be compiled too.
+    for entry in fs::read_dir(work)? {
+        let path = entry?.path();
+        let stale = path.extension().is_some_and(|e| e == "cs")
+            && !sources.iter().any(|(name, _)| path.ends_with(name));
+        if stale {
+            fs::remove_file(path)?;
+        }
+    }
+    for (name, source) in &sources {
+        write_if_changed(&work.join(name), source)?;
     }
     write_if_changed(&work.join(format!("{id}.csproj")), &project_file(id))
 }
 
+// Bindings may name any type the game ships with, so every assembly is referenced.
 fn project_file(id: &str) -> String {
     format!(
         r#"<Project Sdk="Microsoft.NET.Sdk">
@@ -198,15 +212,18 @@ fn project_file(id: &str) -> String {
     <Deterministic>true</Deterministic>
     <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <MSBuildWarningsAsMessages>MSB3246;MSB3277;MSB3243</MSBuildWarningsAsMessages>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="VintagestoryAPI">
-      <HintPath>$(VintageStory)/VintagestoryAPI.dll</HintPath>
+    <Reference Include="$(VintageStory)/*.dll;$(VintageStory)/Lib/*.dll" Exclude="$(VintageStory)/Lib/CairoSharp.dll;$(VintageStory)/VintagestoryAPI.dll;$(VintageStory)/VintagestoryLib.dll">
       <Private>false</Private>
     </Reference>
-    <Reference Include="protobuf-net">
-      <HintPath>$(VintageStory)/Lib/protobuf-net.dll</HintPath>
+    <Reference Include="$(VintageStory)/VintagestoryAPI.dll;$(VintageStory)/VintagestoryLib.dll;$(VintageStory)/Mods/*.dll">
       <Private>false</Private>
+      <!-- Some class names occur in two of these; the alias says which is meant. -->
+      <Aliases>global,%(Filename)</Aliases>
     </Reference>
   </ItemGroup>
 </Project>
@@ -214,7 +231,7 @@ fn project_file(id: &str) -> String {
     )
 }
 
-fn compile_csharp(work: &Path, id: &str, game: &Path) -> Result<PathBuf> {
+pub(crate) fn compile_csharp(work: &Path, id: &str, game: &Path) -> Result<PathBuf> {
     let output = Command::new("dotnet")
         .args([
             "build", "-c", "Release", "-o", "out", "--nologo", "-v", "quiet",

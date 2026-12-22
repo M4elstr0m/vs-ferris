@@ -1,0 +1,172 @@
+//! C# spellings of type codes, and the expressions that move values through wasm parameters and
+//! slots.
+
+use super::spec::Code;
+
+/// How C# spells the type.
+pub fn name(code: &Code) -> String {
+    match code {
+        Code::Void => "void".into(),
+        Code::Scalar(scalar) => match scalar {
+            'z' => "bool",
+            'b' => "sbyte",
+            'B' => "byte",
+            'h' => "short",
+            'H' => "ushort",
+            'i' => "int",
+            'I' => "uint",
+            'l' => "long",
+            'L' => "ulong",
+            'f' => "float",
+            'd' => "double",
+            _ => "char",
+        }
+        .into(),
+        Code::Text => "string".into(),
+        Code::Array(element) => format!("{}[]", name(element)),
+        Code::Nullable(inner) => format!("{}?", name(inner)),
+        Code::Enum { name, .. }
+        | Code::Vector(name)
+        | Code::Delegate { name, .. }
+        | Code::Generic(name)
+        | Code::Object(name) => name.clone(),
+    }
+}
+
+/// The type of a value passed directly as one wasm value.
+pub fn wasm(code: &Code) -> &'static str {
+    match code {
+        Code::Scalar('l' | 'L') | Code::Enum { wide: true, .. } => "long",
+        Code::Scalar('f') => "float",
+        Code::Scalar('d') => "double",
+        _ => "int",
+    }
+}
+
+/// A direct wasm value as the C# value.
+pub fn lift(code: &Code, value: &str) -> String {
+    match code {
+        Code::Scalar(scalar) => match scalar {
+            'z' => format!("{value} != 0"),
+            'i' | 'l' | 'f' | 'd' => value.to_owned(),
+            _ => format!("unchecked(({}){value})", name(code)),
+        },
+        Code::Enum { name, .. } => format!("unchecked(({name}){value})"),
+        _ => value.to_owned(),
+    }
+}
+
+/// A C# value as a direct wasm value.
+pub fn lower(code: &Code, value: &str) -> String {
+    match code {
+        Code::Scalar(scalar) => match scalar {
+            'z' => format!("({value}) ? 1 : 0"),
+            'I' => format!("unchecked((int)({value}))"),
+            'L' => format!("unchecked((long)({value}))"),
+            _ => value.to_owned(),
+        },
+        Code::Enum { wide, .. } => {
+            format!(
+                "unchecked(({})({value}))",
+                if *wide { "long" } else { "int" }
+            )
+        }
+        _ => value.to_owned(),
+    }
+}
+
+pub fn vector_kind(name: &str) -> &str {
+    name.rsplit('.').next().unwrap_or(name)
+}
+
+/// How many 8-byte slots a value takes.
+pub fn width(code: &Code) -> usize {
+    match code {
+        Code::Void => 0,
+        Code::Vector(_) => 5,
+        Code::Nullable(_) => 2,
+        _ => 1,
+    }
+}
+
+/// A statement putting a C# value into the slot at `address`, giving Rust what it allocates.
+pub fn write(code: &Code, address: &str, value: &str) -> String {
+    match code {
+        Code::Void => String::new(),
+        Code::Scalar('z') => format!("Vsf.PutBool({address}, {value});"),
+        Code::Scalar('f') => format!("Vsf.PutFloat({address}, {value});"),
+        Code::Scalar('d') => format!("Vsf.PutDouble({address}, {value});"),
+        Code::Scalar('L') => format!("Vsf.Put({address}, unchecked((long)({value})));"),
+        Code::Scalar(_) => format!("Vsf.Put({address}, {value});"),
+        Code::Enum { .. } => format!("Vsf.Put({address}, unchecked((long)({value})));"),
+        Code::Text => format!("Vsf.PutString({address}, {value});"),
+        Code::Vector(_) => format!("Vsf.PutValue({address}, {value});"),
+        Code::Array(element) => match element.as_ref() {
+            Code::Text => format!("Vsf.PutStrings({address}, {value});"),
+            Code::Scalar('c') => format!("Vsf.PutChars({address}, {value});"),
+            _ => format!("Vsf.PutArray<{}>({address}, {value});", name(element)),
+        },
+        Code::Nullable(inner) => format!(
+            "{{ var optional = ({})({value}); Vsf.PutBool({address}, optional.HasValue); if (optional.HasValue) {{ {} }} }}",
+            name(code),
+            write(inner, &format!("{address} + 8"), "optional.Value")
+        ),
+        Code::Delegate { .. } | Code::Generic(_) | Code::Object(_) => {
+            format!("Vsf.PutObject({address}, {value});")
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Ownership {
+    /// Rust keeps what is in the slot.
+    Borrowed,
+    /// Rust gave it up: the host frees it.
+    Taken,
+}
+
+/// An expression reading the slot at `address` as the C# type.
+pub fn read(code: &Code, address: &str, ownership: Ownership) -> String {
+    let taken = ownership == Ownership::Taken;
+    match code {
+        Code::Void => "default".into(),
+        Code::Scalar(scalar) => match scalar {
+            'z' => format!("Vsf.Slot({address}) != 0"),
+            'i' => format!("Vsf.SlotInt({address})"),
+            'l' => format!("Vsf.Slot({address})"),
+            'f' => format!("Vsf.SlotFloat({address})"),
+            'd' => format!("Vsf.SlotDouble({address})"),
+            _ => format!("unchecked(({})Vsf.Slot({address}))", name(code)),
+        },
+        Code::Enum { name, .. } => format!("unchecked(({name})Vsf.Slot({address}))"),
+        Code::Text if taken => format!("Vsf.TakeString({address})"),
+        Code::Text => format!("Vsf.BorrowString({address})"),
+        Code::Vector(vector) => format!("Vsf.Slot{}({address})", vector_kind(vector)),
+        Code::Array(element) => {
+            let verb = if taken { "Take" } else { "Borrow" };
+            match element.as_ref() {
+                Code::Text => format!("Vsf.{verb}Strings({address})"),
+                Code::Scalar('c') => format!("Vsf.{verb}Chars({address})"),
+                _ => format!("Vsf.{verb}Array<{}>({address})", name(element)),
+            }
+        }
+        Code::Nullable(inner) => format!(
+            "(Vsf.Slot({address}) != 0 ? ({})({}) : null)",
+            name(code),
+            read(inner, &format!("{address} + 8"), ownership)
+        ),
+        Code::Delegate { name, .. } | Code::Generic(name) | Code::Object(name) => {
+            let value = if taken { "Take" } else { "Get" };
+            cast(name, &format!("Vsf.{value}(Vsf.SlotInt({address}))"))
+        }
+    }
+}
+
+/// An object handle's value as the type a signature asks for.
+pub fn cast(name: &str, value: &str) -> String {
+    if name == "global::System.Object" {
+        value.to_owned()
+    } else {
+        format!("Vsf.As<{name}>({value})")
+    }
+}
