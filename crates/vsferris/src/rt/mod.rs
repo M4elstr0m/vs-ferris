@@ -112,7 +112,13 @@ macro_rules! cs_class {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! cs_enum {
-    ($name:ident, $repr:ty, $cs:literal) => {
+    ($name:ident, $repr:ty, $cs:literal, [$(($value:expr, $member:literal)),*]) => {
+        impl ::core::fmt::Debug for $name {
+            fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                const NAMES: &[($repr, &str)] = &[$(($value, $member)),*];
+                $crate::rt::enum_name(f, ::core::stringify!($name), self.0, NAMES)
+            }
+        }
         impl ::core::ops::BitOr for $name {
             type Output = Self;
             fn bitor(self, other: Self) -> Self {
@@ -210,4 +216,33 @@ macro_rules! cs_generic {
             for $name<$($parameter),+> {}
         $(impl<T: $crate::rt::Value> $crate::rt::Is<$ancestor> for $name<T> {})*
     };
+}
+
+/// An enum value by its name, flags by all of theirs, anything else by its number.
+#[doc(hidden)]
+pub fn enum_name<T: Copy + Into<i64>>(
+    f: &mut std::fmt::Formatter<'_>,
+    of: &str,
+    value: T,
+    names: &[(T, &str)],
+) -> std::fmt::Result {
+    let value = value.into();
+    if let Some((_, name)) = names.iter().find(|(known, _)| (*known).into() == value) {
+        return write!(f, "{of}::{name}");
+    }
+    let mut left = value;
+    let mut flags = Vec::new();
+    for (known, name) in names.iter().rev() {
+        let known = (*known).into();
+        if known != 0 && left & known == known {
+            left &= !known;
+            flags.push(*name);
+        }
+    }
+    if left == 0 && !flags.is_empty() {
+        flags.reverse();
+        write!(f, "{of}({})", flags.join(" | "))
+    } else {
+        write!(f, "{of}({value})")
+    }
 }

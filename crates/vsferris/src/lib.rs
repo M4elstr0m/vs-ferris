@@ -33,6 +33,7 @@
 extern crate self as vsferris;
 
 pub mod collections;
+mod conveniences;
 mod errors;
 pub mod math;
 pub mod network;

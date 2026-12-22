@@ -78,7 +78,7 @@ The API is the game's own, so the [official API docs](https://apidocs.vintagesto
 | `EnumDamageSource.Internal` | `EnumDamageSource::Internal` |
 | `GlobalConstants.GeneralChatGroup` | `GlobalConstants::general_chat_group()` |
 | `api.Event.PlayerJoin += OnJoin` | `api.event().on_player_join(on(Self::on_join))` |
-| `new ItemStack(item, 3)` | `ItemStack::new_with_by_item(&item, 3)` |
+| `new ItemStack(item, 3)` | `ItemStack::new_with_item_and_stacksize(&item, 3)` |
 | `null` | `null`, or `None` |
 | `x is EntityPlayer` / `x as EntityPlayer` | `x.is::<EntityPlayer>()` / `x.cast::<EntityPlayer>()` |
 | `entity.GetBehavior<EntityBehaviorHealth>()` | `entity.get_behavior_as::<EntityBehaviorHealth>()` |
@@ -262,7 +262,7 @@ A game call that throws is logged and answers with a default; a panic ends the c
 ```rust
 let outcome = try_call(|| {
     api.mod_loader()
-        .and_then(|loader| loader.get_mod_system("Other.ModSystem"))
+        .get_mod_system("Other.ModSystem")
         .and_then(|system| system.call_dynamic("Greet", &["hello".into()]))
 });
 if let Err(error) = outcome {

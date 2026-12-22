@@ -35,10 +35,7 @@ impl Tour {
         api.register_entity_behavior_class("Morale", &class_of::<Morale>());
         api.register_block_entity_class("Watchfire", &class_of::<Watchfire>());
         AiTaskRegistry::register::<Stalk>("stalk");
-        if let Some(maps) = api
-            .mod_loader()
-            .and_then(|loader| loader.get_mod_system_as::<WorldMapManager>())
-        {
+        if let Some(maps) = api.mod_loader().get_mod_system_as::<WorldMapManager>() {
             maps.register_map_layer::<Realms>("realms", 0.6);
         }
         WARNINGS.register(&api);
@@ -349,7 +346,7 @@ fn plan_a_route(api: &ICoreServerAPI, costs: Vec<Vec<u32>>) {
 fn greet_another_mod(api: &ICoreServerAPI) {
     let outcome = try_call(|| {
         api.mod_loader()
-            .and_then(|loader| loader.get_mod_system("Other.ModSystem"))
+            .get_mod_system("Other.ModSystem")
             .and_then(|system| system.call_dynamic("Greet", &["hello".into()]))
     });
     if let Err(error) = outcome {

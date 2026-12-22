@@ -76,7 +76,8 @@ internal static class Types
 
     /// <summary>Interfaces the game never hands over as null.</summary>
     public static bool IsService(Type type) =>
-        type.IsInterface && ServiceSuffixes.Any(suffix => type.Name.EndsWith(suffix, StringComparison.Ordinal));
+        type.IsInterface && (type.Name == "IModLoader"
+            || ServiceSuffixes.Any(suffix => type.Name.Split('`')[0].EndsWith(suffix, StringComparison.Ordinal)));
 
     /// <summary>Whether a closure argument can be assumed present.</summary>
     public static bool PresentInCallbacks(Type type) =>

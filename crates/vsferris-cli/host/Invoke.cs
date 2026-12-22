@@ -208,11 +208,12 @@ internal sealed partial class GuestModule
         var given = new object[count];
         for (var i = 0; i < count; i++)
             given[i] = Object(BinaryPrimitives.ReadInt32LittleEndian(memory.AsSpan(values + i * 4, 4)));
-        var what = Vsf.Str(type, typeLength) + "." + Vsf.Str(member, memberLength);
+        var typeName = Vsf.Literal(type, typeLength);
+        var memberName = Vsf.Literal(member, memberLength);
         try
         {
-            var result = Vsf.Dynamic(operation, Vsf.Str(type, typeLength), Vsf.Str(member, memberLength),
-                Vsf.Str(signature, signatureLength), Vsf.Strings(types, typeCount), Object(target), given, out var byReference);
+            var result = Vsf.Dynamic(operation, typeName, memberName, Vsf.Literal(signature, signatureLength),
+                Vsf.LiteralList(types, typeCount), Object(target), given, out var byReference);
             for (var i = 0; i < count; i++)
             {
                 if (byReference[i]) BinaryPrimitives.WriteInt32LittleEndian(memory.AsSpan(outs + i * 4, 4), Vsf.Add(given[i]));
@@ -221,7 +222,7 @@ internal sealed partial class GuestModule
         }
         catch (Exception e)
         {
-            Vsf.Threw(what, e);
+            Vsf.Threw(typeName + "." + memberName, e);
             return default;
         }
     }

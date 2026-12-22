@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Buffers.Binary;
 using System.Collections;
 using System.Collections.Generic;
@@ -46,6 +47,25 @@ internal static partial class Vsf
     /// <summary>Reads a string Rust keeps ownership of.</summary>
     public static string Str(int pointer, int length) =>
         length == Null ? null : length == 0 ? "" : Encoding.UTF8.GetString(At(pointer, length));
+
+    private static readonly ConcurrentDictionary<long, string> Literals = new();
+
+    // For what Rust declares `&'static str`: it never moves or changes, so it is decoded once.
+    public static string Literal(int pointer, int length) =>
+        Literals.TryGetValue((long)pointer << 32 | (uint)length, out var known)
+            ? known
+            : Literals.GetOrAdd((long)pointer << 32 | (uint)length, Str(pointer, length));
+
+    public static string[] LiteralList(int pointer, int length)
+    {
+        var result = new string[length];
+        for (var i = 0; i < length; i++)
+        {
+            var packed = Slot(pointer + i * 8);
+            result[i] = Literal((int)(packed >> 32), unchecked((int)packed));
+        }
+        return result;
+    }
 
     private static long PackString(string value)
     {

@@ -84,10 +84,10 @@ pub fn subscription(value: Option<Object>) -> Subscription {
 #[allow(clippy::too_many_arguments)]
 pub fn dynamic(
     operation: i32,
-    type_name: &str,
-    member: &str,
-    signature: &str,
-    types: &[&str],
+    type_name: &'static str,
+    member: &'static str,
+    signature: &'static str,
+    types: &[&'static str],
     target: u32,
     values: &[u32],
     outs: &mut [u32],
@@ -190,6 +190,15 @@ impl<T: Value> Items<T> for &mut [T] {
                 *slot = value;
             }
         }
+    }
+}
+
+impl<T: Value, const N: usize> Items<T> for &mut [T; N] {
+    fn lend(&self) -> List<T> {
+        copied(&self[..])
+    }
+    fn give_back(&mut self, list: &List<T>) {
+        Items::give_back(&mut self.as_mut_slice(), list);
     }
 }
 
