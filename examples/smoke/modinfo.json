@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "smoke",
+  "name": "smoke",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "Exercises the vsferris API on a server",
+  "dependencies": { "game": "1.22.0" }
+}

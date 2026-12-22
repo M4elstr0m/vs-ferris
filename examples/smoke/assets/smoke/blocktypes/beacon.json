@@ -1,0 +1,5 @@
+{
+  "code": "beacon",
+  "behaviors": [{ "name": "SmokeBeacon" }],
+  "textures": { "all": { "base": "game:block/stone/rock/granite1" } }
+}
