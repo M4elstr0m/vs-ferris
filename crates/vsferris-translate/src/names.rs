@@ -54,7 +54,7 @@ pub fn delegate_name(signature: &FuncType) -> Result<String> {
 /// Rust path so that C# stack traces stay readable.
 pub fn function_name(module: &Module<'_>, index: u32) -> String {
     if let Some(import) = module.imports.get(index as usize) {
-        return format!("{}_{}", identifier(import.module), identifier(import.name));
+        return crate::import_member(index as usize, import.module, import.name);
     }
     match module.names.get(&index) {
         Some(symbol) => {

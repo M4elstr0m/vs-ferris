@@ -20,6 +20,53 @@ use names::{cs_type, delegate_name, function_name, identifier, return_type};
 
 const MEMORY_CEILING_PAGES: u64 = 16384;
 
+/// Imports from this module carry descriptions rather than names, so they are numbered.
+pub const DESCRIBED_MODULE: &str = "cs";
+
+/// The member the host class must provide for the import at `index`.
+pub fn import_member(index: usize, module: &str, name: &str) -> String {
+    if module == DESCRIBED_MODULE {
+        format!("{module}_{index}")
+    } else {
+        format!("{}_{}", identifier(module), identifier(name))
+    }
+}
+
+/// The member the translated class offers for the export at `index`. Descriptive export names,
+/// which contain `|`, are numbered.
+pub fn export_member(index: usize, name: &str) -> String {
+    if name.contains('|') {
+        format!("export_{index}")
+    } else {
+        format!("export_{}", identifier(name))
+    }
+}
+
+/// What a module needs from the host and what it offers.
+pub struct Interface {
+    /// `(module, name)` in import order.
+    pub imports: Vec<(String, String)>,
+    /// Exported function names, in the order [`export_member`] numbers them.
+    pub exports: Vec<String>,
+}
+
+/// Reads the imports and exports without translating anything.
+pub fn interface(wasm: &[u8]) -> Result<Interface> {
+    let module = Module::parse(wasm)?;
+    Ok(Interface {
+        imports: module
+            .imports
+            .iter()
+            .map(|import| (import.module.to_owned(), import.name.to_owned()))
+            .collect(),
+        exports: module
+            .exports
+            .iter()
+            .map(|(name, _)| (*name).to_owned())
+            .collect(),
+    })
+}
+
 pub struct Options<'a> {
     pub namespace: &'a str,
     pub class: &'a str,
@@ -168,7 +215,7 @@ fn write_initializer(out: &mut String, module: &Module<'_>) -> Result<()> {
 }
 
 fn write_exports(out: &mut String, module: &Module<'_>) -> Result<()> {
-    for (name, index) in &module.exports {
+    for (ordinal, (name, index)) in module.exports.iter().enumerate() {
         let signature = module.function_type(*index);
         let params = signature
             .params()
@@ -179,9 +226,9 @@ fn write_exports(out: &mut String, module: &Module<'_>) -> Result<()> {
         let arguments: Vec<String> = (0..params.len()).map(|i| format!("a{i}")).collect();
         writeln!(
             out,
-            "    internal {} export_{}({}) => {}({});",
+            "    internal {} {}({}) => {}({});",
             return_type(signature.results())?,
-            identifier(name),
+            export_member(ordinal, name),
             params.join(", "),
             function_name(module, *index),
             arguments.join(", ")
