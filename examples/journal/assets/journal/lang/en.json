@@ -1,0 +1,7 @@
+{
+  "journal:title": "Journal",
+  "journal:slain": "Drifters slain: {0}",
+  "journal:close": "Close",
+  "journal:hotkey": "Open the journal",
+  "journal:waiting": "Asking the server..."
+}

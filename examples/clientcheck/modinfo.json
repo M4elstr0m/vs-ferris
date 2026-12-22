@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "clientcheck",
+  "name": "clientcheck",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "Checks what only a game client can show. Run it with `just client-check`.",
+  "dependencies": { "game": "1.22.0" }
+}

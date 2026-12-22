@@ -1,0 +1,15 @@
+{
+  "ingredientPattern": "SS,SS",
+  "width": 2,
+  "height": 2,
+  "ingredients": {
+    "S": {
+      "type": "item",
+      "code": "game:stick"
+    }
+  },
+  "output": {
+    "type": "block",
+    "code": "watchfire:watchfire"
+  }
+}

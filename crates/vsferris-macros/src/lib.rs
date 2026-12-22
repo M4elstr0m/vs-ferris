@@ -128,7 +128,7 @@ fn expand(block: &ItemImpl, base: &Ident, is_class: bool) -> proc_macro2::TokenS
             };
             quote! {
                 #check
-                ::vsferris::#dispatch!(@fn #method_name #mode #self_type, #name);
+                ::vsferris::#dispatch!(@fn #method_name #mode #self_type, #name, #method_name);
             }
         });
 

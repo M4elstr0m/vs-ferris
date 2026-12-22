@@ -731,7 +731,7 @@ internal sealed partial class Emitter
     private void Arm(StringBuilder arms, Member member)
     {
         var tail = Tail(member);
-        arms.Append("    (@fn ").Append(member.Rust).Append(" $mode:ident $t:ty, $id:literal) => {\n        const _: () = {\n");
+        arms.Append("    (@fn ").Append(member.Rust).Append(" $mode:ident $t:ty, $id:literal, $at:ident) => {\n        const _: () = {\n");
         arms.Append("            #[unsafe(export_name = concat!(\"o|\", $id, ").Append(Quote(tail)).Append(", \"|\", ::core::stringify!($mode)))]\n");
         arms.Append("            extern \"C\" fn shim(instance: u32, slots: *mut u64) {\n");
         arms.Append("                unsafe {\n                    $crate::rt::invoke::<$t>(instance, |object| {\n");
@@ -749,7 +749,7 @@ internal sealed partial class Emitter
             index += param.Kind.Width;
         }
         arms.Append("                        ").Append(member.Result.Shape == Shape.Void ? "" : "let result = ")
-            .Append("$crate::__vs_call!($mode, <$t>::").Append(member.Rust).Append(", object, slots").Append(passed).Append(");\n");
+            .Append("$crate::__vs_call!($mode, <$t>::$at, object, slots").Append(passed).Append(");\n");
         arms.Append(writeback);
         if (member.Result.Shape != Shape.Void)
             arms.Append("                        $crate::rt::Slot::store(result, slots.add(").Append(index).Append("));\n");
