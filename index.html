@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vs-ferris: write Vintage Story mods in Rust</title>
+  <meta name="description" content="The whole Vintage Story modding API in idiomatic Rust. Mods build into ordinary mod zips. No C# needed.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#top"><img src="favicon.svg" alt="" width="28" height="28"><span>vs-ferris</span></a>
+  <nav aria-label="Sections">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#examples">Examples</a>
+    <a href="#start">Start</a>
+    <a href="https://github.com/M4elstr0m/vs-ferris">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="pitch">
+      <p class="eyebrow">For Vintage Story 1.22</p>
+      <h1>Mod Vintage Story <em>in Rust</em>.</h1>
+      <p class="lead">The whole game API, typed and documented, generated from your own install. Your mod builds into an ordinary mod zip. No C# anywhere in your project.</p>
+      <p class="actions">
+        <a class="button primary" href="#start">Get started</a>
+        <a class="button" href="https://github.com/M4elstr0m/vs-ferris">View the source</a>
+      </p>
+    </div>
+    <figure class="code" aria-label="A mod that greets players">
+      <figcaption>src/lib.rs</figcaption>
+<pre><code><span class="k">use</span> vsferris::prelude::*;
+
+<span class="a">#[derive(Default)]</span>
+<span class="k">struct</span> <span class="t">Greeter</span>;
+
+<span class="a">#[vsferris::class(ModSystem)]</span>
+<span class="k">impl</span> <span class="t">Greeter</span> {
+    <span class="k">fn</span> <span class="f">start_server_side</span>(&amp;<span class="k">self</span>, api: <span class="t">ICoreServerAPI</span>) {
+        api.event().on_player_now_playing(on(<span class="t">Self</span>::greet));
+    }
+}
+
+<span class="k">impl</span> <span class="t">Greeter</span> {
+    <span class="k">fn</span> <span class="f">greet</span>(&amp;<span class="k">self</span>, player: <span class="t">IServerPlayer</span>) {
+        player.tell(&amp;format!(<span class="s">"Hello, {}!"</span>, player.player_name()));
+    }
+}</code></pre>
+    </figure>
+  </section>
+
+  <section class="numbers" aria-label="In numbers">
+    <dl>
+      <div><dt>40,352</dt><dd>public and protected game members counted, all of them bound</dd></div>
+      <div><dt>2 s</dt><dd>to rebuild a small mod after a change</dd></div>
+      <div><dt>&lt; 40 ns</dt><dd>for most calls between Rust and the game</dd></div>
+      <div><dt>1 zip</dt><dd>the same kind of mod the game already loads</dd></div>
+    </dl>
+  </section>
+
+  <section id="features">
+    <h2>Everything a mod does, in Rust</h2>
+    <ul class="cards">
+      <li>
+        <h3>Derive from game classes</h3>
+        <p>Items, blocks, block entities, entity behaviors, AI tasks, GUI dialogs and renderers. Override methods by writing methods.</p>
+      </li>
+      <li>
+        <h3>Test inside the game</h3>
+        <p>Mark a function <code>#[vsferris::test]</code> and a headless server runs it in a real world.</p>
+      </li>
+      <li>
+        <h3>A tight loop</h3>
+        <p><code>vsferris server --watch</code> rebuilds and restarts as you save. A misspelled override is told what you meant.</p>
+      </li>
+      <li>
+        <h3>Rust's own tools</h3>
+        <p>The standard library for files, time and printing, <code>serde</code> for saves and config, and crates such as <code>rand</code>.</p>
+      </li>
+      <li>
+        <h3>Other mods, typed</h3>
+        <p>Put a C# mod in <code>libs/</code> and its public API appears as Rust, ready to call and derive from.</p>
+      </li>
+      <li>
+        <h3>Heavy work elsewhere</h3>
+        <p><code>background</code> runs a long path search or simulation on another core and hands the result back.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <ol class="pipeline">
+      <li><b>Your Rust</b><span>compiled by cargo to WebAssembly</span></li>
+      <li><b>Translator</b><span>turns that module into C#</span></li>
+      <li><b>Glue</b><span>connects the classes and calls you used</span></li>
+      <li><b>.NET</b><span>compiles one ordinary DLL</span></li>
+      <li><b>Mod zip</b><span>with your assets, ready for the game</span></li>
+    </ol>
+    <p class="note">The API is generated from the game on your machine, so it matches the version you play. Nothing of the game is distributed, and players install nothing extra.</p>
+  </section>
+
+  <section id="examples">
+    <h2>Small, complete mods to copy</h2>
+    <div class="split">
+      <ul class="examples">
+        <li><b>warhorn</b><span>An item, its recipe and a test</span></li>
+        <li><b>watchfire</b><span>A block that watches for foes and saves what it saw</span></li>
+        <li><b>sentinel</b><span>A creature whose AI is written in Rust</span></li>
+        <li><b>journal</b><span>A screen, a hot key, the network and the save game</span></li>
+        <li><b>sting</b><span>A blade that glows when foes are near</span></li>
+      </ul>
+      <figure class="code">
+        <figcaption>A test that runs in the game</figcaption>
+<pre><code><span class="a">#[vsferris::test]</span>
+<span class="k">fn</span> <span class="f">creatures_near_hear_it</span>(api: <span class="t">ICoreServerAPI</span>) {
+    <span class="k">let</span> world = api.world();
+    <span class="k">let</span> at = world.default_spawn_position().xyz();
+    <span class="k">let</span> drifter = world
+        .spawn_creature(<span class="s">"game:drifter-normal"</span>, at)
+        .expect(<span class="s">"a drifter"</span>);
+    assert!(blow(&amp;world, at) &gt;= <span class="n">1</span>);
+    drifter.die();
+}</code></pre>
+      </figure>
+    </div>
+  </section>
+
+  <section id="start">
+    <h2>Start a mod</h2>
+    <p>You need Vintage Story 1.22.7, Rust, and the .NET 10 SDK.</p>
+    <figure class="code">
+      <figcaption>Terminal</figcaption>
+<pre><code>rustup target add wasm32-wasip1
+cargo install --git https://github.com/M4elstr0m/vs-ferris vsferris-cli
+
+vsferris doctor
+vsferris new mymod
+cd mymod
+vsferris test
+vsferris client</code></pre>
+    </figure>
+  </section>
+
+  <section class="status">
+    <h2>Where it stands</h2>
+    <div class="split">
+      <div>
+        <h3>Proven on a dedicated server</h3>
+        <p>Items, blocks, block entities, AI tasks, world generation, commands, events, storage, Harmony patches, other mods and the standard library run in the automated server tests.</p>
+      </div>
+      <div>
+        <h3>Not yet proven</h3>
+        <p>Nothing has run in a game client yet: screens, rendering and player interaction wait for a play test. Only Linux has been run; Windows and macOS are type checked.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Copyright &copy; 2026 M4elstr0m. Open source under the <a href="https://www.mozilla.org/MPL/2.0/">Mozilla Public License 2.0</a>. Your mods are yours.</p>
+  <p>An independent project, not affiliated with Anego Studios. Vintage Story is theirs.</p>
+</footer>
+</body>
+</html>
