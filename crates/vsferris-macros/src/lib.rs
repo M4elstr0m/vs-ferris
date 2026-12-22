@@ -6,7 +6,9 @@
 use proc_macro::TokenStream;
 use proc_macro2::Span;
 use quote::{format_ident, quote, quote_spanned};
-use syn::{FnArg, Ident, ImplItem, ImplItemFn, ItemImpl, Pat, Path, Type, parse_macro_input};
+use syn::{
+    FnArg, Ident, ImplItem, ImplItemFn, ItemFn, ItemImpl, Pat, Path, Type, parse_macro_input,
+};
 
 /// Makes a Rust type a subclass of a C# class: `#[class(Block)] impl Lantern { ... }`.
 ///
@@ -33,6 +35,49 @@ pub fn implements(arguments: TokenStream, item: TokenStream) -> TokenStream {
     let interface = last_segment(parse_macro_input!(arguments as Path));
     let block = parse_macro_input!(item as ItemImpl);
     expand(&block, &interface, false).into()
+}
+
+/// Marks a function to run inside the game by `vsferris test`: a headless server loads the mod,
+/// calls each test once the world is up and reports which passed. A test fails by panicking, as
+/// with `assert!`, or when a call into the game throws outside `try_call`.
+///
+/// The function takes nothing or an `ICoreServerAPI`. It is left out of the mods you ship.
+///
+/// ```ignore
+/// #[vsferris::test]
+/// fn the_horn_is_registered(api: ICoreServerAPI) {
+///     assert!(api.world().get_item("mymod:horn").is_some());
+/// }
+/// ```
+#[proc_macro_attribute]
+pub fn test(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let function = parse_macro_input!(item as ItemFn);
+    let name = &function.sig.ident;
+    let call = match function.sig.inputs.len() {
+        0 => quote! { ::vsferris::rt::run_plain_test(#name) },
+        1 => quote! { ::vsferris::rt::run_test(#name) },
+        _ => {
+            return syn::Error::new_spanned(
+                &function.sig.inputs,
+                "a test takes nothing or an ICoreServerAPI",
+            )
+            .to_compile_error()
+            .into();
+        }
+    };
+    quote! {
+        #[allow(dead_code)]
+        #function
+        #[allow(unexpected_cfgs)]
+        const _: () = {
+            #[cfg(vsferris_test)]
+            #[unsafe(export_name = ::core::concat!("t|", ::core::module_path!(), "::", ::core::stringify!(#name)))]
+            extern "C" fn shim() {
+                #call
+            }
+        };
+    }
+    .into()
 }
 
 fn last_segment(path: Path) -> Ident {

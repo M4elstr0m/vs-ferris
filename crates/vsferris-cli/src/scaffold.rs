@@ -84,6 +84,12 @@ impl MyMod {
         TextCommandResult::success_with(&Lang::get("$id:hello-world", &[]), null)
     }
 }
+
+// `vsferris test` runs this inside the game.
+#[vsferris::test]
+fn the_greeting_is_translated() {
+    assert_eq!(Lang::get("$id:hello-world", &[]), "Hello, world!");
+}
 "#;
 
 /// `vsferris new`: a project in a folder that does not exist yet, named after its mod id.

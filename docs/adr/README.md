@@ -32,3 +32,4 @@ Each record has: status, date, context, decision, consequences.
 | [0024](0024-mpl-and-publishing.md) | MPL 2.0, and crates that can be published |
 | [0025](0025-lean-and-shared-builds.md) | Mods share one compiled API, and new projects build lean |
 | [0026](0026-check-override-names-in-constants.md) | Override names are checked in a constant |
+| [0027](0027-in-game-tests-and-dev-commands.md) | Tests that run inside the game, and commands for daily work |

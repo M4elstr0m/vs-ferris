@@ -34,6 +34,7 @@ const HOST_SOURCES: &[(&str, &str)] = &[
     ("Runtime.cs", include_str!("../host/Runtime.cs")),
     ("Sequences.cs", include_str!("../host/Sequences.cs")),
     ("Services.cs", include_str!("../host/Services.cs")),
+    ("Testing.cs", include_str!("../host/Testing.cs")),
     ("Wasi.cs", include_str!("../host/Wasi.cs")),
 ];
 
@@ -69,24 +70,54 @@ fn mod_info(project: &Path) -> Result<ModInfo> {
     Ok(ModInfo { id, version })
 }
 
-/// Builds the project and returns the path of the zip, `dist/{modid}_{version}.zip`.
-pub fn build(project: &Path, game: &Path) -> Result<PathBuf> {
+/// A mod that was built.
+pub struct Built {
+    pub zip: PathBuf,
+    pub id: String,
+    /// How many `#[vsferris::test]` functions it holds; only a test build has any.
+    pub tests: usize,
+}
+
+/// What a build is for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Purpose {
+    /// The zip to ship, in `dist/`.
+    Release,
+    /// A zip that runs the mod's tests, kept out of `dist/`.
+    Test,
+}
+
+/// Builds the project into `{modid}_{version}.zip`.
+pub fn build(project: &Path, game: &Path, purpose: Purpose) -> Result<Built> {
     let project = std::path::absolute(project)?;
     let info = mod_info(&project)?;
     let shared = shared_target(&project);
-    let (wasm, target_dir) = compile_rust(&project, shared.as_deref())?;
+    let (wasm, target_dir) = compile_rust(&project, shared.as_deref(), purpose)?;
 
     // The C# project is the mod's own even when the Rust build is shared.
     let own = shared.map_or(target_dir, |_| project.join("target"));
-    let work = own.join("vsferris").join(&info.id);
-    write_sources(&work, &info.id, &fs::read(&wasm)?)?;
+    let (folder, output) = match purpose {
+        Purpose::Release => ("vsferris", project.join("dist")),
+        Purpose::Test => ("vsferris-test-build", own.join("vsferris-test-build")),
+    };
+    let work = own.join(folder).join(&info.id);
+    let wasm = fs::read(&wasm)?;
+    let tests = interface(&wasm)?
+        .exports
+        .iter()
+        .filter(|name| name.starts_with(glue::TEST_PREFIX))
+        .count();
+    write_sources(&work, &info.id, &wasm)?;
     let dll = compile_csharp(&work, &info.id, game)?;
 
-    let dist = project.join("dist");
-    fs::create_dir_all(&dist)?;
-    let zip = dist.join(format!("{}_{}.zip", info.id, info.version));
+    fs::create_dir_all(&output)?;
+    let zip = output.join(format!("{}_{}.zip", info.id, info.version));
     package(&zip, &project, &dll, &info.id)?;
-    Ok(zip)
+    Ok(Built {
+        zip,
+        id: info.id,
+        tests,
+    })
 }
 
 /// The mod zips a project keeps in its `libs` folder.
@@ -137,7 +168,11 @@ fn shared_target(project: &Path) -> Option<PathBuf> {
         .map(|cache| cache.join("target"))
 }
 
-fn compile_rust(project: &Path, shared: Option<&Path>) -> Result<(PathBuf, PathBuf)> {
+fn compile_rust(
+    project: &Path,
+    shared: Option<&Path>,
+    purpose: Purpose,
+) -> Result<(PathBuf, PathBuf)> {
     let manifest = project.join("Cargo.toml").canonicalize()?;
     let mut command = Command::new("cargo");
     if let Some(shared) = shared {
@@ -150,16 +185,24 @@ fn compile_rust(project: &Path, shared: Option<&Path>) -> Result<(PathBuf, PathB
             .env("VSFERRIS_BIND", &libraries)
             .env("CARGO_TARGET_DIR", project.join("target/bound"));
     }
-    let mut child = command
+    let verb = match purpose {
+        Purpose::Release => "build",
+        Purpose::Test => "rustc",
+    };
+    command
         .args([
-            "build",
+            verb,
             "--release",
             "--target",
             "wasm32-wasip1",
             "--message-format=json-render-diagnostics",
         ])
         .arg("--manifest-path")
-        .arg(&manifest)
+        .arg(&manifest);
+    if purpose == Purpose::Test {
+        command.args(["--lib", "--", "--cfg", "vsferris_test"]);
+    }
+    let mut child = command
         .current_dir(project)
         .env("CARGO_PROFILE_RELEASE_PANIC", "abort")
         .stdout(Stdio::piped())
@@ -188,7 +231,7 @@ fn compile_rust(project: &Path, shared: Option<&Path>) -> Result<(PathBuf, PathB
     }
     ensure!(
         child.wait()?.success(),
-        "cargo build failed (is the target installed? rustup target add wasm32-wasip1)"
+        "cargo build failed; if the errors are not in your code, run `vsferris doctor`"
     );
     let wasm = wasm.context("no .wasm produced; the mod needs crate-type = [\"cdylib\"]")?;
     // .../target/wasm32-wasip1/release/mod.wasm

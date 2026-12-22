@@ -54,6 +54,7 @@ internal sealed partial class GuestModule
     private long rt_try(int run)
     {
         var failures = Vsf.Failures;
+        var unhandled = Vsf.Unhandled;
         var call = Vsf.Begin(0);
         try
         {
@@ -68,6 +69,7 @@ internal sealed partial class GuestModule
         {
             Vsf.End(call);
         }
+        Vsf.Unhandled = unhandled;
         return Vsf.Pack(Vsf.Failures == failures ? null : Vsf.LastFailure);
     }
 

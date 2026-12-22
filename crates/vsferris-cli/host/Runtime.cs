@@ -101,6 +101,7 @@ internal static partial class Vsf
     public static void Remember(Exception exception)
     {
         Failures++;
+        Unhandled++;
         LastFailure = exception.InnerException?.Message ?? exception.Message;
     }
 
