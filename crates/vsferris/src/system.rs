@@ -1,3 +1,5 @@
+use std::any::Any;
+use std::cell::OnceCell;
 use std::ops::{Deref, DerefMut};
 use std::rc::Rc;
 
@@ -48,6 +50,25 @@ pub trait ModSystem: Default + 'static {
 
     /// The game is unloading the mod.
     fn dispose(&mut self) {}
+
+    /// The server API, for use inside handlers. It plays the role of the `sapi` field a C# mod
+    /// keeps around.
+    ///
+    /// # Panics
+    ///
+    /// On the client, or before [`ModSystem::start`].
+    fn server_api() -> ServerApi<Self> {
+        ServerApi(current(Side::Server))
+    }
+
+    /// The client API, for use inside handlers.
+    ///
+    /// # Panics
+    ///
+    /// On the server, or before [`ModSystem::start`].
+    fn client_api() -> ClientApi<Self> {
+        ClientApi(current(Side::Client))
+    }
 }
 
 /// What both sides can do, like `ICoreAPI`.
@@ -170,7 +191,25 @@ fn api<M>(system: &Rc<Shared<M>>, side: Side) -> Api<M> {
     }
 }
 
+thread_local! {
+    static LOADED: OnceCell<(Rc<dyn Any>, Side)> = const { OnceCell::new() };
+}
+
+fn current<M: ModSystem>(expected: Side) -> Api<M> {
+    let (system, side) = LOADED
+        .with(|loaded| loaded.get().cloned())
+        .expect("the mod has not started");
+    assert_eq!(side, expected, "this API belongs to the other side");
+    let system = system
+        .downcast::<Shared<M>>()
+        .expect("asked for the API of another mod system");
+    api(&system, side)
+}
+
 pub(crate) fn start<M: ModSystem>(system: &Rc<Shared<M>>, side: Side) {
+    LOADED.with(|loaded| {
+        let _ = loaded.set((system.clone(), side));
+    });
     let mut api = api(system, side);
     system.with(|system| system.start(&mut api));
 }

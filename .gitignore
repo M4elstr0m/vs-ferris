@@ -3,3 +3,4 @@
 **/obj/
 *.zip
 .claude/settings.local.json
+/dist/

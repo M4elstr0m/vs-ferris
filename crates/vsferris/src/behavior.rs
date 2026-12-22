@@ -82,8 +82,8 @@ pub trait BlockBehavior: 'static {
         let _ = position;
     }
 
-    /// The block was broken.
-    fn on_block_broken(&mut self, position: BlockPos) {
+    /// The block was removed, whether mined or replaced.
+    fn on_block_removed(&mut self, position: BlockPos) {
         let _ = position;
     }
 }
@@ -124,7 +124,7 @@ mod hook {
     pub const INFO: u8 = 2;
     pub const BLOCK_INTERACT: u8 = 0;
     pub const BLOCK_PLACED: u8 = 1;
-    pub const BLOCK_BROKEN: u8 = 2;
+    pub const BLOCK_REMOVED: u8 = 2;
     pub const SPAWN: u8 = 0;
     pub const TICK: u8 = 1;
     pub const DAMAGE: u8 = 2;
@@ -187,8 +187,8 @@ pub(crate) fn block_handler<B: BlockBehavior>(behavior: B) -> u32 {
                 behavior.on_block_placed(position);
                 Vec::new()
             }
-            (hook::BLOCK_BROKEN, _) => {
-                behavior.on_block_broken(position);
+            (hook::BLOCK_REMOVED, _) => {
+                behavior.on_block_removed(position);
                 Vec::new()
             }
             _ => Vec::new(),

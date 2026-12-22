@@ -1,0 +1,9 @@
+[
+  {
+    "file": "game:entities/lore/drifter.json",
+    "side": "server",
+    "op": "add",
+    "path": "/server/behaviors/0",
+    "value": { "code": "SmokeTracker" }
+  }
+]

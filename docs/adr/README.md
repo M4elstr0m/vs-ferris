@@ -11,3 +11,4 @@ Each record has: status, date, context, decision, consequences.
 | [0003](0003-self-contained-mods.md) | Every mod is self-contained |
 | [0004](0004-tooling.md) | just, no CI, cross-platform, pinned targets |
 | [0005](0005-git-and-docs-conventions.md) | Git, attribution and documentation conventions |
+| [0006](0006-command-name.md) | The command is `vsferris` |
