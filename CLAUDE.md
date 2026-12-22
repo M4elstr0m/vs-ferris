@@ -9,7 +9,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 - The command is `vsferris` (never `ferris`). The project is `vs-ferris`.
 - No CI. `just check` before merging; `just smoke` after touching the host, translator or API (it needs the game).
 - Never run `just client-check` or `vsferris client` without `--dry-run`: they open the game on the author's desktop.
-- Commit as you go, Conventional Commits, one coherent change each. Branches `type/short-description`, merged into `main` with `--no-ff`. Do not push unless asked. Co-author lines are allowed here.
+- Commit as you go, Conventional Commits, one coherent change each. Branches `type/short-description`, merged into `main` with `--no-ff`. When a piece of work is finished, checked and merged, push `main` (and `gh-pages` if it changed) without asking (ADR 0032). Co-author lines are allowed here.
 - Record every decision as a new ADR and list it in the ADR index.
 - Hand-written public API items get doc comments (generated ones carry the game's). Elsewhere, comment only what is not obvious.
 - No em dashes or spaced hyphens as sentence connectors, in prose or comments.

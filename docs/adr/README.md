@@ -37,3 +37,4 @@ Each record has: status, date, context, decision, consequences.
 | [0029](0029-runnable-examples-and-client-check.md) | Examples that test themselves, and a self-check for the client |
 | [0030](0030-end-to-end-tests.md) | End to end tests: tests that wait, and players of their own |
 | [0031](0031-rust-themed-examples.md) | Examples themed on Rust |
+| [0032](0032-push-finished-work.md) | Finished work is pushed |
