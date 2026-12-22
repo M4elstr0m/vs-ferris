@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-22. Game 1.22.7, Linux only.
+Last updated: 2026-12-23. Game 1.22.7, Linux only.
 
 ## Coverage
 
@@ -13,8 +13,9 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 ## Around the API
 
 - `vsferris test` runs `#[vsferris::test]` functions on a headless server; `server --watch`, `client` and `doctor` serve daily work (ADR 0027).
+- Tests are end to end (ADR 0030): they can wait, have a time limit, and bring in players who join over the network, chat, use items and blocks, hit creatures and speak the mod's channels. `--filter`, `--isolated`, `--standard-world`.
 - Shortcuts for items, players, spawning, sounds, settings and simple screens (ADR 0028).
-- Examples with assets and tests: `warhorn`, `watchfire`, `sentinel`, `journal` (ADR 0029).
+- Examples with assets and tests, themed on Rust: `conch`, `borrowck`, `ferris`, `bugtracker`, `pincer` (ADR 0029, 0031).
 - A misspelled override names the class and the nearest method.
 - Mods share one compiled API (ADR 0025): the first mod's first build takes about a minute, the next a few seconds.
 - MPL 2.0, and the four crates package for crates.io. Nothing is published there (ADR 0024).
@@ -23,7 +24,8 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 
 - Translator: native-versus-translated comparisons match.
 - Every binding and every overridable member compiles to C# against the game (`just bindings`).
-- The example mods' own tests (`just examples-test`): item, block entity, AI task, save game, spawning.
+- The example mods' end to end tests (`just examples-test`): a player blows an item, places and reads a block, sends and receives on a channel, kills a creature; a creature's AI walks; a blade in hand changes.
+- A failing assertion, a time limit, a test that loops forever, `--filter` and `--isolated` (tried by hand with temporary tests).
 - Watch mode restarts a running server after a change; a failing test, a failing game call and a passing one are told apart.
 - On a real dedicated server (`just smoke`), from Rust: storage, config, JSON assets, collections, reflection and generic calls, chat commands with arguments, ticks and callbacks, events, block read and write, spawning, health, damage and attributes, subclasses of block, collectible and entity behaviors, a block entity that saves and loads, an interface the game calls into, an AI task that pathfinds, an entity class, a world map layer, world generation on the game's thread, background jobs and their isolation, `try_call`, `rand`, the standard library (files, directories, clock, sleep, environment, printing), generic methods and types with closures and arrays written back, a generic virtual method, native memory, all four kinds of Harmony patch (constructors included), recovery from a panic. The project `vsferris init` writes builds, loads and answers its command.
 - Against a C# mod built for the test (`crates/vsferris-cli/tests/otherlib`): deriving from its class, its events, arrays and spans it fills, a constructor taking a callback, a generic base class.
@@ -33,14 +35,13 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 - **`just client-check` has never been run.** It reports screens, keys, rendering, sound, messages and player inventory.
 - `vsferris client` has only been printed (`--dry-run`), never launched.
 - **A client at all**: single player start-up, joining, GUI dialogs, HUD, hotkeys, renderers, particles, shaders.
-- Sting itself: the variant swap, the blue light, the tooltip.
-- Anything with a connected player: messages, held items, player events.
-- Network message delivery.
+- Pincer on screen: the light and the tooltip.
+- Anything a real client does with a server. Test players cover the server side only.
 - `microblock::generate_cuboid_mesh`, which needs a client.
 - Bindings not exercised by the tests compile but have not run. Non-public members bind through `UnsafeAccessor`, which .NET resolves on first use.
 - Windows and macOS: the tool type-checks for both (`just cross`) and has never run on either.
 
-First thing to do: `just client-check`, wait for the `CLIENTCHECK done` line in chat, press `K`. Then `vsferris client examples/sting --world trial`, run `/giveitem sting:sting-dull`, hold it, and spawn a drifter nearby.
+First thing to do: `just client-check`, wait for the `CLIENTCHECK done` line in chat, press `K`. Then `vsferris client examples/pincer --world trial`, run `/giveitem pincer:pincer-dull`, hold it, and spawn a drifter nearby.
 
 ## Known limits
 
@@ -52,7 +53,7 @@ First thing to do: `just client-check`, wait for the `CLIENTCHECK done` line in 
 - Some overload names are long.
 - The first build of the API takes about a minute; `engine` adds more and is off by default.
 - A mod made by a tool installed from this checkout depends on it by path; by `cargo install --git`, on the repository.
-- Tests cannot wait for later ticks and have no player.
+- Test players send no movement or mining progress, run no client code, and depend on the game's protocol.
 - Licensed MPL 2.0 (ADR 0024). Nothing is published to crates.io.
 
 ## Next
@@ -60,5 +61,4 @@ First thing to do: `just client-check`, wait for the `CLIENTCHECK done` line in 
 1. Run `just client-check` and play the examples; fix what they show.
 2. Publish to crates.io, when the author wants to.
 3. Run it on Windows and macOS.
-4. Tests that can wait for ticks.
-5. Worldgen from Rust, tried for real.
+4. Worldgen from Rust, tried for real.

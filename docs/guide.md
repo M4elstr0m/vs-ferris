@@ -98,7 +98,7 @@ Any overridable class: behaviors, blocks, items, block entities, entities, AI ta
 ```rust,ignore
 api.register_item_class("Horn", &class_of::<Horn>());
 api.register_entity_behavior_class("Morale", &class_of::<Morale>());
-api.register_block_entity_class("Watchfire", &class_of::<Watchfire>());
+api.register_block_entity_class("Borrowck", &class_of::<Borrowck>());
 AiTaskRegistry::register::<Stalk>("stalk");
 ```
 
@@ -235,16 +235,16 @@ Put a mod's zip (or DLL) in a `libs/` folder of your project and its whole publi
 use vsferris::mods::otherlib::{Race, Races};
 
 #[derive(Default)]
-struct Elf;
+struct Crab;
 
 #[vsferris::class(Race)]
-impl Elf {
+impl Crab {
     fn strength(&self, level: i32) -> i32 {
         level * 7
     }
 }
 
-Races::register(&Elf.instantiate("elf".to_owned()));
+Races::register(&Crab.instantiate("crab".to_owned()));
 ```
 
 Also name the mod under `dependencies` in your `modinfo.json`, so that the game loads it first. `vsferris build` finds `libs/` by itself; so that your editor does too, add to `.cargo/config.toml`:
@@ -303,7 +303,7 @@ A generic type or method takes its type from Rust:
 
 ```rust
 let seen = FastSmallDictionary::<String, i32>::new(4);
-seen.add_with_key_value(&"orc".to_owned(), &3);
+seen.add_with_key_value(&"bug".to_owned(), &3);
 let sorted = ArrayExtensions::contains_as(&[1, 2, 3], &2);
 ```
 
@@ -334,20 +334,70 @@ std::fs::write(folder.join("ledger.txt"), "opened\n")?;
 
 ## Testing
 
-Functions that do not touch the game can be unit tested with `cargo test`. For the rest, mark a function `#[vsferris::test]` and run `vsferris test`: a headless server loads the mod with an empty world and calls each test.
+Functions that do not touch the game can be unit tested with `cargo test`. For the rest, mark a function `#[vsferris::test]` and run `vsferris test`: a headless server loads the mod into a flat world, runs each test there and reports.
 
 ```rust,ignore
 #[vsferris::test]
-fn the_horn_is_an_item_of_ours(api: ICoreServerAPI) {
-    let horn = api.world().get_item("warhorn:warhorn").expect("the horn");
-    assert!(horn.rust_state::<Horn>().is_some());
+async fn a_player_blows_it_and_creatures_hear(test: Test) {
+    let player = test.join("Ferris").await;
+    let world = test.api().world();
+    player.hold(&world.item_stack("conch:conch", 1).expect("the conch"));
+    let listener = world
+        .spawn_creature("game:drifter-normal", player.position() + Vec3d::new(6.0, 0.0, 0.0))
+        .expect("a drifter");
+
+    player.use_item().await;
+
+    assert!(listener.watched_attributes().get_bool("conch:heard"));
 }
 ```
 
-- A test takes nothing or an `ICoreServerAPI`. It fails on a panic, or when a call into the game throws outside `try_call`.
-- Errors logged outside the tests, such as a broken asset, fail the run too.
-- Tests run one after another on the server's main thread. There is no player, and no waiting for later ticks. The game only runs AI near a player, so tick a task manager yourself.
-- Test builds are kept out of `dist/`; a shipped mod holds no tests.
+A test is a function of nothing, an `ICoreServerAPI` or a [`Test`](#waiting), `async` if it needs to wait. It fails when it panics, returns an `Err`, lets a call into the game throw outside `try_call`, or runs past its time limit: 30 seconds, or what `#[vsferris::test(timeout = 60)]` says. Errors logged outside the tests, such as a broken asset, fail the run too.
+
+### Waiting
+
+The server keeps ticking while a test waits, so that timers fire, block entities update and creatures think.
+
+| Call | Waits for |
+|---|---|
+| `test.wait(Duration::from_secs(2)).await` | time to pass |
+| `test.ticks(20).await` | that many ticks |
+| `test.until(\|\| bug.alive()).await` | a condition, looked at once a tick |
+
+### Players
+
+`test.join("Ferris").await` connects a player to the server, in survival mode, standing at `test.origin()`. It speaks the game's own protocol over the network, as a person's game does, so your mod cannot tell the difference on the server.
+
+| Call | Does |
+|---|---|
+| `say("/greet")`, `hears("Hello")`, `heard()` | chat and commands, and what comes back |
+| `hold(&stack)`, `select_slot(2)` | what is in hand |
+| `use_item()`, `use_item_on(at)`, `use_item_for(time)` | right-click with it |
+| `place_block(at)`, `break_block(at)`, `use_block(at)` | blocks |
+| `attack(&entity)`, `interact(&entity)` | creatures within reach |
+| `send(CHANNEL, &message)`, `receive(CHANNEL)` | your mod's network channels |
+| `move_to(position)`, `respawn()`, `leave()` | coming and going |
+| `server()`, `entity()`, `position()` | the player as the server has it |
+
+Each action returns once the server has handled it. A creature only thinks with a player near, so join one before expecting it to act.
+
+### What a test cannot see
+
+A player of a test is not the game. Screens, the HUD, hot keys, rendering, sound and the client half of your mod do not run: `send` stands in for what your client code would send. Moving is a teleport, and breaking a block takes no mining time.
+
+### Running them
+
+| Command | Does |
+|---|---|
+| `vsferris test` | builds, starts one server, runs every test |
+| `vsferris test --filter conch` | only tests with `conch` in their name |
+| `vsferris test --isolated` | a fresh server and world for each test |
+| `vsferris test --standard-world` | ordinary world generation instead of flat |
+| `vsferris test --verbose` | everything the server says |
+
+Tests run one at a time and share the server and its world unless `--isolated`. Each gets ground of its own at `test.origin()`, for the first 49. When a test ends its players leave and creatures and dropped items are removed; blocks and whatever your mod keeps in memory or in the save stay. Test builds are kept out of `dist/`, and a shipped mod holds no tests.
+
+The test server does not check who players are, so that test players can join without accounts. It listens on `127.0.0.1` only and is thrown away afterwards.
 
 ## While working
 
@@ -375,4 +425,4 @@ The API keeps the game's names. A few everyday things have short forms:
 
 ## Complete examples
 
-[`warhorn`](../examples/warhorn) is an item, [`watchfire`](../examples/watchfire) a block with a block entity, [`sentinel`](../examples/sentinel) a creature with AI and [`journal`](../examples/journal) a screen with networking. Each has its assets and tests.
+[`conch`](../examples/conch) is an item, [`borrowck`](../examples/borrowck) a block with a block entity, [`ferris`](../examples/ferris) a creature with AI and [`bugtracker`](../examples/bugtracker) a screen with networking. Each has its assets and end to end tests.
