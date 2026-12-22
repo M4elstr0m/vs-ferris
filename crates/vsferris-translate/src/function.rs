@@ -384,10 +384,7 @@ impl Translator<'_, '_> {
                 let ty = *self.stack.last().context("select on empty stack")?;
                 let first = self.pop()?;
                 let target = self.push(ty)?;
-                line!(
-                    self,
-                    "{target} = {condition} != 0 ? {first} : {second};"
-                );
+                line!(self, "{target} = {condition} != 0 ? {first} : {second};");
             }
             Operator::LocalGet { local_index } => {
                 let target = self.push(self.locals[*local_index as usize])?;

@@ -46,10 +46,9 @@ fn translated_code_behaves_like_native_code() {
         .arg(tests.join("guest/Cargo.toml"))
         .arg("--target-dir")
         .arg(&guest_target));
-    let wasm = fs::read(
-        guest_target.join("wasm32-unknown-unknown/release/translate_test_guest.wasm"),
-    )
-    .expect("guest module missing");
+    let wasm =
+        fs::read(guest_target.join("wasm32-unknown-unknown/release/translate_test_guest.wasm"))
+            .expect("guest module missing");
 
     let source = translate(
         &wasm,
