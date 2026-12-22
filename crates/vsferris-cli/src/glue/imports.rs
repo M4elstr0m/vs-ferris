@@ -662,7 +662,10 @@ fn direct(binding: &Binding, values: &[String]) -> Result<String> {
     let all = values.join(", ");
     Ok(match binding.kind {
         "C" => format!("new {type_name}({all})"),
-        "D" => values.first().context("a delegate without a closure")?.clone(),
+        "D" => values
+            .first()
+            .context("a delegate without a closure")?
+            .clone(),
         "S" if binding.member.starts_with("op_") => {
             operator(binding.member, values, &binding.result)?
         }

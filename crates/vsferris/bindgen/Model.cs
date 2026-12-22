@@ -56,10 +56,10 @@ internal sealed class Model
     public readonly List<Skip> Skipped = new();
     public readonly Dictionary<string, int[]> Coverage = new();
 
-    public void AddAssembly(Assembly assembly, string feature, Docs docs)
+    public void AddAssembly(Assembly assembly, string feature, Docs docs, string[] under = null)
     {
         foreach (var type in assembly.GetExportedTypes().OrderBy(t => t.FullName, StringComparer.Ordinal))
-            Add(type, feature, docs, external: false);
+            Add(type, feature, docs, external: false, under);
     }
 
     public void AddExternal()
@@ -91,7 +91,7 @@ internal sealed class Model
         return null;
     }
 
-    private void Add(Type type, string feature, Docs docs, bool external)
+    private void Add(Type type, string feature, Docs docs, bool external, string[] under = null)
     {
         if (ByType.ContainsKey(type) || type.IsDefined(typeof(CompilerGeneratedAttribute))) return;
         if (IsUnusable(type))
@@ -109,7 +109,9 @@ internal sealed class Model
         {
             Clr = type,
             Rust = Names.TypeName(type),
-            Module = Names.Module(type.Namespace),
+            // A namespace named after its assembly is not said twice.
+            Module = under == null ? Names.Module(type.Namespace)
+                : under.Concat(Names.Module(type.Namespace).SkipWhile((part, i) => i == 0 && part == under[^1])).ToArray(),
             Feature = feature,
             Docs = docs,
             External = external,

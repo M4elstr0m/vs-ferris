@@ -6,6 +6,9 @@ namespace Bindgen;
 
 internal sealed partial class Emitter
 {
+    // Other mods' DLLs that are bound, which the mod's C# must then reference.
+    public List<string> Libraries { get; init; } = new();
+
     private readonly Model model;
     private readonly string output;
     private readonly Dictionary<TypeDef, StringBuilder> code = new();

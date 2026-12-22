@@ -10,6 +10,53 @@ use std::time::{Duration, Instant};
 
 const PATIENCE: Duration = Duration::from_secs(300);
 
+// Compiles the C# mod that `tests/bridge` binds and leaves its zip in that project's `libs`.
+fn build_the_other_mod(root: &Path) {
+    let source = root.join("crates/vsferris-cli/tests/otherlib");
+    let out = root.join("target/otherlib");
+    let game = std::env::var_os("VINTAGE_STORY").map_or_else(
+        || {
+            std::env::home_dir()
+                .expect("a home folder")
+                .join("Games/VintageStory/installed")
+        },
+        std::path::PathBuf::from,
+    );
+    let built = Command::new("dotnet")
+        .args([
+            "build",
+            "-c",
+            "Release",
+            "--nologo",
+            "-v",
+            "quiet",
+            "--artifacts-path",
+        ])
+        .arg(&out)
+        .arg(format!("-p:VintageStory={}", game.display()))
+        .arg(source.join("Otherlib.csproj"))
+        .status()
+        .expect("cannot run dotnet");
+    assert!(built.success(), "the other mod did not build");
+    let libs = root.join("crates/vsferris-cli/tests/bridge/libs");
+    std::fs::create_dir_all(&libs).expect("the libs folder");
+    let zip = std::fs::File::create(libs.join("otherlib_1.0.0.zip")).expect("the zip");
+    let mut zip = zip::ZipWriter::new(zip);
+    for (name, path) in [
+        ("modinfo.json", source.join("modinfo.json")),
+        (
+            "Otherlib.dll",
+            out.join("bin/Otherlib/release/Otherlib.dll"),
+        ),
+    ] {
+        zip.start_file(name, zip::write::SimpleFileOptions::default())
+            .expect("an entry");
+        zip.write_all(&std::fs::read(path).expect("a built file"))
+            .expect("written");
+    }
+    zip.finish().expect("the zip is written");
+}
+
 #[test]
 #[ignore = "needs a Vintage Story install"]
 fn mods_work_on_a_real_server() {
@@ -18,6 +65,7 @@ fn mods_work_on_a_real_server() {
     if data.exists() {
         std::fs::remove_dir_all(&data).expect("cannot clear the old test world");
     }
+    build_the_other_mod(&root);
     let mut server = Command::new(env!("CARGO_BIN_EXE_vsferris"))
         .current_dir(&root)
         .args([
@@ -25,6 +73,7 @@ fn mods_work_on_a_real_server() {
             "examples/smoke",
             "examples/sting",
             "examples/tour",
+            "crates/vsferris-cli/tests/bridge",
             "--port",
             "42499",
         ])
@@ -90,7 +139,7 @@ fn mods_work_on_a_real_server() {
     assert!(errors.is_empty(), "{errors:#?}");
     let failures: Vec<&String> = log
         .iter()
-        .filter(|line| line.contains("SMOKE FAIL"))
+        .filter(|line| line.contains("SMOKE FAIL") || line.contains("BRIDGE FAIL"))
         .collect();
     assert!(failures.is_empty(), "{failures:#?}");
     for expected in [
@@ -102,6 +151,7 @@ fn mods_work_on_a_real_server() {
         "AI task starts",
         "AI task keeps running",
         "args [\"one\", \"two\"]",
+        "BRIDGE ok: members of a generic base class",
     ] {
         assert!(
             log.iter().any(|line| line.contains(expected)),

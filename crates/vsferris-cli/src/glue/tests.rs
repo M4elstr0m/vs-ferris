@@ -61,6 +61,7 @@ fn every_binding_compiles() {
             .collect(),
         signatures: Vec::new(),
         exports: read("exports.txt"),
+        libraries: Vec::new(),
     };
     let namespace = "VsFerris.everything";
     let glue = super::generate(&interface, namespace).expect("glue for every binding");
@@ -73,6 +74,7 @@ fn every_binding_compiles() {
             ("GuestModule.g.cs", stand_in(&interface.exports, namespace)),
             ("Glue.g.cs", glue),
         ],
+        &[],
     )
     .expect("the sources are written");
     build::compile_csharp(&work, "everything", &game::install_dir().expect("the game"))

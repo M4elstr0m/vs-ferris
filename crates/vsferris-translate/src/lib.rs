@@ -56,6 +56,8 @@ pub struct Interface {
     pub signatures: Vec<Signature>,
     /// Exported function names, in the order [`export_member`] numbers them.
     pub exports: Vec<String>,
+    /// DLLs besides the game's that the module's C# must reference.
+    pub libraries: Vec<String>,
 }
 
 /// The C# types of one imported function.
@@ -91,6 +93,7 @@ pub fn interface(wasm: &[u8]) -> Result<Interface> {
             .iter()
             .map(|(name, _)| (*name).to_owned())
             .collect(),
+        libraries: module.libraries,
     })
 }
 

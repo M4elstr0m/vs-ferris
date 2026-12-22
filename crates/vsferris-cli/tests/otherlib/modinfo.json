@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "otherlib",
+  "name": "otherlib",
+  "version": "1.0.0",
+  "authors": ["vs-ferris"],
+  "description": "Stands for another C# mod in the tests",
+  "dependencies": { "game": "1.22.0" }
+}
