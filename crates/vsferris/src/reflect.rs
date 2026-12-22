@@ -125,10 +125,34 @@ fn member(
     })
 }
 
+// The host reads the number of type arguments after a backtick, and finds them first among the
+// values.
+fn generic_member(
+    target: u32,
+    on_type: u32,
+    method: &str,
+    types: &[Type],
+    values: &[Object],
+) -> Option<Object> {
+    let name = format!("{method}`{}", types.len());
+    let all: Vec<Object> = types
+        .iter()
+        .map(|t| t.as_object().clone())
+        .chain(values.iter().cloned())
+        .collect();
+    member(target, on_type, 0, &name, &all)
+}
+
 impl Object {
     /// Calls a method by name, public or not.
     pub fn call_dynamic(&self, method: &str, values: &[Object]) -> Option<Object> {
         member(raw(self), 0, 0, method, values)
+    }
+
+    /// Calls a generic method by name, choosing its type arguments: C#'s
+    /// `object.Method<A, B>(values)`.
+    pub fn call_generic(&self, method: &str, types: &[Type], values: &[Object]) -> Option<Object> {
+        generic_member(raw(self), 0, method, types, values)
     }
 
     /// Reads a field or property by name, public or not.
@@ -168,6 +192,15 @@ impl Type {
 
     pub fn call_static(&self, method: &str, values: &[Object]) -> Option<Object> {
         member(0, raw(self), 0, method, values)
+    }
+
+    pub fn call_static_generic(
+        &self,
+        method: &str,
+        types: &[Type],
+        values: &[Object],
+    ) -> Option<Object> {
+        generic_member(0, raw(self), method, types, values)
     }
 
     pub fn get_static(&self, name: &str) -> Option<Object> {

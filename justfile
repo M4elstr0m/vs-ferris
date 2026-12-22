@@ -35,8 +35,8 @@ bindings:
 smoke:
     cargo test --package vsferris-cli --test server -- --ignored --nocapture
 
-# Time the calls between Rust and the game on a local server, which then stops (needs the game).
 # The variable makes .NET optimise hot code at once, as a server that has settled has done.
+# Time calls between Rust and the game on a local server, which then stops (needs the game)
 bench $DOTNET_TC_CallCountingDelayMs="0":
     {{ vsferris }} server examples/bench --port 42498 --data-path target/vsferris-bench
 

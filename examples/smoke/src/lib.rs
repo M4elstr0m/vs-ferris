@@ -51,6 +51,7 @@ impl Smoke {
         api.event().register_callback(on(Self::run_checks), 3000);
 
         check_storage();
+        check_assets(&api);
         check_collections();
         check_reflection();
 
@@ -241,6 +242,24 @@ fn check_storage() {
     );
 }
 
+#[derive(Deserialize)]
+struct Quest {
+    title: String,
+    reward: u32,
+}
+
+fn check_assets(api: &ICoreAPI) {
+    check(
+        "JSON asset",
+        storage::load_asset::<Quest>(api, "smoke:config/quests/ring.json")
+            .is_some_and(|quest| quest.title == "The Ring" && quest.reward == 9),
+    );
+    check(
+        "JSON assets under a path",
+        storage::load_assets::<Quest>(api, "config/quests/").len() == 1,
+    );
+}
+
 fn check_collections() {
     let names: List<String> = ["Frodo", "Sam"].into_iter().map(String::from).collect();
     check(
@@ -253,6 +272,10 @@ fn check_collections() {
 }
 
 fn check_reflection() {
+    let strings = Type::named("System.String").expect("string");
+    let empty = Type::named("System.Array")
+        .and_then(|array| array.call_static_generic("Empty", &[strings], &[]));
+    check("call a generic method by name", empty.is_some());
     let builder = Type::named("System.Text.StringBuilder")
         .and_then(|class| class.construct(&[]))
         .expect("a StringBuilder");

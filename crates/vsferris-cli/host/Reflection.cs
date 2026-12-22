@@ -77,7 +77,16 @@ internal static partial class Vsf
         switch (operation)
         {
             case 0:
-                var (method, arguments) = Choose(Methods(type, name, target == null), values, $"{type}.{name}");
+                var candidates = Methods(type, name, target == null);
+                var tick = name.IndexOf('`');
+                if (tick >= 0)
+                {
+                    var count = int.Parse(name[(tick + 1)..]);
+                    var typeArguments = values.Take(count).Cast<Type>().ToArray();
+                    candidates = GenericMethods(type, name[..tick], target == null, typeArguments);
+                    values = values.Skip(count).ToArray();
+                }
+                var (method, arguments) = Choose(candidates, values, $"{type}.{name}");
                 return method.Invoke(target, arguments);
             case 1:
                 return Member(type, name) switch
@@ -111,6 +120,21 @@ internal static partial class Vsf
             foreach (var method in current.GetMethods(Everything | BindingFlags.DeclaredOnly))
             {
                 if (method.Name == name && method.IsStatic == isStatic && !method.ContainsGenericParameters) yield return method;
+            }
+        }
+    }
+
+    private static IEnumerable<MethodBase> GenericMethods(Type type, string name, bool isStatic, Type[] typeArguments)
+    {
+        for (var current = type; current != null; current = current.BaseType)
+        {
+            foreach (var method in current.GetMethods(Everything | BindingFlags.DeclaredOnly))
+            {
+                if (method.Name == name && method.IsStatic == isStatic && method.IsGenericMethodDefinition
+                    && method.GetGenericArguments().Length == typeArguments.Length)
+                {
+                    yield return method.MakeGenericMethod(typeArguments);
+                }
             }
         }
     }

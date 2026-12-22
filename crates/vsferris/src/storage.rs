@@ -1,8 +1,11 @@
-//! Keeping `serde` values in the save game and in mod configuration files.
+//! Keeping `serde` values in the save game and in mod configuration files, and reading them from
+//! JSON assets.
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use crate::api::common::ICoreAPI;
+use crate::api::datastructures::JsonObject;
 use crate::rt::{rt_import, str_parts, string};
 
 fn read(configuration: bool, name: &str) -> Option<String> {
@@ -35,6 +38,33 @@ fn write(configuration: bool, name: &str, value: &impl Serialize) {
             unsafe { host(configuration as i32, name.0, name.1, text.0, text.1) }
         }
         Err(error) => log::error!("cannot store {name}: {error}"),
+    }
+}
+
+/// Reads a JSON asset, such as `"mymod:config/quests.json"`, as written by any mod or the game.
+pub fn load_asset<T: DeserializeOwned>(api: &ICoreAPI, location: &str) -> Option<T> {
+    let asset = api.assets().try_get(location)?;
+    JsonObject::from_json(&asset.to_text()).to()
+}
+
+/// Reads every JSON asset whose path starts with `path`, such as `"config/quests/"`, from every
+/// mod, with where each one came from. Files that do not fit `T` are logged and left out.
+pub fn load_assets<T: DeserializeOwned>(api: &ICoreAPI, path: &str) -> Vec<(String, T)> {
+    api.assets()
+        .get_many(path)
+        .iter()
+        .filter_map(|asset| {
+            let location = asset.location()?.to_string();
+            let value = JsonObject::from_json(&asset.to_text()).to()?;
+            Some((location, value))
+        })
+        .collect()
+}
+
+impl JsonObject {
+    /// Reads this JSON, such as a block's `attributes`, into any `serde` type.
+    pub fn to<T: DeserializeOwned>(&self) -> Option<T> {
+        decode("a JSON value", Some(self.to_string()))
     }
 }
 
