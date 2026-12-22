@@ -9,6 +9,7 @@ mod dynamic;
 mod host;
 mod native;
 mod object;
+mod overrides;
 mod slot;
 
 pub use callbacks::{Handler, RustClass, class_of, closure, create, instantiate, invoke, on, this};
@@ -22,6 +23,7 @@ pub use object::{
     Arg, ArgValue, Base, HasBase, Is, Null, Object, ObjectType, Subscription, Type, TypeArgument,
     null, object, raw, raw_option, required,
 };
+pub use overrides::Overrides;
 pub use slot::{
     ArrayArg, OptionSlot, Primitive, Slot, StrArray, Writable, optional_slice, optional_str,
     optional_strs, slice_parts, str_array, str_parts, string,

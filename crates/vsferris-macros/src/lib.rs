@@ -5,7 +5,7 @@
 
 use proc_macro::TokenStream;
 use proc_macro2::Span;
-use quote::{format_ident, quote};
+use quote::{format_ident, quote, quote_spanned};
 use syn::{FnArg, Ident, ImplItem, ImplItemFn, ItemImpl, Pat, Path, Type, parse_macro_input};
 
 /// Makes a Rust type a subclass of a C# class: `#[class(Block)] impl Lantern { ... }`.
@@ -77,7 +77,14 @@ fn expand(block: &ItemImpl, base: &Ident, is_class: bool) -> proc_macro2::TokenS
             } else {
                 format_ident!("bare")
             };
-            quote! { ::vsferris::#dispatch!(@fn #method_name #mode #self_type, #name); }
+            let wanted = method_name.to_string();
+            let check = quote_spanned! {method_name.span()=>
+                const _: () = ::vsferris::#dispatch!(@overrides).check(#wanted);
+            };
+            quote! {
+                #check
+                ::vsferris::#dispatch!(@fn #method_name #mode #self_type, #name);
+            }
         });
 
     let declaration = if is_class {
