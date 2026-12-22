@@ -33,3 +33,4 @@ Each record has: status, date, context, decision, consequences.
 | [0025](0025-lean-and-shared-builds.md) | Mods share one compiled API, and new projects build lean |
 | [0026](0026-check-override-names-in-constants.md) | Override names are checked in a constant |
 | [0027](0027-in-game-tests-and-dev-commands.md) | Tests that run inside the game, and commands for daily work |
+| [0028](0028-shortcuts-for-common-tasks.md) | A few shortcuts over the generated API |

@@ -36,7 +36,7 @@ impl Sting {
             let Some(held) = slot.itemstack() else {
                 continue;
             };
-            let code = code_of(&held);
+            let code = held.code();
             if code != DULL && code != GLOWING {
                 continue;
             }
@@ -49,23 +49,14 @@ impl Sting {
                 DULL
             };
             if code != wanted
-                && let Some(item) = world.get_item(wanted)
+                && let Some(replacement) = world.item_stack(wanted, 1)
             {
-                let replacement = ItemStack::new_with_item(&item);
                 replacement.set_attributes(&held.attributes());
                 slot.set_itemstack(&replacement);
                 slot.mark_dirty();
             }
         }
     }
-}
-
-fn code_of(stack: &ItemStack) -> String {
-    stack
-        .collectible()
-        .and_then(|collectible| collectible.code())
-        .map(|code| code.to_string())
-        .unwrap_or_default()
 }
 
 fn is_enemy(code: &str) -> bool {
@@ -98,7 +89,7 @@ impl StingInfo {
         else {
             return;
         };
-        description.append_line_with_value(if code_of(&stack) == GLOWING {
+        description.append_line_with_value(if stack.code() == GLOWING {
             "It shines with a cold blue light. Something is close."
         } else {
             "An elven blade. It glows when foes are near."

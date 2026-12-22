@@ -156,6 +156,8 @@ impl Smoke {
         blocks.set_block(0, above);
         check_interface(&world, above);
 
+        check_helpers(&world, spawn);
+
         let kind = world.get_entity_type(DRIFTER).expect("the drifter type");
         let drifter = world.class_registry().create_entity(&kind);
         drifter.pos().set_pos_of_vec3d(spawn);
@@ -899,4 +901,49 @@ impl Smoke {
                 .is_some_and(|a| a.get_at("greeting").as_string() == "well met"),
         );
     }
+}
+
+// The hand-written shortcuts that need no player.
+fn check_helpers(world: &IWorldAccessor, at: Vec3d) {
+    let sticks = world.item_stack("game:stick", 3);
+    check(
+        "an item stack by code",
+        sticks
+            .as_ref()
+            .is_some_and(|stack| stack.code() == "game:stick" && stack.stacksize() == 3),
+    );
+    check(
+        "a block stack by code",
+        world
+            .item_stack("game:soil-medium-none", 1)
+            .is_some_and(|stack| stack.code() == "game:soil-medium-none"),
+    );
+    check(
+        "no stack of nothing",
+        world.item_stack("game:no-such-thing", 1).is_none(),
+    );
+    if let Some(sticks) = sticks {
+        world.drop_stack(&sticks, at);
+    }
+    world.sound_at("game:sounds/creature/drifter-aggro", at);
+    let creature = world.spawn_creature(DRIFTER, at);
+    check(
+        "a creature spawned by code",
+        creature.is_some_and(|creature| {
+            let found = creature.code().is_some_and(|code| code == DRIFTER);
+            creature.die();
+            found
+        }),
+    );
+    #[derive(Default, Serialize, Deserialize)]
+    struct Settings {
+        range: u32,
+    }
+    let first: Settings = storage::config_or_default("smoke-defaults.json");
+    storage::save_config("smoke-defaults.json", &Settings { range: 7 });
+    let second: Settings = storage::config_or_default("smoke-defaults.json");
+    check(
+        "settings with defaults",
+        first.range == 0 && second.range == 7,
+    );
 }

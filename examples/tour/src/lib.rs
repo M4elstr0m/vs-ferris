@@ -119,12 +119,7 @@ impl Horn {
         let Some(blower) = by_entity else { return };
         let world = blower.world();
         let here = blower.pos().xyz();
-        world.play_sound_at_with_location_posx_posy(
-            "game:sounds/creature/drifter-aggro",
-            here.x,
-            here.y,
-            here.z,
-        );
+        world.sound_at("game:sounds/creature/drifter-aggro", here);
         for foe in world.get_entities_around(here, 30.0, 10.0).iter() {
             if let Some(morale) = foe
                 .get_behavior("Morale")

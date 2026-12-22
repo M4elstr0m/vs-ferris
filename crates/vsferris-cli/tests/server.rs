@@ -177,6 +177,11 @@ fn mods_work_on_a_real_server() {
         "SMOKE ok: a panic is caught",
         "SMOKE ok: a C# failure is caught",
         "SMOKE ok: the rand crate works",
+        "SMOKE ok: an item stack by code",
+        "SMOKE ok: a block stack by code",
+        "SMOKE ok: no stack of nothing",
+        "SMOKE ok: a creature spawned by code",
+        "SMOKE ok: settings with defaults",
         "[hellomod] Hello, world!",
     ] {
         assert!(
