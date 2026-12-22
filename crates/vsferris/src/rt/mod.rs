@@ -2,12 +2,19 @@
 //! calls travel between the mod and the game.
 
 mod callbacks;
+mod dynamic;
 mod host;
+mod native;
 mod object;
 mod slot;
 
 pub use callbacks::{Handler, RustClass, class_of, closure, create, instantiate, invoke, on, this};
+pub use dynamic::{
+    Items, Value, boxed, callback, dynamic, no_value, optional_string_arg, out_value, string_arg,
+    subscription, value_arg, value_of,
+};
 pub use host::{Level, client_api, log, outside_game, server_api};
+pub use native::{NativeBuffer, NativePtr};
 pub use object::{
     Arg, ArgValue, Base, HasBase, Is, Null, Object, ObjectType, Subscription, Type, TypeArgument,
     null, object, raw, raw_option, required,
@@ -105,7 +112,13 @@ macro_rules! cs_class {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! cs_enum {
-    ($name:ident, $repr:ty, $cs:literal) => {
+    ($name:ident, $repr:ty, $cs:literal, [$(($value:expr, $member:literal)),*]) => {
+        impl ::core::fmt::Debug for $name {
+            fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                const NAMES: &[($repr, &str)] = &[$(($value, $member)),*];
+                $crate::rt::enum_name(f, ::core::stringify!($name), self.0, NAMES)
+            }
+        }
         impl ::core::ops::BitOr for $name {
             type Output = Self;
             fn bitor(self, other: Self) -> Self {
@@ -151,4 +164,85 @@ macro_rules! cs_enum {
             }
         }
     };
+}
+
+/// The wrapper boilerplate of one generic C# type.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! cs_generic {
+    ($name:ident<$($parameter:ident),+>, $parent:ty, $cs:literal, [$($ancestor:ty),*]) => {
+        impl<$($parameter: $crate::rt::Value),+> ::core::ops::Deref for $name<$($parameter),+> {
+            type Target = $parent;
+            #[inline]
+            fn deref(&self) -> &$parent {
+                &self.0
+            }
+        }
+        impl<$($parameter: $crate::rt::Value),+> $crate::rt::ObjectType for $name<$($parameter),+> {
+            const CS_NAME: &'static str = $cs;
+            fn from_object(object: $crate::rt::Object) -> Self {
+                Self(
+                    <$parent as $crate::rt::ObjectType>::from_object(object),
+                    ::core::marker::PhantomData,
+                )
+            }
+            fn as_object(&self) -> &$crate::rt::Object {
+                $crate::rt::ObjectType::as_object(&self.0)
+            }
+            fn into_object(self) -> $crate::rt::Object {
+                $crate::rt::ObjectType::into_object(self.0)
+            }
+        }
+        impl<$($parameter: $crate::rt::Value),+> ::core::convert::From<$crate::rt::Object>
+            for $name<$($parameter),+>
+        {
+            fn from(object: $crate::rt::Object) -> Self {
+                $crate::rt::ObjectType::from_object(object)
+            }
+        }
+        impl<$($parameter: $crate::rt::Value),+> ::core::clone::Clone for $name<$($parameter),+> {
+            fn clone(&self) -> Self {
+                Self(::core::clone::Clone::clone(&self.0), ::core::marker::PhantomData)
+            }
+        }
+        impl<$($parameter: $crate::rt::Value),+> ::core::fmt::Debug for $name<$($parameter),+> {
+            fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                ::core::fmt::Debug::fmt(&self.0, f)
+            }
+        }
+        impl<$($parameter: $crate::rt::Value),+> $crate::rt::Is<$name<$($parameter),+>>
+            for $name<$($parameter),+> {}
+        impl<$($parameter: $crate::rt::Value),+> $crate::rt::Is<$crate::rt::Object>
+            for $name<$($parameter),+> {}
+        $(impl<T: $crate::rt::Value> $crate::rt::Is<$ancestor> for $name<T> {})*
+    };
+}
+
+/// An enum value by its name, flags by all of theirs, anything else by its number.
+#[doc(hidden)]
+pub fn enum_name<T: Copy + Into<i64>>(
+    f: &mut std::fmt::Formatter<'_>,
+    of: &str,
+    value: T,
+    names: &[(T, &str)],
+) -> std::fmt::Result {
+    let value = value.into();
+    if let Some((_, name)) = names.iter().find(|(known, _)| (*known).into() == value) {
+        return write!(f, "{of}::{name}");
+    }
+    let mut left = value;
+    let mut flags = Vec::new();
+    for (known, name) in names.iter().rev() {
+        let known = (*known).into();
+        if known != 0 && left & known == known {
+            left &= !known;
+            flags.push(*name);
+        }
+    }
+    if left == 0 && !flags.is_empty() {
+        flags.reverse();
+        write!(f, "{of}({})", flags.join(" | "))
+    } else {
+        write!(f, "{of}({value})")
+    }
 }

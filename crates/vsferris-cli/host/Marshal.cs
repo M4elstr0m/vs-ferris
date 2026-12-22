@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Buffers.Binary;
 using System.Collections;
 using System.Collections.Generic;
@@ -46,6 +47,25 @@ internal static partial class Vsf
     /// <summary>Reads a string Rust keeps ownership of.</summary>
     public static string Str(int pointer, int length) =>
         length == Null ? null : length == 0 ? "" : Encoding.UTF8.GetString(At(pointer, length));
+
+    private static readonly ConcurrentDictionary<long, string> Literals = new();
+
+    // For what Rust declares `&'static str`: it never moves or changes, so it is decoded once.
+    public static string Literal(int pointer, int length) =>
+        Literals.TryGetValue((long)pointer << 32 | (uint)length, out var known)
+            ? known
+            : Literals.GetOrAdd((long)pointer << 32 | (uint)length, Str(pointer, length));
+
+    public static string[] LiteralList(int pointer, int length)
+    {
+        var result = new string[length];
+        for (var i = 0; i < length; i++)
+        {
+            var packed = Slot(pointer + i * 8);
+            result[i] = Literal((int)(packed >> 32), unchecked((int)packed));
+        }
+        return result;
+    }
 
     private static long PackString(string value)
     {
@@ -262,7 +282,9 @@ internal static partial class Vsf
         if (value == null || to.IsInstanceOfType(value)) return value;
         var target = Nullable.GetUnderlyingType(to) ?? to;
         if (target.IsInstanceOfType(value)) return value;
+        if (value is RustCallback callback && typeof(Delegate).IsAssignableFrom(target)) return callback.As(target);
         if (target.IsEnum) return Enum.ToObject(target, value);
+        if (value is IntPtr handle && target == typeof(UIntPtr)) return unchecked((UIntPtr)(ulong)(long)handle);
         if (value is IConvertible && typeof(IConvertible).IsAssignableFrom(target)) return System.Convert.ChangeType(value, target);
 
         if (value is IDictionary map)
@@ -337,6 +359,7 @@ internal static partial class Vsf
             case 'd': PutDouble(slot, System.Convert.ToDouble(value)); return;
             case '$': PutString(slot, value?.ToString()); return;
             case 'e': case 'E': Put(slot, value == null ? 0 : System.Convert.ToInt64(value)); return;
+            case 'p': Put(slot, value is UIntPtr unsigned ? unchecked((long)(ulong)unsigned) : value is IntPtr address ? (long)address : 0); return;
             case 'V':
                 if (code.EndsWith("Vec3d}")) PutValue(slot, (Vec3d)value);
                 else if (code.EndsWith("Vec3f}")) PutValue(slot, (Vec3f)value);
@@ -405,6 +428,7 @@ internal static partial class Vsf
             case 'd': return SlotDouble(slot);
             case '$': return BorrowString(slot);
             case 'e': case 'E': return Enum.ToObject(Named(code[2..^1]), Slot(slot));
+            case 'p': return (IntPtr)Slot(slot);
             case 'V':
                 if (code.EndsWith("Vec3d}")) return SlotVec3d(slot);
                 if (code.EndsWith("Vec3f}")) return SlotVec3f(slot);

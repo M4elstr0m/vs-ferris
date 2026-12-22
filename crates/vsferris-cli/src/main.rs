@@ -27,6 +27,15 @@ enum Action {
         /// Folder to create; its name becomes the mod id.
         path: PathBuf,
     },
+    /// Make the current folder, or another one, a mod project with a hello world.
+    Init {
+        /// The folder; other files in it are left alone.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// The mod id, if the folder's name should not be it.
+        #[arg(long)]
+        id: Option<String>,
+    },
     /// Build a mod into a zip ready for the game.
     Build {
         /// The mod project folder.
@@ -58,7 +67,8 @@ enum Action {
 
 fn main() -> Result<()> {
     match Cli::parse().action {
-        Action::New { path } => scaffold::create(&path),
+        Action::New { path } => scaffold::new(&path),
+        Action::Init { path, id } => scaffold::init(&path, id.as_deref()),
         Action::Build { path } => {
             let zip = build::build(&path, &game::install_dir()?)?;
             println!("Built {}", zip.display());

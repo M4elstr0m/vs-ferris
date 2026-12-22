@@ -12,7 +12,7 @@ internal sealed partial class GuestModule
     private static object Object(int handle) => handle == 0 ? null : Vsf.Get(handle);
 
     private int rt_is(int target, int name, int length) =>
-        Vsf.Named(Vsf.Str(name, length)).IsInstanceOfType(Vsf.Get(target)) ? 1 : 0;
+        Vsf.Is(Vsf.Get(target), Vsf.Named(Vsf.Literal(name, length))) ? 1 : 0;
 
     private int rt_instance_of(int target) => Vsf.Get(target) is IVsfObject made ? made.Instance : 0;
 
@@ -79,10 +79,10 @@ internal sealed partial class GuestModule
 
     private int rt_find_type(int name, int length) => Vsf.Add(Vsf.TryNamed(Vsf.Str(name, length)));
 
-    private int rt_box(int code, int length, int slots) => Vsf.Add(Vsf.ReadOptional(Vsf.Str(code, length), slots));
+    private int rt_box(int code, int length, int slots) => Vsf.Add(Vsf.ReadOptional(Vsf.Literal(code, length), slots));
 
     private void rt_unbox(int target, int code, int length, int slots) =>
-        Vsf.WriteOptional(Vsf.Str(code, length), slots, Vsf.Get(target));
+        Vsf.WriteOptional(Vsf.Literal(code, length), slots, Vsf.Get(target));
 
     private int rt_reflect(int target, int onType, int operation, int name, int length, int values, int count)
     {

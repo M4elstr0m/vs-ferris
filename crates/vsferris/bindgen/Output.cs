@@ -13,7 +13,7 @@ internal sealed partial class Emitter
     private void WriteBindings()
     {
         var root = new Module();
-        foreach (var type in model.Types.Concat(model.Enums).OrderBy(t => t.Path, StringComparer.Ordinal))
+        foreach (var type in model.Types.Concat(model.Enums).Concat(model.Wrappers.Values).OrderBy(t => t.Path, StringComparer.Ordinal))
         {
             var module = root;
             foreach (var part in type.Module)
@@ -64,8 +64,22 @@ internal sealed partial class Emitter
         File.WriteAllText(Path.Combine(output, "check.rs"), "// @generated: overrides every member once.\n" + checkRust);
     }
 
+    // Written by hand in `microblock.rs`.
+    private static readonly string[] ByHand =
+    {
+        "Vintagestory.GameContent.BlockEntityMicroBlock+GenFaceInfo",
+        "Vintagestory.GameContent.BlockEntityMicroBlock+GenPlaneInfo",
+        "Vintagestory.GameContent.BlockEntityMicroBlock.GenCuboidMesh",
+    };
+
     private void WriteReport()
     {
+        foreach (var skip in model.Skipped.Where(s => ByHand.Contains(s.Member)).ToList())
+        {
+            model.Skipped.Remove(skip);
+            if (skip.Reason == "type is marked unusable") continue;
+            coverage[skip.Assembly][1]++;
+        }
         var text = new StringBuilder("# Binding coverage\n\nPublic and protected members of each assembly, as the generator saw them.\n\n");
         text.Append("| Assembly | Members | Bound | Coverage |\n|---|---|---|---|\n");
         var total = new int[2];
@@ -78,8 +92,9 @@ internal sealed partial class Emitter
         text.Append($"| **All** | {total[0]} | {total[1]} | {100.0 * total[1] / Math.Max(1, total[0]):F1}% |\n\n");
         text.Append($"Types bound: {model.Types.Count} classes, structs and interfaces, {model.Enums.Count} enums. ");
         text.Append($"Host functions: {imports.Count}.\n\n## Not bound\n\n");
-        text.Append("Generic methods and types are reachable through reflection (`call_generic`, `Type::generic`). ");
-        text.Append("Members that take or return pointers or stack-only types are not reachable.\n\n");
+        text.Append(model.Skipped.Count == 0
+            ? "Nothing.\n\n"
+            : "What is left can be reached through reflection, or not from any code.\n\n");
         foreach (var group in model.Skipped.GroupBy(s => s.Reason).OrderByDescending(g => g.Count()))
         {
             text.Append($"### {group.Key} ({group.Count()})\n\n");

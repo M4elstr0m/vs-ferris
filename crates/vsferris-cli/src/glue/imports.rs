@@ -296,11 +296,16 @@ fn argument(
                 types::cast(name, &object)
             }
         }
-        Code::Generic(_) => {
+        Code::Generic(_) | Code::Open(_) => {
             let handle = signature.add("int");
             format!("Vsf.Get({handle})")
         }
-        Code::Scalar(_) | Code::Enum { .. } => {
+        Code::TypeToken(_) => {
+            let handle = signature.add("int");
+            format!("(Type)Vsf.Get({handle})")
+        }
+        Code::Span { .. } => bail!("a span parameter outside an override"),
+        Code::Scalar(_) | Code::Enum { .. } | Code::Pointer(_) => {
             let value = signature.add(types::wasm(code));
             types::lift(code, &value)
         }
@@ -459,6 +464,8 @@ impl Imports {
 
         let call = if generic {
             self.generic(&binding, &type_names, &arguments, &mut before)
+        } else if binding.kind == "BX" {
+            base_generic(&binding, &arguments)
         } else if binding.is_base() {
             self.base_call(&binding, &arguments)
         } else if binding.kind == "A" || binding.kind == "a" {
@@ -504,14 +511,15 @@ impl Imports {
         let (returns, statement) = match result {
             Code::Void => ("void", format!("{call};")),
             Code::Text => ("long", format!("return Vsf.Pack({call});")),
-            Code::Vector(_) | Code::Array(_) | Code::Nullable(_) => {
+            Code::Vector(_) | Code::Array(_) | Code::Nullable(_) | Code::Span { .. } => {
                 let address = signature.add("int");
                 ("void", types::write(result, &address, &call))
             }
-            Code::Object(_) | Code::Generic(_) | Code::Delegate { .. } => {
+            Code::Object(_) | Code::Generic(_) | Code::Open(_) | Code::Delegate { .. } => {
                 ("int", format!("return Vsf.Add({call});"))
             }
-            Code::Scalar(_) | Code::Enum { .. } => (
+            Code::TypeToken(_) => bail!("an unexpected result type"),
+            Code::Scalar(_) | Code::Enum { .. } | Code::Pointer(_) => (
                 types::wasm(result),
                 format!("return {};", types::lower(result, &call)),
             ),
@@ -644,6 +652,27 @@ impl Imports {
             binding.what(),
         );
         Ok(())
+    }
+}
+
+// The type arguments of a generic `base.` call only arrive at run time.
+fn base_generic(binding: &Binding, arguments: &[Argument]) -> String {
+    let (types, values): (Vec<&Argument>, Vec<&Argument>) = arguments
+        .iter()
+        .partition(|a| matches!(a.code, Code::TypeToken(_)));
+    let list = |items: Vec<&Argument>| {
+        let items: Vec<&str> = items.iter().map(|a| a.value.as_str()).collect();
+        items.join(", ")
+    };
+    let name = binding.member.split('<').next().unwrap_or(binding.member);
+    let call = format!(
+        "Vsf.CallBase(Vsf.Get(p0), \"{name}\", new Type[] {{ {} }}, new object[] {{ {} }})",
+        list(types),
+        list(values)
+    );
+    match &binding.result {
+        Code::Object(_) | Code::Open(_) | Code::Void => call,
+        code => format!("({}){call}", types::name(code)),
     }
 }
 

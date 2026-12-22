@@ -5,6 +5,8 @@ use std::cell::Cell;
 
 use serde::{Deserialize, Serialize};
 use vsferris::api::client::{ElementBounds, ElementStdBounds, GlKeys, GuiElementSwitch};
+use vsferris::api::datastructures::FastSmallDictionary;
+use vsferris::api::util::ArrayExtensions;
 use vsferris::game_content::{EnumMapAppSide, IWorldMapManager, WorldMapManager};
 use vsferris::prelude::*;
 use vsferris::{patch, storage};
@@ -35,10 +37,7 @@ impl Tour {
         api.register_entity_behavior_class("Morale", &class_of::<Morale>());
         api.register_block_entity_class("Watchfire", &class_of::<Watchfire>());
         AiTaskRegistry::register::<Stalk>("stalk");
-        if let Some(maps) = api
-            .mod_loader()
-            .and_then(|loader| loader.get_mod_system_as::<WorldMapManager>())
-        {
+        if let Some(maps) = api.mod_loader().get_mod_system_as::<WorldMapManager>() {
             maps.register_map_layer::<Realms>("realms", 0.6);
         }
         WARNINGS.register(&api);
@@ -254,11 +253,7 @@ fn prey(task: &AiTaskBase) -> Option<Entity> {
     task.world()
         .get_entities_around(here, 24.0, 6.0)
         .iter()
-        .find(|other| {
-            other
-                .code()
-                .is_some_and(|code| code.to_string() == "game:player")
-        })
+        .find(|other| other.code().is_some_and(|code| code == "game:player"))
 }
 
 /// A piece of HUD.
@@ -349,7 +344,7 @@ fn plan_a_route(api: &ICoreServerAPI, costs: Vec<Vec<u32>>) {
 fn greet_another_mod(api: &ICoreServerAPI) {
     let outcome = try_call(|| {
         api.mod_loader()
-            .and_then(|loader| loader.get_mod_system("Other.ModSystem"))
+            .get_mod_system("Other.ModSystem")
             .and_then(|system| system.call_dynamic("Greet", &["hello".into()]))
     });
     if let Err(error) = outcome {
@@ -367,4 +362,17 @@ impl Toggle {}
 #[allow(dead_code)]
 fn a_toggle(api: ICoreClientAPI, bounds: ElementBounds) -> GuiElementSwitch {
     Toggle.instantiate(api, |on| info!("toggled: {on}"), Some(bounds), 30.0, 4.0)
+}
+
+/// The standard library works, and generics take their types from Rust.
+#[allow(dead_code)]
+fn keep_a_ledger(api: &ICoreServerAPI) -> std::io::Result<()> {
+    let folder = std::path::PathBuf::from(api.get_or_create_data_path("tour"));
+    std::fs::write(folder.join("ledger.txt"), "opened\n")?;
+
+    let seen = FastSmallDictionary::<String, i32>::new(4);
+    seen.add_with_key_value(&"orc".to_owned(), &3);
+    let sorted = ArrayExtensions::contains_as(&[1, 2, 3], &2);
+    info!("{:?} orcs, {sorted}", seen.get_at(&"orc".to_owned()));
+    Ok(())
 }

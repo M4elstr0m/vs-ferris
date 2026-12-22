@@ -6,10 +6,14 @@ use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use vsferris::api::common::EnumInteractMode;
+use vsferris::api::datastructures::{FastSmallDictionary, JsonObject};
 use vsferris::api::math_tools::IRandom;
 use vsferris::api::server::{EnumWorldGenPass, ITreeGenerator, TreeGenParams};
+use vsferris::api::util::{ArrayExtensions, ObjectCacheUtil};
+use vsferris::game_content::RefList;
 use vsferris::game_content::{EnumMapAppSide, IWorldMapManager, WorldMapManager};
 use vsferris::prelude::*;
+use vsferris::rt::NativeBuffer;
 use vsferris::{patch, storage};
 
 const DRIFTER: &str = "game:drifter-normal";
@@ -52,9 +56,9 @@ impl Smoke {
         api.register_block_entity_class("SmokeWatch", &class_of::<Watch>());
         AiTaskRegistry::register::<Patrol>("smokepatrol");
         api.register_entity("SmokeNpc", &class_of::<Npc>());
+        api.register_item_class("SmokeThing", &class_of::<Thing>());
         // A layer of the world map, chosen by type as C# does.
         api.mod_loader()
-            .expect("the mod loader")
             .get_mod_system_as::<WorldMapManager>()
             .expect("the world map")
             .register_map_layer::<Realms>("smokerealms", 2.0);
@@ -88,6 +92,11 @@ impl Smoke {
         check_assets(&api);
         check_collections();
         check_reflection();
+        check_std(&api);
+        check_idioms();
+        check_generics(&api);
+        check_native_memory();
+        check_patch_kinds();
 
         let commands = api.chat_commands();
         commands
@@ -153,9 +162,7 @@ impl Smoke {
         world.spawn_entity(&drifter);
         check(
             "entity code",
-            drifter
-                .code()
-                .is_some_and(|code| code.to_string() == DRIFTER),
+            drifter.code().is_some_and(|code| code == DRIFTER),
         );
         check(
             "entity position",
@@ -198,7 +205,7 @@ impl Smoke {
         );
 
         let stick = world.get_item("game:stick").expect("the stick item");
-        let stack = ItemStack::new_with_by_item(&stick, 3);
+        let stack = ItemStack::new_with_item_and_stacksize(&stick, 3);
         check(
             "spawn item",
             world.spawn_item_entity_by_position(&stack, spawn).is_some(),
@@ -208,6 +215,7 @@ impl Smoke {
             (0.0..48.0).contains(&world.calendar().hour_of_day()),
         );
         check("no players online", world.all_online_players().is_empty());
+        check_generic_override(&world);
         check_patching(&stack);
         keep_patching();
         *self.renamed.borrow_mut() = Some(stack);
@@ -325,6 +333,202 @@ fn check_collections() {
     let ages: Map<String, i32> = Map::new();
     ages.insert(&"Frodo".to_owned(), &50);
     check("map", ages.get(&"Frodo".to_owned()) == Some(50));
+}
+
+// What a C# mod does with .NET, a Rust mod does with its standard library.
+fn check_std(api: &ICoreAPI) {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+    println!("SMOKE ok: println reaches the log");
+    eprintln!("standard error arrives too");
+
+    let folder = std::path::PathBuf::from(api.get_or_create_data_path("smoke"));
+    let file = folder.join("notes.txt");
+    let written = std::fs::write(&file, "one two").and_then(|()| {
+        let mut more = std::fs::OpenOptions::new().append(true).open(&file)?;
+        more.write_all(b" three")?;
+        let mut text = String::new();
+        let mut reader = std::fs::File::open(&file)?;
+        reader.seek(SeekFrom::Start(4))?;
+        reader.read_to_string(&mut text)?;
+        Ok(text)
+    });
+    check(
+        "std::fs reads and writes",
+        written.as_deref().ok() == Some("two three"),
+    );
+    check(
+        "std::fs metadata",
+        std::fs::metadata(&file).is_ok_and(|m| m.len() == 13 && m.is_file()),
+    );
+    let nested = folder.join("a/b");
+    let listed = std::fs::create_dir_all(&nested)
+        .and_then(|()| std::fs::rename(&file, nested.join("moved.txt")))
+        .and_then(|()| {
+            std::fs::read_dir(&nested)?
+                .map(|entry| Ok(entry?.file_name().to_string_lossy().into_owned()))
+                .collect::<std::io::Result<Vec<_>>>()
+        });
+    check(
+        "std::fs directories",
+        listed.as_ref().is_ok_and(|names| names == &["moved.txt"]),
+    );
+    check(
+        "std::fs removes",
+        std::fs::remove_dir_all(folder.join("a")).is_ok() && !nested.exists(),
+    );
+    check(
+        "a missing file is an error",
+        std::fs::read(folder.join("none")).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
+    );
+
+    let before = Instant::now();
+    std::thread::sleep(Duration::from_millis(15));
+    check(
+        "std::time::Instant",
+        before.elapsed() >= Duration::from_millis(10),
+    );
+    check(
+        "std::time::SystemTime",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .is_ok_and(|since| since.as_secs() > 1_700_000_000),
+    );
+    check(
+        "std::env",
+        std::env::var("PWD").is_ok_and(|dir| !dir.is_empty()),
+    );
+    let set: std::collections::HashSet<u32> = (0..100).collect();
+    check("std's random hasher", set.len() == 100);
+}
+
+// The conversions and printing that make the API read like C#.
+fn check_idioms() {
+    let code = AssetLocation::new_with_domain_path("game", "stick");
+    check(
+        "a code compares with text",
+        code == "game:stick" && code == "stick",
+    );
+    check(
+        "an enum prints its name",
+        format!("{:?}", EnumChatType::Notification) == "EnumChatType::Notification",
+    );
+    let names: List<String> = ["Merry", "Pippin"].into_iter().map(String::from).collect();
+    let mut joined = String::new();
+    for name in &names {
+        joined.push_str(&name);
+    }
+    check("a list in a for loop", joined == "MerryPippin");
+    check(
+        "a message is a command result",
+        TextCommandResult::from("done").status_message() == "done",
+    );
+}
+
+// What needs a type argument chosen in Rust.
+fn check_generics(api: &ICoreAPI) {
+    let small = FastSmallDictionary::<String, i32>::new(2);
+    let one = "one".to_owned();
+    small.add_with_key_value(&one, &1);
+    check(
+        "a generic type",
+        small.count() == 1 && small.get_at(&one) == Some(1),
+    );
+
+    let list = RefList::<i32>::new(2);
+    list.add(&7);
+    check(
+        "a generic type returning references",
+        list.get_at(0) == Some(7),
+    );
+
+    check(
+        "a generic method",
+        ArrayExtensions::contains_as(&[1, 2, 3], &2) && !ArrayExtensions::contains_as(&[1], &2),
+    );
+    let mut values = [0, 0, 0];
+    ArrayExtensions::fill(&mut values, &7);
+    check("a generic method writes back", values == [7, 7, 7]);
+
+    let made = Rc::new(Cell::new(0));
+    let answers: Vec<Option<String>> = (0..2)
+        .map(|_| {
+            let made = made.clone();
+            ObjectCacheUtil::get_or_create(api, "smoke:cached", move || {
+                made.set(made.get() + 1);
+                "cached".to_owned()
+            })
+        })
+        .collect();
+    check(
+        "a generic method taking a closure",
+        made.get() == 1 && answers.iter().all(|a| a.as_deref() == Some("cached")),
+    );
+}
+
+fn check_native_memory() {
+    let buffer = NativeBuffer::from_slice(&[1i32, 2, 3]);
+    let mut tail = [0i32; 2];
+    // SAFETY: the last two of the three numbers just written.
+    unsafe { buffer.ptr().offset(4).read(&mut tail) };
+    check(
+        "native memory",
+        tail == [2, 3] && buffer.to_vec() == [1, 2, 3],
+    );
+}
+
+fn check_patch_kinds() {
+    let failed = Rc::new(Cell::new(false));
+    let seen = failed.clone();
+    let parse = "Vintagestory.API.Datastructures.JsonObject";
+    let finalizer = patch::method(parse, "FromJson").finalizer(move |call| {
+        if call.exception().is_some() {
+            seen.set(true);
+            call.set_exception(None);
+            call.set_result(JsonObject::from_json("{}").into_object());
+        }
+    });
+    let outcome = try_call(|| JsonObject::from_json("{"));
+    check(
+        "a finalizer swallows an exception",
+        outcome.is_ok() && failed.get(),
+    );
+    finalizer.cancel();
+
+    let instructions = Rc::new(Cell::new(0));
+    let count = instructions.clone();
+    let transpiler = patch::method(parse, "FromJson").transpiler(move |code| count.set(code.len()));
+    check("a transpiler sees the instructions", instructions.get() > 0);
+    check(
+        "a transpiled method still works",
+        try_call(|| JsonObject::from_json("{}")).is_ok(),
+    );
+    transpiler.cancel();
+}
+
+fn check_generic_override(world: &IWorldAccessor) {
+    let thing = world.get_item("smoke:thing").expect("the thing");
+    let found = thing.get_collectible_interface::<Item>();
+    check(
+        "a generic virtual method written in Rust",
+        found.is_some_and(|found| found.item_id() == thing.item_id()),
+    );
+}
+
+/// An item that answers for whatever interface is asked of it.
+#[derive(Default)]
+struct Thing;
+
+#[vsferris::class(Item)]
+impl Thing {
+    fn get_collectible_interface(&self, this: &Item, asked: Type) -> Option<Object> {
+        // The game asks for its own interfaces while it loads; only answer for what this is.
+        asked
+            .to_string()
+            .ends_with("Common.Item")
+            .then(|| this.clone().into_object())
+    }
 }
 
 fn check_reflection() {
@@ -666,7 +870,7 @@ impl Smoke {
         let found = self.generated.get().is_some_and(|(x, z)| {
             let pos = BlockPos::new(x * 32, DEPTH, z * 32);
             let block = world.block_accessor().get_block_by_pos(pos);
-            block.code().is_some_and(|code| code.to_string() == PLANTED)
+            block.code().is_some_and(|code| code == PLANTED)
         });
         check("world generation from rust", found);
 

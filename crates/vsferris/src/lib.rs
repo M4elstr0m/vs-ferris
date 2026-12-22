@@ -33,13 +33,14 @@
 extern crate self as vsferris;
 
 pub mod collections;
+mod conveniences;
 mod errors;
 pub mod math;
+#[cfg(feature = "survival")]
+pub mod microblock;
 pub mod network;
 pub mod patch;
 pub mod prelude;
-#[cfg(target_arch = "wasm32")]
-mod random;
 pub mod reflect;
 pub mod rt;
 pub mod storage;

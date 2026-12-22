@@ -1,5 +1,6 @@
 //! C# collections, used in place: changes are seen by the game.
 
+use std::borrow::Borrow;
 use std::fmt;
 use std::marker::PhantomData;
 use std::ops::Deref;
@@ -84,7 +85,7 @@ macro_rules! wrapper {
 }
 
 // The host builds a collection of exactly these C# types, so that it can be passed on as is.
-fn create<T: ObjectType>(kind: i32, key: &str, value: &str) -> T {
+fn create<T: ObjectType>(kind: i32, key: &'static str, value: &'static str) -> T {
     let host = rt_import!(
         "new_collection",
         fn(kind: i32, key: u32, key_length: u32, value: u32, value_length: u32) -> u32
@@ -197,12 +198,66 @@ impl<T: OptionSlot> List<T> {
     }
 
     /// The elements in order, skipping `null` ones.
-    pub fn iter(&self) -> impl Iterator<Item = T> + '_ {
-        (0..self.len()).filter_map(|index| self.get(index))
+    pub fn iter(&self) -> Iter<T, &Self> {
+        Iter::new(self)
     }
 
     pub fn to_vec(&self) -> Vec<T> {
         self.iter().collect()
+    }
+}
+
+/// The elements of a [`List`], in order, skipping `null` ones.
+pub struct Iter<T, L> {
+    list: L,
+    index: usize,
+    length: usize,
+    items: PhantomData<T>,
+}
+
+impl<T: OptionSlot, L: Borrow<List<T>>> Iter<T, L> {
+    fn new(list: L) -> Self {
+        let length = list.borrow().len();
+        Self {
+            list,
+            index: 0,
+            length,
+            items: PhantomData,
+        }
+    }
+}
+
+impl<T: OptionSlot, L: Borrow<List<T>>> Iterator for Iter<T, L> {
+    type Item = T;
+
+    fn next(&mut self) -> Option<T> {
+        while self.index < self.length {
+            self.index += 1;
+            if let Some(item) = self.list.borrow().get(self.index - 1) {
+                return Some(item);
+            }
+        }
+        None
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (0, Some(self.length - self.index))
+    }
+}
+
+impl<T: OptionSlot> IntoIterator for List<T> {
+    type Item = T;
+    type IntoIter = Iter<T, Self>;
+    fn into_iter(self) -> Self::IntoIter {
+        Iter::new(self)
+    }
+}
+
+impl<'a, T: OptionSlot> IntoIterator for &'a List<T> {
+    type Item = T;
+    type IntoIter = Iter<T, &'a List<T>>;
+    fn into_iter(self) -> Self::IntoIter {
+        Iter::new(self)
     }
 }
 

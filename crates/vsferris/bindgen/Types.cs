@@ -29,6 +29,7 @@ internal static class Types
         Shape.F32 => "f32",
         Shape.F64 => "f64",
         Shape.Char => "char",
+        Shape.Pointer => "crate::rt::NativePtr",
         Shape.Str => "String",
         Shape.Enum => kind.Def?.Path ?? (kind.Is64BitEnum ? "i64" : "i32"),
         Shape.Value => "crate::math::" + kind.Clr.Name,
@@ -44,6 +45,8 @@ internal static class Types
 
     private static string ObjectPath(Kind kind)
     {
+        if (kind.Def is { IsGeneric: true })
+            return kind.Def.Path + "<" + string.Join(", ", kind.Items.Select(Bare)) + ">";
         if (kind.Def != null) return kind.Def.Path;
         return kind.Clr == typeof(Type) ? "crate::rt::Type" : "crate::rt::Object";
     }
@@ -73,7 +76,8 @@ internal static class Types
 
     /// <summary>Interfaces the game never hands over as null.</summary>
     public static bool IsService(Type type) =>
-        type.IsInterface && ServiceSuffixes.Any(suffix => type.Name.EndsWith(suffix, StringComparison.Ordinal));
+        type.IsInterface && (type.Name == "IModLoader"
+            || ServiceSuffixes.Any(suffix => type.Name.Split('`')[0].EndsWith(suffix, StringComparison.Ordinal)));
 
     /// <summary>Whether a closure argument can be assumed present.</summary>
     public static bool PresentInCallbacks(Type type) =>

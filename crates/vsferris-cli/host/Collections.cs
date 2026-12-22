@@ -9,11 +9,11 @@ internal sealed partial class GuestModule
 {
     private int rt_new_collection(int kind, int key, int keyLength, int value, int valueLength)
     {
-        var element = Vsf.CodeType(Vsf.Str(value, valueLength));
+        var element = Vsf.CodeType(Vsf.Literal(value, valueLength));
         var type = kind switch
         {
             0 => typeof(List<>).MakeGenericType(element),
-            1 => typeof(Dictionary<,>).MakeGenericType(Vsf.CodeType(Vsf.Str(key, keyLength)), element),
+            1 => typeof(Dictionary<,>).MakeGenericType(Vsf.CodeType(Vsf.Literal(key, keyLength)), element),
             _ => typeof(HashSet<>).MakeGenericType(element),
         };
         return Vsf.Add(Activator.CreateInstance(type));
@@ -34,12 +34,12 @@ internal sealed partial class GuestModule
     }
 
     private void rt_list_get(int list, int index, int code, int length, int slots) =>
-        Vsf.WriteOptional(Vsf.Str(code, length), slots, Sequences.At(Vsf.Get(list), index));
+        Vsf.WriteOptional(Vsf.Literal(code, length), slots, Sequences.At(Vsf.Get(list), index));
 
     private int rt_list_write(int list, int operation, int index, int code, int length, int slots)
     {
         var target = Vsf.Get(list);
-        var description = Vsf.Str(code, length);
+        var description = Vsf.Literal(code, length);
         var element = Vsf.ElementType(target.GetType()) ?? typeof(object);
         object Value() => Vsf.Convert(Vsf.ReadOptional(description, slots), element);
 
@@ -68,18 +68,18 @@ internal sealed partial class GuestModule
     {
         var target = Vsf.Get(map);
         var table = Sequences.Table(target);
-        var keyDescription = Vsf.Str(keyCode, keyLength);
+        var keyDescription = Vsf.Literal(keyCode, keyLength);
         var wanted = Vsf.Convert(Vsf.ReadOptional(keyDescription, key), table.KeyType);
         switch (operation)
         {
             case 0:
                 if (!table.TryGet(wanted, out var found) || found == null) return 0;
-                Vsf.WriteOptional(Vsf.Str(valueCode, valueLength), value, found);
+                Vsf.WriteOptional(Vsf.Literal(valueCode, valueLength), value, found);
                 return 1;
             case 1:
                 return table.TryGet(wanted, out _) ? 1 : 0;
             case 2:
-                table.Set(wanted, Vsf.Convert(Vsf.ReadOptional(Vsf.Str(valueCode, valueLength), value), table.ValueType));
+                table.Set(wanted, Vsf.Convert(Vsf.ReadOptional(Vsf.Literal(valueCode, valueLength), value), table.ValueType));
                 return 1;
             default:
                 return table.Remove(wanted) ? 1 : 0;

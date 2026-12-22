@@ -12,37 +12,63 @@ internal sealed class PatchContext
     public object Instance;
     public object[] Arguments;
     public object Result;
+    public Exception Exception;
 }
 
-// One Harmony patch per method, fanning out to whatever Rust registered for it.
+// One Harmony patch per method and kind, fanning out to whatever Rust registered for it.
 internal static class Patching
 {
-    private static readonly Dictionary<(MethodBase, bool), List<Closure>> Handlers = new();
+    private enum Kind { Prefix, Postfix, Finalizer, Transpiler }
+
+    private static readonly Dictionary<(MethodBase, Kind), List<Closure>> Handlers = new();
     private static Harmony harmony;
 
     private static Harmony Instance => harmony ??= new Harmony("vsferris." + Vsf.ModId);
 
-    public static Subscription Add(string typeName, string name, string[] parameters, bool postfix, int handler)
+    public static Subscription Add(string typeName, string name, string[] parameters, int kindIndex, int handler)
     {
+        var kind = (Kind)kindIndex;
         var type = Vsf.Named(typeName);
         var types = parameters?.Select(Vsf.Named).ToArray();
         var original = name == ".ctor"
             ? AccessTools.DeclaredConstructor(type, types ?? Type.EmptyTypes)
             : (MethodBase)AccessTools.DeclaredMethod(type, name, types) ?? AccessTools.Method(type, name, types);
         if (original == null) throw new MissingMethodException(typeName, name);
-        var key = (original, postfix);
-        if (!Handlers.TryGetValue(key, out var list))
-        {
-            Handlers[key] = list = new List<Closure>();
-            var returns = original is MethodInfo info && info.ReturnType != typeof(void);
-            var patch = new HarmonyMethod(typeof(Patching).GetMethod(
-                (postfix ? "After" : "Before") + (returns ? "Value" : ""), BindingFlags.Static | BindingFlags.NonPublic));
-            Instance.Patch(original, postfix ? null : patch, postfix ? patch : null);
-        }
+        var key = (original, kind);
+        var patched = Handlers.TryGetValue(key, out var list);
+        if (!patched) Handlers[key] = list = new List<Closure>();
         // The list owns the closure: a patch stays even when Rust drops its subscription.
         var closure = new Closure(handler);
         list.Add(closure);
-        return new Subscription(() => list.Remove(closure));
+        // A transpiler only runs while patching, so a new one means patching again.
+        if (kind == Kind.Transpiler) Rewrite(original, patched);
+        else if (!patched) Apply(original, kind);
+        return new Subscription(() =>
+        {
+            list.Remove(closure);
+            if (kind == Kind.Transpiler) Rewrite(original, true);
+        });
+    }
+
+    private static HarmonyMethod Method(string name) =>
+        new(typeof(Patching).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic));
+
+    private static void Apply(MethodBase original, Kind kind)
+    {
+        var suffix = original is MethodInfo info && info.ReturnType != typeof(void) ? "Value" : "";
+        switch (kind)
+        {
+            case Kind.Prefix: Instance.Patch(original, prefix: Method("Before" + suffix)); break;
+            case Kind.Postfix: Instance.Patch(original, postfix: Method("After" + suffix)); break;
+            case Kind.Finalizer: Instance.Patch(original, finalizer: Method("Finally" + suffix)); break;
+            default: Instance.Patch(original, transpiler: Method("Transpile")); break;
+        }
+    }
+
+    private static void Rewrite(MethodBase original, bool patched)
+    {
+        if (patched) Instance.Unpatch(original, Method("Transpile").method);
+        Apply(original, Kind.Transpiler);
     }
 
     public static void Clear()
@@ -51,23 +77,21 @@ internal static class Patching
         Handlers.Clear();
     }
 
-    private static bool Run(object instance, object[] arguments, MethodBase original, ref object result, bool postfix)
+    private static bool Run(PatchContext context, MethodBase original, Kind kind)
     {
         lock (Vsf.Gate)
         {
-            if (!Handlers.TryGetValue((original, postfix), out var list)) return true;
+            if (!Handlers.TryGetValue((original, kind), out var list)) return true;
             var proceed = true;
             foreach (var handler in list.ToArray())
             {
-                var context = new PatchContext { Instance = instance, Arguments = arguments, Result = result };
                 var call = Vsf.Begin(2);
                 try
                 {
                     Vsf.PutObject(call.Slots, context);
                     Vsf.PutBool(call.Slots + 8, true);
                     Vsf.Invoke(handler.Id, call.Slots);
-                    proceed &= postfix || Vsf.Slot(call.Slots + 8) != 0;
-                    result = context.Result;
+                    proceed &= kind != Kind.Prefix || Vsf.Slot(call.Slots + 8) != 0;
                 }
                 catch (Exception exception)
                 {
@@ -82,29 +106,55 @@ internal static class Patching
         }
     }
 
-    private static bool Before(object __instance, object[] __args, MethodBase __originalMethod)
+    private static bool Before(object __instance, object[] __args, MethodBase __originalMethod) =>
+        Run(new PatchContext { Instance = __instance, Arguments = __args }, __originalMethod, Kind.Prefix);
+
+    private static bool BeforeValue(object __instance, object[] __args, MethodBase __originalMethod, ref object __result)
     {
-        object result = null;
-        return Run(__instance, __args, __originalMethod, ref result, false);
+        var context = new PatchContext { Instance = __instance, Arguments = __args, Result = __result };
+        var proceed = Run(context, __originalMethod, Kind.Prefix);
+        __result = context.Result;
+        return proceed;
     }
 
-    private static bool BeforeValue(object __instance, object[] __args, MethodBase __originalMethod, ref object __result) =>
-        Run(__instance, __args, __originalMethod, ref __result, false);
+    private static void After(object __instance, object[] __args, MethodBase __originalMethod) =>
+        Run(new PatchContext { Instance = __instance, Arguments = __args }, __originalMethod, Kind.Postfix);
 
-    private static void After(object __instance, object[] __args, MethodBase __originalMethod)
+    private static void AfterValue(object __instance, object[] __args, MethodBase __originalMethod, ref object __result)
     {
-        object result = null;
-        Run(__instance, __args, __originalMethod, ref result, true);
+        var context = new PatchContext { Instance = __instance, Arguments = __args, Result = __result };
+        Run(context, __originalMethod, Kind.Postfix);
+        __result = context.Result;
     }
 
-    private static void AfterValue(object __instance, object[] __args, MethodBase __originalMethod, ref object __result) =>
-        Run(__instance, __args, __originalMethod, ref __result, true);
+    private static Exception Finally(object __instance, object[] __args, MethodBase __originalMethod, Exception __exception)
+    {
+        var context = new PatchContext { Instance = __instance, Arguments = __args, Exception = __exception };
+        Run(context, __originalMethod, Kind.Finalizer);
+        return context.Exception;
+    }
+
+    private static Exception FinallyValue(object __instance, object[] __args, MethodBase __originalMethod, Exception __exception,
+        ref object __result)
+    {
+        var context = new PatchContext { Instance = __instance, Arguments = __args, Result = __result, Exception = __exception };
+        Run(context, __originalMethod, Kind.Finalizer);
+        __result = context.Result;
+        return context.Exception;
+    }
+
+    private static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
+    {
+        var code = instructions.Cast<object>().ToList();
+        Run(new PatchContext { Instance = code }, __originalMethod, Kind.Transpiler);
+        return code.Cast<CodeInstruction>().ToList();
+    }
 }
 
 internal sealed partial class GuestModule
 {
-    private int rt_patch(int typeName, int typeLength, int name, int nameLength, int parameters, int count, int postfix, int handler) =>
-        Vsf.Add(Patching.Add(Vsf.Str(typeName, typeLength), Vsf.Str(name, nameLength), Vsf.Strings(parameters, count), postfix != 0, handler));
+    private int rt_patch(int typeName, int typeLength, int name, int nameLength, int parameters, int count, int kind, int handler) =>
+        Vsf.Add(Patching.Add(Vsf.Str(typeName, typeLength), Vsf.Str(name, nameLength), Vsf.Strings(parameters, count), kind, handler));
 
     private int rt_patch_get(int call, int index)
     {
@@ -113,6 +163,7 @@ internal sealed partial class GuestModule
         {
             -1 => context.Instance,
             -2 => context.Result,
+            -3 => context.Exception,
             _ => context.Arguments[index],
         });
     }
@@ -121,6 +172,7 @@ internal sealed partial class GuestModule
     {
         var context = (PatchContext)Vsf.Get(call);
         if (index == -2) context.Result = Object(value);
+        else if (index == -3) context.Exception = (Exception)Object(value);
         else context.Arguments[index] = Object(value);
     }
 }

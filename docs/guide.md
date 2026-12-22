@@ -9,13 +9,15 @@ vsferris new mymod
 vsferris install mymod
 ```
 
+`vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one (or the one given), keeps the files already there, and takes `--id` when the folder's name should not be the mod id. Both write a hello world: a greeting for whoever joins, a `/hello` command and its strings in `assets/<modid>/lang/en.json`.
+
 A project is laid out like any Vintage Story mod:
 
 ```
 mymod/
   modinfo.json    required; "modid" is lowercase letters and digits
   modicon.png     optional
-  assets/         JSON, textures, shapes, sounds, exactly as in any mod
+  assets/         JSON, textures, shapes, sounds, lang files, exactly as in any mod
   src/lib.rs      your code
   Cargo.toml      crate-type = ["cdylib"]
 ```
@@ -76,7 +78,7 @@ The API is the game's own, so the [official API docs](https://apidocs.vintagesto
 | `EnumDamageSource.Internal` | `EnumDamageSource::Internal` |
 | `GlobalConstants.GeneralChatGroup` | `GlobalConstants::general_chat_group()` |
 | `api.Event.PlayerJoin += OnJoin` | `api.event().on_player_join(on(Self::on_join))` |
-| `new ItemStack(item, 3)` | `ItemStack::new_with_by_item(&item, 3)` |
+| `new ItemStack(item, 3)` | `ItemStack::new_with_item_and_stacksize(&item, 3)` |
 | `null` | `null`, or `None` |
 | `x is EntityPlayer` / `x as EntityPlayer` | `x.is::<EntityPlayer>()` / `x.cast::<EntityPlayer>()` |
 | `entity.GetBehavior<EntityBehaviorHealth>()` | `entity.get_behavior_as::<EntityBehaviorHealth>()` |
@@ -260,7 +262,7 @@ A game call that throws is logged and answers with a default; a panic ends the c
 ```rust
 let outcome = try_call(|| {
     api.mod_loader()
-        .and_then(|loader| loader.get_mod_system("Other.ModSystem"))
+        .get_mod_system("Other.ModSystem")
         .and_then(|system| system.call_dynamic("Greet", &["hello".into()]))
 });
 if let Err(error) = outcome {
@@ -290,11 +292,39 @@ patch::method("Vintagestory.API.Common.EntityAgent", "ReceiveDamage").prefix(|ca
 patch::constructor("Vintagestory.API.Common.DamageSource").postfix(|call| ..);
 ```
 
-## Rules of the sandbox
+`finalizer` runs even when the method threw, and may swallow or replace the exception. `transpiler` receives Harmony's `CodeInstruction` list and edits it.
 
-- No threads, files or sockets from Rust. Use `background`, storage, assets and the API.
-- Crates that are pure Rust and need no operating system work, `rand` 0.9 and later included.
-- The parts of `std` that need an operating system do nothing: `println!` prints nowhere (use `info!`), and `Instant::now` panics (use `api.world().elapsed_milliseconds()`).
+## Generics, pointers and the rest of C#
+
+A generic type or method takes its type from Rust:
+
+```rust
+let seen = FastSmallDictionary::<String, i32>::new(4);
+seen.add_with_key_value(&"orc".to_owned(), &3);
+let sorted = ArrayExtensions::contains_as(&[1, 2, 3], &2);
+```
+
+These go through reflection, so a call costs about 80 ns instead of a few, and a type the game does not accept is reported when the call runs.
+
+- A generic virtual method is overridden with its type argument as a `Type`: answer only for the types you mean to, because the game asks too.
+- C# pointers and `IntPtr` are `NativePtr`. `NativeBuffer` is native memory of your own to lend to a call. Reading and writing through a pointer is `unsafe`, as it is in C#.
+- Codes compare with text (`stack_code == "game:stick"`), enums print their names, lists work in `for` loops, and a command handler may answer `"done".into()`.
+
+## The standard library
+
+Mods compile for `wasm32-wasip1`, and the host answers what it asks of an operating system:
+
+```rust
+let folder = std::path::PathBuf::from(api.get_or_create_data_path("tour"));
+std::fs::write(folder.join("ledger.txt"), "opened\n")?;
+```
+
+`std::fs`, `std::time`, `std::thread::sleep`, `std::env::var`, `println!` and `eprintln!` (to the game's log) behave as their .NET counterparts do, with the game's own rights: a mod can touch any file the game can. Crates that stick to these work.
+
+`std::thread::spawn` and `std::net` do not: use `background` for work on other cores, and reflection for .NET's networking.
+
+## Rules to know
+
 - One lock guards your mod: calls from the game's other threads wait their turn.
 - A panic is logged and contained, and the game carries on with the base behaviour. State may be left half updated.
 - Borrowing a `RefCell` across a call into the game can panic if the game calls you back. Take what you need, drop the borrow, then call.

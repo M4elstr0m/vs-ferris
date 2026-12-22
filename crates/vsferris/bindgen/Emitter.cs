@@ -31,6 +31,8 @@ internal sealed partial class Emitter
         CollectExtensions();
         foreach (var type in model.Types) Guard(type.Clr.FullName, () => EmitType(type));
         foreach (var type in model.Enums) EmitEnum(type);
+        foreach (var type in model.Wrappers.Values.OrderBy(t => t.Path, StringComparer.Ordinal))
+            Guard(type.Clr.FullName, () => EmitWrapper(type));
         EmitSubclassing();
         WriteBindings();
         WriteCheck();
@@ -191,10 +193,11 @@ internal sealed partial class Emitter
         var underlying = Enum.GetUnderlyingType(type.Clr);
         var repr = underlying == typeof(long) || underlying == typeof(ulong) ? "i64" : "i32";
         Doc(text, type.Docs.Type(type.Clr), $"`{type.Clr.FullName}`.", "");
-        text.Append(gate).Append("#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]\n");
+        text.Append(gate).Append("#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]\n");
         text.Append("pub struct ").Append(type.Rust).Append("(pub ").Append(repr).Append(");\n\n");
         text.Append(gate).Append("#[allow(non_upper_case_globals)]\nimpl ").Append(type.Rust).Append(" {\n");
         var seen = new HashSet<string>();
+        var names = new List<string>();
         foreach (var field in type.Clr.GetFields(BindingFlags.Public | BindingFlags.Static))
         {
             var name = Names.Identifier(field.Name);
@@ -203,13 +206,14 @@ internal sealed partial class Emitter
             var value = repr == "i64"
                 ? (underlying == typeof(ulong) ? unchecked((long)Convert.ToUInt64(raw)) : Convert.ToInt64(raw)).ToString(CultureInfo.InvariantCulture)
                 : (underlying == typeof(uint) ? unchecked((int)Convert.ToUInt32(raw)) : (int)Convert.ToInt64(raw)).ToString(CultureInfo.InvariantCulture);
+            names.Add($"({value}, \"{field.Name}\")");
             Doc(text, type.Docs.Member(field), $"`{field.Name}`.", "    ");
             text.Append("    pub const ").Append(name).Append(": Self = Self(").Append(value).Append(");\n");
             Count(type.Clr, true);
         }
         text.Append("}\n\n");
         text.Append(gate).Append("crate::cs_enum!(").Append(type.Rust).Append(", ").Append(repr)
-            .Append(", \"").Append(Names.CSharp(type.Clr)).Append("\");\n\n");
+            .Append(", \"").Append(Names.CSharp(type.Clr)).Append("\", [").Append(string.Join(", ", names)).Append("]);\n\n");
     }
 
     // ---- Parameters ----
@@ -365,6 +369,7 @@ internal sealed partial class Emitter
                 Skip(constructor, reason);
                 continue;
             }
+            var shortName = "new";
             foreach (var variant in Variants(constructor, parameters, constructors))
             {
                 EmitCall(type, new Call
@@ -375,7 +380,9 @@ internal sealed partial class Emitter
                     Parameters = variant.Parameters,
                     Result = new Kind { Shape = Shape.Object, Clr = type.Clr, Def = type },
                     ResultRequired = true,
-                    Name = namer.Claim("new" + variant.Suffix, Signature(variant.Parameters)),
+                    Name = shortName = variant.Suffix.Length == 0
+                        ? namer.Claim("new", Signature(variant.Parameters))
+                        : namer.ClaimFull("new", shortName, Signature(variant.Parameters), Optional(parameters)),
                     Doc = type.Docs.Member(constructor),
                     Deprecated = Model.IsDeprecated(constructor),
                 }, body);
@@ -383,6 +390,9 @@ internal sealed partial class Emitter
             Count(type.Clr, true);
         }
     }
+
+    private static List<(string, string)> Optional(IReadOnlyList<Param> parameters) =>
+        Signature(parameters.Reverse().TakeWhile(p => p.Optional).Reverse());
 
     // Optional parameters give two forms: the short one with C#'s defaults and `_with` for all.
     private static IEnumerable<(List<Param> Parameters, string Suffix)> Variants(
@@ -572,7 +582,7 @@ internal sealed partial class Emitter
             var kind = model.Classify(field.FieldType, type, out var reason);
             if (kind == null || kind.Shape == Shape.Generic)
             {
-                Skip(field, reason ?? "generic");
+                EmitDynamicField(type, field, body, namer);
                 continue;
             }
             Count(source, true);
@@ -673,17 +683,22 @@ internal sealed partial class Emitter
         var parameters = Parameters(method, type, out var reason);
         if (parameters == null)
         {
-            if (!extension) Skip(method, reason);
+            if (!EmitDynamicMethod(type, method, body, namer, extension, siblings) && !extension) Skip(method, reason);
             return;
         }
         var generics = method.IsGenericMethodDefinition ? method.GetGenericArguments() : Type.EmptyTypes;
         var result = model.Classify(method.ReturnType, type, out reason);
-        if (result is { Span: true }) (result, reason) = (null, "returns a Span");
+        // A returned Span is handed over as a copy of what it views.
+        if (result is { Span: true })
+        {
+            if (result.Shape == Shape.Array && method.IsPublic) result.Open = "R" + result.Code;
+            else (result, reason) = (null, "returns a Span");
+        }
         var spans = parameters.Any(p => p.Kind.Span);
         if (spans && !method.IsPublic) (result, reason) = (null, "non-public member taking a Span");
         if (result == null)
         {
-            if (!extension) Skip(method, reason);
+            if (!EmitDynamicMethod(type, method, body, namer, extension, siblings) && !extension) Skip(method, reason);
             return;
         }
         if (method.ReturnType.IsByRef)
@@ -704,8 +719,10 @@ internal sealed partial class Emitter
         if (!extension) Count(method.DeclaringType, true);
         // An array overload already serves the same calls.
         if (spans && siblings != null && siblings.Any(other => other != method && SameButSpans(method, other))) return;
+        var shortName = stem;
         foreach (var variant in Variants(method, parameters.ToList(), siblings?.Where(s => s.Name == method.Name) ?? Enumerable.Empty<MethodBase>()))
         {
+            var full = variant.Suffix.Length > 0;
             EmitCall(type, new Call
             {
                 Kind = extension ? "S" : generics.Length > 0 ? (method.IsStatic ? "x" : "X") : method.IsStatic ? "S" : "M",
@@ -719,7 +736,9 @@ internal sealed partial class Emitter
                 // Looking a block up by its code finds nothing for unknown codes.
                 ResultRequired = Types.PresentInReturns(method.ReturnType, type.Clr, method.Name)
                     && !(method.Name == "GetBlock" && method.GetParameters().Any(p => p.ParameterType.Name == "AssetLocation")),
-                Name = namer.Claim(stem + variant.Suffix + (generics.Length > 0 && namer.Taken(stem + variant.Suffix) ? "_as" : ""), Signature(variant.Parameters)),
+                Name = shortName = full && generics.Length == 0
+                    ? namer.ClaimFull(stem, shortName, Signature(variant.Parameters), Optional(parameters))
+                    : namer.Claim(stem + variant.Suffix + (generics.Length > 0 && namer.Taken(stem + variant.Suffix) ? "_as" : ""), Signature(variant.Parameters)),
                 Generics = generics,
                 Overload = string.Join(",", method.GetParameters().Select(p => p.ParameterType.Name)),
                 Doc = type.Docs.Member(method),

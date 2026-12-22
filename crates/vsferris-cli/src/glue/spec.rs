@@ -13,6 +13,11 @@ pub enum Code {
     },
     Vector(String),
     Array(Box<Code>),
+    /// A `Span` or `ReadOnlySpan` an override receives, crossing as an array.
+    Span {
+        writable: bool,
+        element: Box<Code>,
+    },
     Nullable(Box<Code>),
     Delegate {
         name: String,
@@ -20,6 +25,12 @@ pub enum Code {
         result: Box<Code>,
     },
     Generic(String),
+    /// A type argument of a generic override, which Rust receives as a value.
+    TypeToken(String),
+    /// Part of a generic override's signature that mentions its type arguments.
+    Open(String),
+    /// A native address, spelled as the C# pointer or handle type.
+    Pointer(String),
     Object(String),
 }
 
@@ -86,6 +97,15 @@ impl Reader<'_> {
             },
             'V' => Code::Vector(self.braced()?),
             'a' => Code::Array(Box::new(self.code()?)),
+            span @ ('S' | 'R') => {
+                if !self.eat('a') {
+                    bail!("a span of nothing at {}", self.rest);
+                }
+                Code::Span {
+                    writable: span == 'S',
+                    element: Box::new(self.code()?),
+                }
+            }
             '?' => Code::Nullable(Box::new(self.code()?)),
             'F' => {
                 let name = self.braced()?;
@@ -104,6 +124,9 @@ impl Reader<'_> {
                 }
             }
             'g' => Code::Generic(self.braced()?),
+            't' => Code::TypeToken(self.braced()?),
+            'x' => Code::Open(self.braced()?),
+            'p' => Code::Pointer(self.braced()?),
             'o' => Code::Object(self.braced()?),
             other => bail!("unknown type code {other}"),
         })

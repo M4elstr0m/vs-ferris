@@ -170,6 +170,7 @@ fn declarations(parameters: &[Param]) -> String {
     let list: Vec<String> = parameters
         .iter()
         .enumerate()
+        .filter(|(_, p)| !matches!(p.code, Code::TypeToken(_)))
         .map(|(i, p)| format!("{}{} a{i}", modifier(p.passing), types::name(&p.code)))
         .collect();
     list.join(", ")
@@ -179,6 +180,7 @@ fn arguments(parameters: &[Param]) -> String {
     let list: Vec<String> = parameters
         .iter()
         .enumerate()
+        .filter(|(_, p)| !matches!(p.code, Code::TypeToken(_)))
         .map(|(i, p)| {
             let modifier = if p.passing == Passing::In {
                 ""
@@ -219,6 +221,14 @@ fn body(id: &str, method: &Override, parameters: &[Param], fallback: &str) -> St
             "                        {}",
             types::write(&parameter.code, &address, &local)
         );
+        if let Code::Span {
+            writable: true,
+            element,
+        } = &parameter.code
+        {
+            let array = types::read(&Code::Array(element.clone()), &address, Ownership::Taken);
+            let _ = writeln!(reads, "                        {array}.CopyTo({local});");
+        }
         if matches!(parameter.passing, Passing::Ref | Passing::Out) {
             let _ = writeln!(
                 reads,
@@ -452,7 +462,7 @@ fn base_interface(index: usize, call: &BaseCall) -> BaseInterface {
     };
     BaseInterface {
         declaration: format!(
-            "internal interface IB{index}\n{{\n    {result} {method}({parameters});\n}}\n\n"
+            "internal unsafe interface IB{index}\n{{\n    {result} {method}({parameters});\n}}\n\n"
         ),
         implementation: format!("    {result} IB{index}.{method}({parameters}) => {expression};\n"),
     }
@@ -531,7 +541,10 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
             members.push_str(&interfaces[i].implementation);
         }
 
-        let _ = write!(source, "public class Rs_{id}{parents}\n{{\n{members}}}\n\n");
+        let _ = write!(
+            source,
+            "public unsafe class Rs_{id}{parents}\n{{\n{members}}}\n\n"
+        );
         let _ = writeln!(types_by_id, "        \"{id}\" => typeof(Rs_{id}),");
         let _ = writeln!(
             constructions,

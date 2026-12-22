@@ -21,7 +21,7 @@ fmt-check:
 # Lint for this machine and for the mod target
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
-    cargo clippy --target wasm32-unknown-unknown --package vsferris --package sting --package smoke --package bench --package tour -- -D warnings
+    cargo clippy --target wasm32-wasip1 --package vsferris --package sting --package smoke --package bench --package tour -- -D warnings
 
 # Unit tests and the translator's differential test (no game needed)
 test:
@@ -55,6 +55,10 @@ install-cli:
 # Create a new mod project
 new path:
     {{ vsferris }} new "{{ path }}"
+
+# Make a folder a mod project, keeping what is in it
+init path:
+    {{ vsferris }} init "{{ path }}"
 
 # Build a mod into its dist folder
 build path="examples/sting":

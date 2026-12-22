@@ -1,3 +1,0 @@
-# `vsferris build` sets this itself; it is here so that `cargo clippy` can build the example mods.
-[target.wasm32-unknown-unknown]
-rustflags = ["--cfg", 'getrandom_backend="custom"']

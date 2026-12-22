@@ -21,7 +21,7 @@ internal sealed class Lowering
 
     private static string Wasm(Kind kind) => kind.Shape switch
     {
-        Shape.I64 or Shape.U64 => "i64",
+        Shape.I64 or Shape.U64 or Shape.Pointer => "i64",
         Shape.Enum => kind.Is64BitEnum ? "i64" : "i32",
         Shape.F32 => "f32",
         Shape.F64 => "f64",
@@ -33,6 +33,7 @@ internal sealed class Lowering
         Shape.I32 => value,
         Shape.F32 or Shape.F64 => value,
         Shape.I64 => value,
+        Shape.Pointer => value + ".0 as i64",
         Shape.Enum => kind.Def != null ? value + ".0" : value,
         _ => value + " as " + Wasm(kind),
     };
@@ -200,6 +201,7 @@ internal sealed class Lowering
             Shape.I32 or Shape.I64 or Shape.F32 or Shape.F64 => "value",
             Shape.Enum => result.Def != null ? $"{type}(value)" : "value",
             Shape.Char => "char::from_u32(value as u32).unwrap_or_default()",
+            Shape.Pointer => "crate::rt::NativePtr(value as u64)",
             _ => "value as " + type,
         };
     }

@@ -34,6 +34,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 
 - Almost everything is generated (ADR 0013): to bind something better or differently, change `crates/vsferris/bindgen`, then `just bindings`.
 - Hand-written additions go in `crates/vsferris/src`. A function of the runtime is declared with `rt_import!` and implemented as `rt_{name}` in `host/`.
+- What the generator cannot write as a fixed call (generics, non-public types) goes through `bindgen/Dynamic.cs`, `rt/dynamic.rs` and `host/Invoke.cs`.
 - A type code or value layout lives on both sides (see "The boundary" in `docs/ARCHITECTURE.md`): change them together.
 - Add a check to `examples/smoke` if a server without players can exercise it, then `just check && just smoke`.
 - After adding a member to a hand-written extension of `Object`, check that no game class has a member of the same name: it would hide it (`State` hid `state`).

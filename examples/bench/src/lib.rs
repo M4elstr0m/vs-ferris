@@ -4,6 +4,7 @@
 use std::cell::Cell;
 use std::hint::black_box;
 
+use vsferris::game_content::RefList;
 use vsferris::prelude::*;
 
 #[derive(Default)]
@@ -52,6 +53,20 @@ impl Bench {
             let stack = ItemStack::new_with_block(&stone);
             for _ in 0..count {
                 black_box(stack.get_name());
+            }
+        });
+
+        measure(&world, "list element read", 100_000, |count| {
+            let names: List<String> = ["a", "b", "c", "d"].into_iter().map(String::from).collect();
+            for index in 0..count {
+                black_box(names.get((index % 4) as usize));
+            }
+        });
+        measure(&world, "method of a generic type", 100_000, |count| {
+            let numbers = RefList::<i32>::new(4);
+            numbers.add(&1);
+            for _ in 0..count {
+                black_box(numbers.get_at(0));
             }
         });
 

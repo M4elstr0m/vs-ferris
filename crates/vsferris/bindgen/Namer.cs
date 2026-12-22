@@ -30,6 +30,16 @@ internal sealed class Namer
 
     public bool Taken(string name) => used.Contains(name);
 
+    // The form of an overload that spells out its optional arguments is named after the short one.
+    public string ClaimFull(string stem, string shortName, IReadOnlyList<(string Name, string Type)> parameters,
+        IReadOnlyList<(string Name, string Type)> optional)
+    {
+        var wanted = shortName == stem
+            ? stem + "_with"
+            : shortName + "_and_" + string.Join("_", optional.Take(3).Select(p => p.Name));
+        return used.Add(wanted) ? wanted : Claim(stem + "_with", parameters);
+    }
+
     public string Claim(string name, IReadOnlyList<(string Name, string Type)> parameters = null)
     {
         parameters ??= Array.Empty<(string, string)>();

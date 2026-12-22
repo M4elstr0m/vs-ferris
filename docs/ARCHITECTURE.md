@@ -14,7 +14,7 @@ game DLLs + XML docs ──crates/vsferris/bindgen (.NET, run by build.rs)──
 ## Building a mod
 
 ```
-mod/src/*.rs ──cargo (wasm32-unknown-unknown)──▶ mod.wasm
+mod/src/*.rs ──cargo (wasm32-wasip1)──▶ mod.wasm
 mod.wasm ──vsferris-translate──▶ GuestModule.g.cs
 mod.wasm imports and exports ──vsferris-cli/src/glue──▶ Glue.g.cs
 GuestModule.g.cs + Glue.g.cs + host/*.cs ──dotnet build──▶ {modid}.dll
@@ -29,6 +29,8 @@ The names of imports and exports are descriptions (ADR 0014):
 
 - Import `cs.{kind}|{C# type}|{member}|{parameters}|{result}|{flags}`: a call into the game. `glue/imports.rs` writes the method.
 - Import `rt.{name}`: a function of the hand-written runtime in `host/`.
+- `rt.invoke`: a generic method, a member of a generic type or one naming a non-public type (ADR 0022). Rust passes the type, member, signature and type arguments as static strings; `host/Invoke.cs` finds the member once per call site and caches it.
+- Module `wasi_snapshot_preview1`: what Rust's standard library asks of an operating system, answered by `host/Wasi.cs` (ADR 0023).
 - Export `n|..`: a Rust type that is a C# class. `o|..`: one of its overrides. `i|..`: an interface it implements. `glue/classes.rs` writes the class.
 
 An array argument's length carries a bit saying that Rust lent it as writable, so that the host copies it back. Bindings from other mods' DLLs travel as a list in a custom section of the module, which the tool turns into C# references.
@@ -45,7 +47,7 @@ game ──▶ Rs_MyType (generated subclass) ──lock, Vsf.Begin──▶ Gue
 game ◀── Glue.g.cs method or host/*.cs  ◀────── import ───────────┘
 ```
 
-- One `GuestModule` per mod DLL, behind the re-entrant lock `Vsf.Gate`; background jobs run in further instances that may only log and draw random numbers (ADR 0020).
+- One `GuestModule` per mod DLL, behind the re-entrant lock `Vsf.Gate`; background jobs run in further instances that may only log, draw random numbers and use the standard library (ADR 0020).
 - Rust state of a class lives in a table in `rt/callbacks.rs`; the C# object holds its index. Closures are held the same way, released when .NET collects the delegate.
 - Failures stop at the boundary (ADR 0017).
 
@@ -55,7 +57,7 @@ game ◀── Glue.g.cs method or host/*.cs  ◀────── import ─�
 |---|---|
 | `bindgen/` | The generator |
 | `src/rt/` | Handles, slots, closures, instances, logging |
-| `src/collections.rs`, `math.rs`, `reflect.rs`, `patch.rs`, `network.rs`, `storage.rs`, `task.rs`, `errors.rs`, `random.rs` | Hand-written parts of the API |
+| `src/collections.rs`, `math.rs`, `reflect.rs`, `patch.rs`, `network.rs`, `storage.rs`, `task.rs`, `errors.rs`, `conveniences.rs`, `microblock.rs`, `rt/dynamic.rs`, `rt/native.rs` | Hand-written parts of the API |
 | `src/prelude.rs` | What `use vsferris::prelude::*` brings |
 
 ## Cost
@@ -65,10 +67,12 @@ Measured with `just bench` on the development laptop, after the runtime has opti
 | Call | About |
 |---|---|
 | Rust arithmetic and memory access, one loop turn | 1 ns |
-| Reading a game property | 5 ns |
+| Reading a game property | under 5 ns |
 | An object returned and dropped | 10 ns |
 | Block id at a position | 40 ns |
 | The game calling a Rust override | 30 ns |
+| A list element read | 30 ns |
+| A method of a generic type | 80 ns |
 | A string returned (`ItemStack.GetName`, including the game's lookup) | 150 ns |
 
 In the first seconds of a server, before .NET has recompiled hot code, the same calls cost up to ten times more.

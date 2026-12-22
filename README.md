@@ -39,7 +39,7 @@ The result is an ordinary mod zip that runs wherever the game does.
 ## Requirements
 
 - Vintage Story 1.22.7
-- Rust, with `rustup target add wasm32-unknown-unknown`
+- Rust, with `rustup target add wasm32-wasip1`
 - .NET 10 SDK
 - [just](https://github.com/casey/just) (optional)
 
@@ -49,8 +49,9 @@ Set `VINTAGE_STORY` to the game's install folder if it is not found automaticall
 
 ```bash
 just install-cli
-vsferris new mymod
-vsferris install mymod
+vsferris new mymod      # or, inside a folder of your own: vsferris init
+vsferris server mymod   # try it on a throwaway server
+vsferris install mymod  # put it in the game
 ```
 
 ## Documentation
