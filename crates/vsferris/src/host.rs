@@ -1,7 +1,7 @@
 use vsferris_abi::{Op, Reader, Writer};
 
 #[cfg(target_arch = "wasm32")]
-#[link(wasm_import_module = "ferris")]
+#[link(wasm_import_module = "vsferris")]
 unsafe extern "C" {
     fn call(op: i32, pointer: *const u8, length: usize) -> usize;
     fn take(pointer: *mut u8);

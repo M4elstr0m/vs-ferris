@@ -164,28 +164,28 @@ fn lifecycle(step: impl FnOnce(&Lifecycle)) {
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn ferris_fingerprint() -> u32 {
+extern "C" fn vsferris_fingerprint() -> u32 {
     vsferris_abi::fingerprint()
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn ferris_assets_loaded() {
+extern "C" fn vsferris_assets_loaded() {
     lifecycle(|l| (l.assets_loaded)());
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn ferris_start_side() {
+extern "C" fn vsferris_start_side() {
     lifecycle(|l| (l.start_side)());
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn ferris_dispose() {
+extern "C" fn vsferris_dispose() {
     lifecycle(|l| (l.dispose)());
 }
 
 /// Returns room for the host to write the next payload into.
 #[unsafe(no_mangle)]
-extern "C" fn ferris_input(length: usize) -> *mut u8 {
+extern "C" fn vsferris_input(length: usize) -> *mut u8 {
     INPUT.with_borrow_mut(|input| {
         input.clear();
         input.resize(length, 0);
@@ -195,7 +195,7 @@ extern "C" fn ferris_input(length: usize) -> *mut u8 {
 
 /// Runs a handler and returns the reply's address and length, packed into one integer.
 #[unsafe(no_mangle)]
-extern "C" fn ferris_dispatch(id: u32) -> u64 {
+extern "C" fn vsferris_dispatch(id: u32) -> u64 {
     let payload = INPUT.take();
     let reply = dispatch(id, payload);
     drain();
@@ -206,13 +206,13 @@ extern "C" fn ferris_dispatch(id: u32) -> u64 {
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn ferris_mark() -> u32 {
+extern "C" fn vsferris_mark() -> u32 {
     HELD.with_borrow(|held| held.len() as u32)
 }
 
 /// Releases whatever a panicking call left borrowed.
 #[unsafe(no_mangle)]
-extern "C" fn ferris_recover(mark: u32) {
+extern "C" fn vsferris_recover(mark: u32) {
     HELD.with_borrow_mut(|held| {
         while held.len() > mark as usize {
             if let Some(busy) = held.pop() {
@@ -258,12 +258,12 @@ mod tests {
     #[test]
     fn recovering_releases_a_borrow_left_behind() {
         let state = Shared::new(0);
-        let mark = ferris_mark();
+        let mark = vsferris_mark();
         state.busy.set(true);
         HELD.with_borrow_mut(|held| held.push(state.busy.clone()));
         assert!(state.with(|_| ()).is_none());
 
-        ferris_recover(mark);
+        vsferris_recover(mark);
 
         assert!(state.with(|_| ()).is_some());
     }

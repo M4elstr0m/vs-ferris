@@ -2,7 +2,7 @@
 //!
 //! Both sides are generated or built from this crate: [`Op`] names every request a mod can make,
 //! and [`Writer`] and [`Reader`] define how values are laid out. The C# counterpart of the codec
-//! is `Wire.cs` in the `ferris` command-line tool.
+//! is `Wire.cs` in the `vsferris` command-line tool.
 
 mod codec;
 

@@ -28,7 +28,7 @@
 //! # fn main() {}
 //! ```
 //!
-//! Mods are built with the `ferris` command, which turns them into ordinary Vintage Story mod
+//! Mods are built with the `vsferris` command, which turns them into ordinary Vintage Story mod
 //! zips.
 
 #![warn(missing_docs)]
@@ -77,9 +77,8 @@ pub mod __private {
 #[macro_export]
 macro_rules! mod_system {
     ($system:ty) => {
-        #[cfg(target_arch = "wasm32")]
         #[unsafe(no_mangle)]
-        extern "C" fn ferris_load(side: i32) {
+        extern "C" fn vsferris_load(side: i32) {
             $crate::__private::load::<$system>(side);
         }
     };
