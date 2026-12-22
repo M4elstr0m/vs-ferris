@@ -24,10 +24,10 @@ impl Overrides {
             let mut index = 0;
             while index < current.names.len() {
                 let name = current.names[index];
-                let distance = distance(wanted, name.as_bytes());
-                if distance == 0 {
+                if same(wanted, name.as_bytes()) {
                     return;
                 }
+                let distance = distance(wanted, name.as_bytes());
                 if distance < best {
                     best = distance;
                     nearest = name;
@@ -76,6 +76,20 @@ impl Message {
             index += 1;
         }
     }
+}
+
+const fn same(left: &[u8], right: &[u8]) -> bool {
+    if left.len() != right.len() {
+        return false;
+    }
+    let mut index = 0;
+    while index < left.len() {
+        if left[index] != right[index] {
+            return false;
+        }
+        index += 1;
+    }
+    true
 }
 
 // Levenshtein distance, as far as a constant can compute it.
