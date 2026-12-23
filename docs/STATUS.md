@@ -61,6 +61,7 @@ First thing to do: `just client-check`, wait for the `CLIENTCHECK done` line in 
 - Some overload names are long.
 - The first build of the API takes about a minute; `engine` adds more and is off by default.
 - A mod made by a tool installed from this checkout depends on it by path; by `cargo install --git`, on the repository.
+- A daily update check and `vsferris upgrade` follow GitHub releases tagged `vX.Y.Z` (ADR 0038). There is no release yet. To make one, set the workspace version first, then tag that commit. The install that `upgrade` runs has never been run.
 - Test players send no movement or mining progress, run no client code, and depend on the game's protocol.
 - Licensed MPL 2.0 (ADR 0024). Nothing is published to crates.io.
 

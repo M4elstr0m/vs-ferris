@@ -43,3 +43,4 @@ Each record has: status, date, context, decision, consequences.
 | [0035](0035-messages-and-saved-state.md) | Messages and saved state are types |
 | [0036](0036-screens.md) | A screen is what it shows |
 | [0037](0037-commands-and-templates.md) | Commands for daily work, renamed, and project templates |
+| [0038](0038-updates-from-github-releases.md) | Updates come from GitHub releases |

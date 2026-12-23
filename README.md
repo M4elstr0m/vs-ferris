@@ -73,7 +73,10 @@ vsferris test            # run its tests inside a headless game server
 vsferris serve           # a throwaway server that restarts as you save
 vsferris play            # the game itself, with your mod
 vsferris install         # put it in the game
+vsferris upgrade         # install the latest release
 ```
+
+Once a day `vsferris` asks GitHub for the latest release, in the background, and says when there is a newer one. Set `VSFERRIS_NO_UPDATE_CHECK` to turn that off. While the repository is private, this needs a `gh` login.
 
 ## Examples
 

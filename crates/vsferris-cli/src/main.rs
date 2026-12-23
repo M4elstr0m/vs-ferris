@@ -11,6 +11,7 @@ mod glue;
 mod locate;
 mod run;
 mod scaffold;
+mod update;
 
 use std::path::PathBuf;
 
@@ -51,6 +52,10 @@ enum Action {
     },
     /// Check that this machine can build mods.
     Doctor,
+    /// Install the latest release of vsferris.
+    Upgrade,
+    #[command(name = update::REFRESH, hide = true)]
+    RefreshLatestRelease,
     /// Build a mod into a zip ready for the game.
     Build {
         /// The mod project folder.
@@ -122,10 +127,31 @@ enum Action {
 }
 
 fn main() -> Result<()> {
-    match Cli::parse().action {
+    let action = Cli::parse().action;
+    let mut notice = match action {
+        Action::Upgrade | Action::RefreshLatestRelease => None,
+        _ => update::notice(),
+    };
+    // These run until they are stopped, so what they would say at the end is said first.
+    if matches!(action, Action::Serve { .. } | Action::Play { .. })
+        && let Some(notice) = notice.take()
+    {
+        eprintln!("{notice}");
+    }
+    let result = run(action);
+    if let Some(notice) = notice {
+        eprintln!("\n{notice}");
+    }
+    result
+}
+
+fn run(action: Action) -> Result<()> {
+    match action {
         Action::New { path, template } => scaffold::new(&path, template),
         Action::Init { path, id, template } => scaffold::init(&path, id.as_deref(), template),
         Action::Doctor => doctor::doctor(),
+        Action::Upgrade => update::upgrade(),
+        Action::RefreshLatestRelease => update::refresh().map(drop),
         Action::Build { path } => {
             let built = build::build(&path, &game::install_dir()?, Purpose::Release)?;
             println!("Built {}", built.zip.display());
