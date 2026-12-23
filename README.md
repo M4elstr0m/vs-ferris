@@ -29,7 +29,7 @@ The result is an ordinary mod zip that runs wherever the game does.
 - **Rust's names:** `ServerPlayer`, `world.entities_around(..)`; the game's names still find them in the docs.
 - `serde` storage and assets, reflection, Harmony patching, and Rust's standard library.
 
-**Status: young, with no release yet. Tested on a dedicated server and in a game client, on Linux.** See [what works and what is untested](docs/STATUS.md).
+**Status: young. Tested on a dedicated server and in a game client, on Linux.** See [what works and what is untested](docs/STATUS.md).
 
 ## Tests with players
 
@@ -61,6 +61,8 @@ Set `VINTAGE_STORY` to the game's install folder if it is not found automaticall
 ```bash
 cargo install --git https://github.com/M4elstr0m/vs-ferris vsferris-cli
 ```
+
+Each [release](https://github.com/M4elstr0m/vs-ferris/releases) also has a package per system; put `vsferris` in a `bin` folder on your `PATH`, such as `~/.cargo/bin`.
 
 From a checkout, `just install-cli` does the same, and new mods then use that checkout.
 

@@ -13,8 +13,6 @@ use clap::ValueEnum;
 use crate::picker::{self, Choice};
 use crate::update;
 
-const TOOL_DIR: &str = env!("CARGO_MANIFEST_DIR");
-
 /// What a project is made of; `$id` stands for the mod id.
 const MANIFEST: &str = r#"[package]
 name = "$id"
@@ -257,7 +255,7 @@ fn mod_id(name: &str) -> String {
 }
 
 fn write_project(folder: &Path, id: &str, template: Template) -> Result<()> {
-    let sdk = sdk_dependency(Path::new(TOOL_DIR))?;
+    let sdk = sdk_dependency(update::RELEASED, Path::new(update::BUILT_FROM))?;
     let about = template.about();
     let fill = |text: &str| {
         text.replace("$id", id)
@@ -285,7 +283,11 @@ fn write_project(folder: &Path, id: &str, template: Template) -> Result<()> {
 }
 
 // How a new mod depends on the API follows from how this tool was installed.
-fn sdk_dependency(tool: &Path) -> Result<String> {
+fn sdk_dependency(released: Option<&str>, tool: &Path) -> Result<String> {
+    let repository = env!("CARGO_PKG_REPOSITORY");
+    if let Some(commit) = released {
+        return Ok(format!("{{ git = \"{repository}\", rev = \"{commit}\" }}"));
+    }
     let installed_from = tool.display().to_string().replace('\\', "/");
     if installed_from.contains("/registry/src/") {
         return Ok(format!("\"={}\"", env!("CARGO_PKG_VERSION")));
@@ -294,7 +296,6 @@ fn sdk_dependency(tool: &Path) -> Result<String> {
         // The API has to be the one this tool was built with, not whatever is newest.
         let pin = update::revision_of(&installed_from)
             .map_or_else(String::new, |commit| format!(", rev = \"{commit}\""));
-        let repository = env!("CARGO_PKG_REPOSITORY");
         return Ok(format!("{{ git = \"{repository}\"{pin} }}"));
     }
     let checkout = tool
@@ -319,20 +320,22 @@ mod tests {
     #[test]
     fn mods_depend_on_the_api_the_way_the_tool_was_installed() {
         let registry = Path::new("/home/a/.cargo/registry/src/index/vsferris-cli-0.1.0");
-        assert_eq!(sdk_dependency(registry).unwrap(), "\"=0.1.0\"");
+        assert_eq!(sdk_dependency(None, registry).unwrap(), "\"=0.1.0\"");
         let git = Path::new("/home/a/.cargo/git/checkouts/vs-ferris/abc/crates/vsferris-cli");
-        let pinned = sdk_dependency(git).unwrap();
+        let pinned = sdk_dependency(None, git).unwrap();
         assert!(
             pinned.starts_with("{ git = ") && pinned.ends_with(", rev = \"abc\" }"),
             "{pinned}"
         );
-        let checkout = sdk_dependency(Path::new(TOOL_DIR)).unwrap();
+        let checkout = sdk_dependency(None, Path::new(update::BUILT_FROM)).unwrap();
         assert!(checkout.starts_with("{ path = "));
+        let released = sdk_dependency(Some("abc1234567"), Path::new("")).unwrap();
+        assert!(released.ends_with(", rev = \"abc1234567\" }"), "{released}");
     }
 
     #[test]
     fn the_copy_of_the_game_locator_is_current() {
-        let original = Path::new(TOOL_DIR).join("../vsferris/locate.rs");
+        let original = Path::new(update::BUILT_FROM).join("../vsferris/locate.rs");
         assert_eq!(
             fs::read_to_string(original).unwrap(),
             include_str!("locate.rs")

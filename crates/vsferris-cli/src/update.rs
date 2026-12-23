@@ -18,7 +18,13 @@ pub const REFRESH: &str = "refresh-latest-release";
 
 const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
-const BUILT_FROM: &str = env!("CARGO_MANIFEST_DIR");
+/// The commit a released program was built at, which `just release` records.
+pub const RELEASED: Option<&str> = option_env!("VSFERRIS_RELEASE_COMMIT");
+/// The folder this program was built from. A released program names none.
+pub const BUILT_FROM: &str = match RELEASED {
+    Some(_) => "",
+    None => env!("CARGO_MANIFEST_DIR"),
+};
 const OPT_OUT: &str = "VSFERRIS_NO_UPDATE_CHECK";
 const BETWEEN_CHECKS: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -104,20 +110,28 @@ pub fn upgrade() -> Result<()> {
         println!("vsferris {CURRENT} is up to date (the latest release is {tag}).");
         return Ok(());
     }
-    if !installed_by_cargo(BUILT_FROM) {
+    // Found before the program is renamed.
+    let program = std::env::current_exe()?;
+    let root = install_root(&program);
+    if RELEASED.is_some() && root.is_none() {
+        bail!(
+            "cargo can only replace a program that is in a `bin` folder: move this one to \
+             ~/.cargo/bin and run `vsferris upgrade` again, or download {tag} from \
+             {REPOSITORY}/releases"
+        );
+    }
+    if RELEASED.is_none() && !installed_by_cargo(BUILT_FROM) {
         bail!(
             "this vsferris was built from {BUILT_FROM}, so update that folder to {tag} and \
              run `cargo install --path` on it again"
         );
     }
     println!("Installing vsferris {tag} (this is {CURRENT})");
-    // Found before the program is renamed.
-    let program = std::env::current_exe()?;
     let mut cargo = Command::new("cargo");
     cargo
         .args(["install", "vsferris-cli", "--locked", "--force"])
         .args(["--git", REPOSITORY, "--tag", &tag]);
-    if let Some(root) = install_root(&program) {
+    if let Some(root) = root {
         cargo.arg("--root").arg(root);
     }
     let replaced = set_aside()?;
@@ -146,7 +160,7 @@ pub fn revision_of(built_from: &str) -> Option<&str> {
 /// What to tell someone whose mod is pinned to another commit than this tool was built from.
 pub fn pin_warning(manifest: &str) -> Option<String> {
     let built_from = BUILT_FROM.replace('\\', "/");
-    other_pin(manifest, revision_of(&built_from)?)
+    other_pin(manifest, RELEASED.or_else(|| revision_of(&built_from))?)
 }
 
 fn other_pin(manifest: &str, ours: &str) -> Option<String> {

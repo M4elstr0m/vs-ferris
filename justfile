@@ -85,6 +85,10 @@ site-publish:
 install-cli:
     cargo install --path crates/vsferris-cli
 
+# Build the release packages into dist; --draft or --publish also releases (docs/release.md)
+release version *options:
+    python3 scripts/release.py {{ version }} {{ options }}
+
 # Create a new mod project
 new path:
     {{ vsferris }} new "{{ path }}"
