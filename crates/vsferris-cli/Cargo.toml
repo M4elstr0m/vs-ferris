@@ -19,7 +19,7 @@ anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 serde_json = "1.0.157"
-vsferris-translate = { version = "0.1.1", path = "../vsferris-translate" }
+vsferris-translate = { version = "0.1.2", path = "../vsferris-translate" }
 zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
