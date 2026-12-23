@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="What a mod offers other mods, C# ones included: functions they call with `#[export]`, and events they subscribe to with `#[event]`. An export is a call into your mod; an event is your mod telling whoever listens."><title>vsferris::exports - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="vsferris" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module exports</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../vsferris/index.html">vsferris</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module exports</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#events" title="Events">Events</a></li><li><a href="#rust-mods" title="Rust mods">Rust mods</a></li><li><a href="#types" title="Types">Types</a></li></ul><h3><a href="#traits">Module Items</a></h3><ul class="block"><li><a href="#traits" title="Traits">Traits</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate vsferris</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">vsferris</a></div><h1>Module <span>exports</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"></span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>What a mod offers other mods, C# ones included: functions they call with
+<a href="../attr.export.html" title="attr vsferris::export"><code>#[export]</code></a>, and events they subscribe to with
+<a href="../attr.event.html" title="attr vsferris::event"><code>#[event]</code></a>. An export is a call into your mod; an event is your mod
+telling whoever listens.</p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="doccomment">/// Gives a player one of the models.
+</span><span class="attr">#[vsferris::export]
+</span><span class="kw">fn </span>set_model(player_uid: <span class="kw-2">&amp;</span>str, model: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;(), String&gt; {
+    <span class="comment">// ..
+</span>}</code></pre></div>
+<p>A C# mod references your DLL (it is in the zip <code>vsferris build</code> writes), lists your mod under
+<code>dependencies</code> in its <code>modinfo.json</code>, and calls it like any other method. For a mod whose id is
+<code>crabmodels</code>:</p>
+<div class="example-wrap"><pre class="language-text"><code>VsFerris.crabmodels.CrabmodelsApi.SetModel(player.PlayerUID, &quot;crab&quot;);</code></pre></div>
+<p>The class is named after the mod id, the method and its parameters after the function, in C#’s
+spelling, and the doc comment goes with it.</p>
+<h2 id="events"><a class="doc-anchor" href="#events">§</a>Events</h2>
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="doccomment">/// A crab arrived.
+</span><span class="attr">#[vsferris::event]
+</span><span class="kw">struct </span>CrabAdded {
+    name: String,
+    total: i32,
+}
+
+CrabAdded { name, total }.fire();</code></pre></div><div class="example-wrap"><pre class="language-text"><code>VsFerris.crabmodels.CrabmodelsApi.CrabAdded += (name, total) =&gt; { /* .. */ };</code></pre></div>
+<p><code>fire</code> runs every subscriber before it returns. One that throws is logged and the others still
+run. A subscriber may call back into your mod, so let go of any <code>RefCell</code> borrow before firing.
+Subscribers only listen: they cannot change or cancel anything. A mod’s own code needs no event
+to hear of something; call a function.</p>
+<h2 id="rust-mods"><a class="doc-anchor" href="#rust-mods">§</a>Rust mods</h2>
+<p>Another Rust mod puts your zip in its <code>libs</code> folder and uses the class like any other mod’s:
+it calls the functions and subscribes to the events. It binds the C# signatures, which lack
+Rust’s <code>Option</code>: text that may be null arrives empty, and a position that may be null fails.</p>
+<h2 id="types"><a class="doc-anchor" href="#types">§</a>Types</h2><div class="table"><table><thead><tr><th>Rust</th><th>C#</th></tr></thead><tbody>
+<tr><td><code>bool</code>, <code>i32</code>, <code>i64</code>, <code>f32</code>, <code>f64</code> and the other numbers</td><td><code>bool</code>, <code>int</code>, <code>long</code>, <code>float</code>, <code>double</code></td></tr>
+<tr><td><code>&amp;str</code> or <code>String</code></td><td><code>string</code></td></tr>
+<tr><td>a game object, such as <code>Entity</code> or <code>&amp;ItemStack</code></td><td>the game’s type</td></tr>
+<tr><td>a game enum</td><td>the enum</td></tr>
+<tr><td><a href="../math/struct.BlockPos.html" title="struct vsferris::math::BlockPos"><code>BlockPos</code></a>, <a href="../math/struct.Vec3d.html" title="struct vsferris::math::Vec3d"><code>Vec3d</code></a>, <a href="../math/struct.Vec3f.html" title="struct vsferris::math::Vec3f"><code>Vec3f</code></a>, <a href="../math/struct.Vec3i.html" title="struct vsferris::math::Vec3i"><code>Vec3i</code></a></td><td>the same</td></tr>
+<tr><td><code>&amp;[i32]</code> or <code>Vec&lt;String&gt;</code>, of numbers or text</td><td><code>int[]</code>, <code>string[]</code></td></tr>
+<tr><td><code>Option&lt;T&gt;</code></td><td><code>T?</code> for numbers and enums, else <code>T</code> that may be null</td></tr>
+<tr><td><code>Result&lt;T, E&gt;</code> as the answer</td><td><code>T</code>, and an <code>InvalidOperationException</code> holding the error</td></tr>
+</tbody></table>
+</div>
+<p>A <code>null</code> where the function has no <code>Option</code>, or a panic, reaches the caller as an
+<code>InvalidOperationException</code>.</p>
+<p>The fields of an event take the same types, <code>Result</code> aside.</p>
+<p>Call from <code>StartServerSide</code>, <code>StartClientSide</code> or later: before that the game’s API is not
+there for the function to use. Keep what the functions share in a <code>thread_local!</code>: a mod runs
+on one thread at a time.</p>
+</div></details><h2 id="traits" class="section-header">Traits<a href="#traits" class="anchor">§</a></h2><dl class="item-table"><dt><a class="trait" href="trait.Argument.html" title="trait vsferris::exports::Argument">Argument</a></dt><dd>A type an exported function can take.</dd><dt><a class="trait" href="trait.Returned.html" title="trait vsferris::exports::Returned">Returned</a></dt><dd>What an exported function can answer: nothing, an <a href="trait.Argument.html" title="trait vsferris::exports::Argument"><code>Argument</code></a>, or a <code>Result</code> of either.</dd></dl></section></div></main></body></html>

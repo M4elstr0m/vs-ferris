@@ -16,7 +16,7 @@ one, or a <code>TextCommandResult</code> built by hand.</p>
 <h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
 <div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>vsferris::prelude::<span class="kw-2">*</span>;
 
-<span class="attr">#[vsferris::command(<span class="string">"heal"</span>, <span class="string">"Heals you"</span>, privilege = <span class="string">"controlserver"</span>)]
+<span class="attr">#[vsferris::command(<span class="string">"heal"</span>, <span class="string">"heal-cmd-desc"</span>, privilege = <span class="string">"controlserver"</span>)]
 </span><span class="kw">fn </span>heal(player: ServerPlayer, amount: <span class="prelude-ty">Option</span>&lt;i32&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;String, String&gt; {
     <span class="kw">let </span>entity = player.entity().ok_or(<span class="string">"you have no body"</span>)<span class="question-mark">?</span>;
     <span class="kw">let </span>health = entity

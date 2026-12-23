@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-57a03560.js";
+            window.path_to_searchindex_js = "searchindex-0ef50b06.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-01a506d4.js"></script>
+        <script src="toc-20425132.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -191,11 +191,17 @@ fn greet(player: ServerPlayer) {
     player.tell(&amp;t!("greeting", player.name()));
 }
 
-#[vsferris::command("hello", "Says hello")]
+#[vsferris::command("hello", "hello-cmd-desc")]
 fn hello() -&gt; String {
     t!("hello-world")
 }</code></pre>
-<p>There is nothing to register and no class to write. The texts come from the mod’s language file, as in any Vintage Story mod.</p>
+<p>There is nothing to register and no class to write. Texts are keys of the mod’s <code>assets/&lt;modid&gt;/lang/en.json</code>, as in any Vintage Story mod, and a missing key is a compile error:</p>
+<pre><code class="language-json">{
+  "greeting": "Hello, {0}!",
+  "hello-world": "Hello, world!",
+  "hello-cmd-desc": "Says hello"
+}
+</code></pre>
 <p>What you build is an <strong>ordinary mod zip</strong>. Players put it in their <code>Mods</code> folder like any other; they need neither Rust nor vs-ferris.</p>
 <h2 id="what-you-can-do-with-it"><a class="header" href="#what-you-can-do-with-it">What you can do with it</a></h2>
 <ul>
@@ -329,7 +335,7 @@ fn greet(player: ServerPlayer) {
     player.tell(&amp;t!("greeting", player.name()));
 }
 
-#[vsferris::command("hello", "command-hello")]
+#[vsferris::command("hello", "hello-cmd-desc")]
 fn hello() -&gt; String {
     t!("hello-world")
 }
@@ -350,7 +356,7 @@ async fn a_player_is_greeted_and_says_hello(test: Test) {
 <pre><code class="language-json">{
   "greeting": "Hello, {0}!",
   "hello-world": "Hello, world!",
-  "command-hello": "Says hello"
+  "hello-cmd-desc": "Says hello"
 }
 </code></pre>
 <h2 id="check-test-play"><a class="header" href="#check-test-play">Check, test, play</a></h2>
@@ -1110,7 +1116,7 @@ fn greet(player: ServerPlayer) {
     player.tell(&amp;t!("welcome", player.name()));
 }
 
-#[vsferris::command("where", "Says where you stand")]
+#[vsferris::command("where", "where-cmd-desc")]
 fn whereabouts(caller: ServerPlayer) -&gt; String {
     match caller.entity() {
         Some(entity) =&gt; format!("{:?}", entity.pos().xyz()),
@@ -1156,7 +1162,7 @@ fn heartbeat() {
 </tbody>
 </table>
 </div>
-<p>A <code>ServerPlayer</code> is whoever typed it, and a <code>TextCommandCallingArgs</code> the whole call. The answer is a <code>String</code>, a <code>Result&lt;String, String&gt;</code> whose error shows as a failure, a <code>TextCommandResult</code>, or nothing. The privilege is <code>chat</code> unless <code>privilege = ".."</code> says otherwise, and a description without spaces, such as <code>"command-help"</code>, is a key of the language file.</p>
+<p>A <code>ServerPlayer</code> is whoever typed it, and a <code>TextCommandCallingArgs</code> the whole call. The answer is a <code>String</code>, a <code>Result&lt;String, String&gt;</code> whose error shows as a failure, a <code>TextCommandResult</code>, or nothing. The privilege is <code>chat</code> unless <code>privilege = ".."</code> says otherwise, and the description is a key of the language file, never the text itself.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="state"><a class="header" href="#state">State</a></h1>
 <p>What a mod keeps lives in a type that derives from the game’s <code>ModSystem</code>. Its methods take the same attributes, with <code>&amp;self</code>.</p>
@@ -1172,7 +1178,7 @@ impl Tour {
         self.broken.set(self.broken.get() + 1);
     }
 
-    #[command("broken", "command-broken")]
+    #[command("broken", "broken-cmd-desc")]
     fn report(&amp;self) -&gt; String {
         t!("broken", self.broken.get())
     }
@@ -1391,6 +1397,46 @@ VSFERRIS_BIND = { value = "libs", relative = true }
 let database = SqliteConnection::new_with_connection_string("Data Source=:memory:");
 database.open();</code></pre>
 <p>A colour, a rectangle or another struct that is not a position or a vector is an object here, so the overload that takes numbers is often the handy one (<code>Gl::clear_color_with_red_green(r, g, b, a)</code>). OpenGL only answers on the client’s main thread, as in C#.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="libraries-for-other-mods"><a class="header" href="#libraries-for-other-mods">Libraries for other mods</a></h1>
+<p>A mod can offer functions and events to other mods, C# ones included. Mark a free function <code>#[vsferris::export]</code>:</p>
+<pre><code class="language-rust ignore">thread_local! {
+    static CRABS: RefCell&lt;Vec&lt;String&gt;&gt; = const { RefCell::new(Vec::new()) };
+}
+
+/// Puts a crab in the pool and says how many live there.
+#[vsferris::export]
+fn add_crab(name: &amp;str) -&gt; i32 {
+    CRABS.with_borrow_mut(|crabs| {
+        crabs.push(name.to_owned());
+        crabs.len() as i32
+    })
+}</code></pre>
+<p>The built DLL then has <code>public static int AddCrab(string name)</code>, with the doc comment, in a class named after the mod id. A C# mod references the DLL from your zip, names your mod under <code>dependencies</code>, and calls it:</p>
+<pre><code class="language-csharp">int living = VsFerris.rockpool.RockpoolApi.AddCrab("Ferris");
+</code></pre>
+<p>Numbers, <code>bool</code>, text, game objects and enums, positions and vectors, <code>Option</code>s of them and <code>Vec</code>s of numbers or text cross. A <code>Result</code>’s error, or a panic, reaches the caller as an <code>InvalidOperationException</code>. The <code>vsferris::exports</code> module has the table. Call from <code>StartServerSide</code>, <code>StartClientSide</code> or later.</p>
+<h2 id="events-1"><a class="header" href="#events-1">Events</a></h2>
+<p>An export is a call into your mod. For your mod to tell others that something happened, mark a struct <code>#[vsferris::event]</code> and <code>fire()</code> it:</p>
+<pre><code class="language-rust ignore">/// A crab arrived in the pool.
+#[vsferris::event]
+struct CrabAdded {
+    name: String,
+    total: i32,
+}
+
+CrabAdded { name, total }.fire();</code></pre>
+<p>C# sees an ordinary event, and names the values as the fields:</p>
+<pre><code class="language-csharp">VsFerris.rockpool.RockpoolApi.CrabAdded += (name, total) =&gt; { /* .. */ };
+</code></pre>
+<p>Every subscriber runs before <code>fire</code> returns, and may call back into your mod, so let go of any <code>RefCell</code> borrow first. They only listen: they cannot change or cancel anything. Inside your own mod you need no event, just call a function.</p>
+<h2 id="from-another-rust-mod"><a class="header" href="#from-another-rust-mod">From another Rust mod</a></h2>
+<p>It puts your zip in its <code>libs/</code> and uses the same class:</p>
+<pre><code class="language-rust ignore">use vsferris::mods::rockpool::vs_ferris::rockpool::RockpoolApi;
+
+RockpoolApi::add_crab("Corro");</code></pre>
+<p>It sees the C# signatures as it does any mod’s, so a text that may be null arrives empty, and a position that may be null fails the call.</p>
+<p>Your <code>#[class]</code> types are public C# classes too, in <code>VsFerris.&lt;modid&gt;.Classes</code>: any mod’s JSON can name them.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="arrays"><a class="header" href="#arrays">Arrays</a></h1>
 <p>Where C# fills an array you pass, pass it <code>&amp;mut</code>: <code>Races::fill(&amp;mut values)</code>. A shared one (<code>&amp;values</code>, <code>&amp;[1.0, 2.0]</code>) is only copied in.</p>

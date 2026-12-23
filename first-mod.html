@@ -34,10 +34,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-57a03560.js";
+            window.path_to_searchindex_js = "searchindex-0ef50b06.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-01a506d4.js"></script>
+        <script src="toc-20425132.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -200,7 +200,7 @@ fn greet(player: ServerPlayer) {
     player.tell(&amp;t!("greeting", player.name()));
 }
 
-#[vsferris::command("hello", "command-hello")]
+#[vsferris::command("hello", "hello-cmd-desc")]
 fn hello() -&gt; String {
     t!("hello-world")
 }
@@ -221,7 +221,7 @@ async fn a_player_is_greeted_and_says_hello(test: Test) {
 <pre><code class="language-json">{
   "greeting": "Hello, {0}!",
   "hello-world": "Hello, world!",
-  "command-hello": "Says hello"
+  "hello-cmd-desc": "Says hello"
 }
 </code></pre>
 <h2 id="check-test-play"><a class="header" href="#check-test-play">Check, test, play</a></h2>
