@@ -131,6 +131,7 @@ pub struct TestPlayer {
 }
 
 impl TestPlayer {
+    /// The name the player joined with.
     pub fn name(&self) -> &str {
         &self.name
     }

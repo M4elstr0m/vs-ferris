@@ -33,16 +33,20 @@ macro_rules! vector {
         }
 
         impl $name {
+            /// All three components zero.
             pub const ZERO: Self = Self::new(0 as $scalar, 0 as $scalar, 0 as $scalar);
 
+            /// A vector of these components.
             pub const fn new(x: $scalar, y: $scalar, z: $scalar) -> Self {
                 Self { x, y, z }
             }
 
+            /// The dot product.
             pub fn dot(self, other: Self) -> $scalar {
                 self.x * other.x + self.y * other.y + self.z * other.z
             }
 
+            /// The length squared, which is enough to compare distances.
             pub fn length_squared(self) -> $scalar {
                 self.dot(self)
             }
@@ -107,10 +111,12 @@ vector!(Vec3i, i32, "Three integers, C#'s `Vec3i`.");
 macro_rules! real_vector {
     ($name:ident, $scalar:ty) => {
         impl $name {
+            /// The length of the vector.
             pub fn length(self) -> $scalar {
                 self.length_squared().sqrt()
             }
 
+            /// The distance between two points.
             pub fn distance_to(self, other: Self) -> $scalar {
                 (self - other).length()
             }
@@ -148,12 +154,14 @@ impl Vec3d {
         )
     }
 
+    /// The same vector in single precision.
     pub fn to_vec3f(self) -> Vec3f {
         Vec3f::new(self.x as f32, self.y as f32, self.z as f32)
     }
 }
 
 impl Vec3f {
+    /// The same vector in double precision.
     pub fn to_vec3d(self) -> Vec3d {
         Vec3d::new(self.x.into(), self.y.into(), self.z.into())
     }
@@ -179,6 +187,7 @@ impl BlockPos {
         }
     }
 
+    /// The position this far away, in the same dimension.
     pub const fn offset(self, x: i32, y: i32, z: i32) -> Self {
         Self {
             x: self.x + x,
@@ -188,10 +197,12 @@ impl BlockPos {
         }
     }
 
+    /// The position above.
     pub const fn up(self) -> Self {
         self.offset(0, 1, 0)
     }
 
+    /// The position below.
     pub const fn down(self) -> Self {
         self.offset(0, -1, 0)
     }

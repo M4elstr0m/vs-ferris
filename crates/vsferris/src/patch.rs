@@ -53,6 +53,7 @@ impl PatchCall {
         self.read(index as i32)
     }
 
+    /// Replaces the argument at `index`; in a prefix, the method receives the new one.
     pub fn set_argument(&self, index: usize, value: impl Into<Option<Object>>) {
         self.write(index as i32, value.into());
     }
@@ -62,6 +63,7 @@ impl PatchCall {
         self.read(-2)
     }
 
+    /// Replaces what the method returns.
     pub fn set_result(&self, value: impl Into<Option<Object>>) {
         self.write(-2, value.into());
     }
