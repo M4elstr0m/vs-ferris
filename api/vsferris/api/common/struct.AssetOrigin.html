@@ -4,7 +4,7 @@
 public interface IAssetOrigin</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IAssetOrigin.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(AssetOrigin)]</code>:</p>
+<p>With <code>#[vsferris::implements(AssetOrigin)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn assets(&amp;self, this: &amp;AssetOrigin, category: Option&lt;AssetCategory&gt;, should_load: bool) -&gt; Option&lt;List&lt;Asset&gt;&gt;
 fn assets_by_base_location(&amp;self, this: &amp;AssetOrigin, base_location: Option&lt;AssetLocation&gt;, should_load: bool) -&gt; Option&lt;List&lt;Asset&gt;&gt;
 fn is_allowed_to_affect_gameplay(&amp;self, this: &amp;AssetOrigin) -&gt; bool

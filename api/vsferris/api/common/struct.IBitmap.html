@@ -4,7 +4,7 @@
 public interface IBitmap</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IBitmap.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(IBitmap)]</code>:</p>
+<p>With <code>#[vsferris::implements(IBitmap)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn height(&amp;self, this: &amp;IBitmap) -&gt; i32
 fn pixel(&amp;self, this: &amp;IBitmap, x: i32, y: i32) -&gt; Option&lt;SkColor&gt;
 fn pixel_relative(&amp;self, this: &amp;IBitmap, x: f32, y: f32) -&gt; Option&lt;SkColor&gt;

@@ -4,7 +4,7 @@
 public interface IRecipeIngredient : IRecipeIngredientBase, IByteSerializable, ICloneable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IRecipeIngredient.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(RecipeIngredient)]</code>:</p>
+<p>With <code>#[vsferris::implements(RecipeIngredient)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn allowed_variants(&amp;self, this: &amp;RecipeIngredient) -&gt; Vec&lt;String&gt;
 fn code(&amp;self, this: &amp;RecipeIngredient) -&gt; Option&lt;AssetLocation&gt;
 fn consume_properties(&amp;self, this: &amp;RecipeIngredient) -&gt; Option&lt;RecipeIngredientConsumeProperties&gt;

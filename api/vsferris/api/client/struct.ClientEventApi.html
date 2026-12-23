@@ -4,7 +4,7 @@
 public interface IClientEventAPI : IEventAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IClientEventAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ClientEventApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(ClientEventApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn enqueue_main_thread_task(&amp;self, this: &amp;ClientEventApi, action: Option&lt;Object&gt;, code: String)
 fn push_event(&amp;self, this: &amp;ClientEventApi, event_name: String, data: Option&lt;Attribute&gt;)
 fn register_async_particle_spawner(&amp;self, this: &amp;ClientEventApi, handler_: Option&lt;Object&gt;)

@@ -4,7 +4,7 @@
 public interface IItemStack</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IItemStack.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(IItemStack)]</code>:</p>
+<p>With <code>#[vsferris::implements(IItemStack)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn attributes(&amp;self, this: &amp;IItemStack) -&gt; Option&lt;ITreeAttribute&gt;
 fn block(&amp;self, this: &amp;IItemStack) -&gt; Option&lt;Block&gt;
 fn class(&amp;self, this: &amp;IItemStack) -&gt; ItemClass

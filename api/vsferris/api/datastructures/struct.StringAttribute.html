@@ -4,7 +4,7 @@
 public class StringAttribute : ScalarAttribute&lt;string&gt;, IAttribute</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Datastructures.StringAttribute.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(StringAttribute)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(StringAttribute)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn equals(&amp;self, this: &amp;StringAttribute, world_for_resolve: World, attribute: Option&lt;Attribute&gt;) -&gt; bool
 fn get_value(&amp;self, this: &amp;StringAttribute) -&gt; Option&lt;Object&gt;
 fn set_value(&amp;self, this: &amp;StringAttribute, newval: String)

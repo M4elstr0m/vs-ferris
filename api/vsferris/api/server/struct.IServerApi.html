@@ -4,7 +4,7 @@
 public interface IServerAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IServerAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(IServerApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(IServerApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_physics_tickable(&amp;self, this: &amp;IServerApi, entity_behavior: Option&lt;PhysicsTickable&gt;)
 fn add_server_thread(&amp;self, this: &amp;IServerApi, threadname: String, system: Option&lt;AsyncServerSystem&gt;)
 fn config(&amp;self, this: &amp;IServerApi) -&gt; Option&lt;ServerConfig&gt;

@@ -4,7 +4,7 @@
 public interface IGuiElementCell : IDisposable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IGuiElementCell.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(GuiElementCell)]</code>:</p>
+<p>With <code>#[vsferris::implements(GuiElementCell)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn bounds(&amp;self, this: &amp;GuiElementCell) -&gt; Option&lt;ElementBounds&gt;
 fn dispose(&amp;self, this: &amp;GuiElementCell)
 fn inside_clip_bounds(&amp;self, this: &amp;GuiElementCell) -&gt; Option&lt;ElementBounds&gt;

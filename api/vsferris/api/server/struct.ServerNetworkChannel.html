@@ -4,7 +4,7 @@
 public interface IServerNetworkChannel : INetworkChannel</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IServerNetworkChannel.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ServerNetworkChannel)]</code>:</p>
+<p>With <code>#[vsferris::implements(ServerNetworkChannel)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn broadcast_packet(&amp;self, this: &amp;ServerNetworkChannel, type_t: Type, message: Option&lt;Object&gt;, except_players: Option&lt;List&lt;ServerPlayer&gt;&gt;)
 fn channel_name(&amp;self, this: &amp;ServerNetworkChannel) -&gt; String
 fn register_message_type(&amp;self, this: &amp;ServerNetworkChannel, type_: Option&lt;Type&gt;) -&gt; Option&lt;ServerNetworkChannel&gt;

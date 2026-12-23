@@ -4,7 +4,7 @@
 public class SQLiteDBConnection : IDisposable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.SQLiteDBConnection.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(SqLiteDbConnection)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(SqLiteDbConnection)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn close(&amp;self, this: &amp;SqLiteDbConnection)
 fn create_tables_if_not_exists(&amp;self, this: &amp;SqLiteDbConnection, sqlite_conn: Option&lt;Object&gt;)
 fn db_type_code(&amp;self, this: &amp;SqLiteDbConnection) -&gt; String

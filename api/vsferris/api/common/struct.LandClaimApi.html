@@ -4,7 +4,7 @@
 public interface ILandClaimAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.ILandClaimAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(LandClaimApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(LandClaimApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add(&amp;self, this: &amp;LandClaimApi, claim: Option&lt;LandClaim&gt;)
 fn all(&amp;self, this: &amp;LandClaimApi) -&gt; Option&lt;List&lt;LandClaim&gt;&gt;
 fn get(&amp;self, this: &amp;LandClaimApi, pos: BlockPos) -&gt; Option&lt;List&lt;LandClaim&gt;&gt;

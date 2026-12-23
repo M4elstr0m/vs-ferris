@@ -4,7 +4,7 @@
 public interface IChatCommandApi : IEnumerable&lt;KeyValuePair&lt;string, IChatCommand&gt;&gt;</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IChatCommandApi.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ChatCommandApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(ChatCommandApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn create(&amp;self, this: &amp;ChatCommandApi) -&gt; Option&lt;IChatCommand&gt;
 fn create_with_name(&amp;self, this: &amp;ChatCommandApi, name: String) -&gt; Option&lt;IChatCommand&gt;
 fn enumerator(&amp;self, this: &amp;ChatCommandApi) -&gt; Option&lt;Object&gt;

@@ -4,7 +4,7 @@
 public interface IFarmlandBlockEntity</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IFarmlandBlockEntity.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(FarmlandBlockEntity)]</code>:</p>
+<p>With <code>#[vsferris::implements(FarmlandBlockEntity)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn crop_attributes(&amp;self, this: &amp;FarmlandBlockEntity) -&gt; Option&lt;ITreeAttribute&gt;
 fn is_visibly_moist(&amp;self, this: &amp;FarmlandBlockEntity) -&gt; bool
 fn moisture_level(&amp;self, this: &amp;FarmlandBlockEntity) -&gt; f32

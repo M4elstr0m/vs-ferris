@@ -4,7 +4,7 @@
 public interface IBlockAccessorRevertable : IBulkBlockAccessor</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IBlockAccessorRevertable.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(BlockAccessorRevertable)]</code>:</p>
+<p>With <code>#[vsferris::implements(BlockAccessorRevertable)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn available_history_states(&amp;self, this: &amp;BlockAccessorRevertable) -&gt; i32
 fn begin_multi_edit(&amp;self, this: &amp;BlockAccessorRevertable)
 fn block(&amp;self, this: &amp;BlockAccessorRevertable, block_id: i32) -&gt; Option&lt;Block&gt;

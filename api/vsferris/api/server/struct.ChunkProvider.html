@@ -4,7 +4,7 @@
 public interface IChunkProvider</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IChunkProvider.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ChunkProvider)]</code>:</p>
+<p>With <code>#[vsferris::implements(ChunkProvider)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn chunk(&amp;self, this: &amp;ChunkProvider, chunk_x: i32, chunk_y: i32, chunk_z: i32) -&gt; Option&lt;WorldChunk&gt;
 fn chunk_index3d(&amp;self, this: &amp;ChunkProvider, pos: Option&lt;EntityPos&gt;) -&gt; i64
 fn chunk_index3d_with_chunk_xyz(&amp;self, this: &amp;ChunkProvider, chunk_x: i32, chunk_y: i32, chunk_z: i32) -&gt; i64

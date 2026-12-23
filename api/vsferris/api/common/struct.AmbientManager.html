@@ -8,7 +8,7 @@ BlendedFogMin = w * modifier.FogMin.Value + (1 - w) * BlendedFogMin;</p>
 public interface IAmbientManager</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IAmbientManager.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(AmbientManager)]</code>:</p>
+<p>With <code>#[vsferris::implements(AmbientManager)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn base_2(&amp;self, this: &amp;AmbientManager) -&gt; Option&lt;AmbientModifier&gt;
 fn blended_ambient_color(&amp;self, this: &amp;AmbientManager) -&gt; Vec3f
 fn blended_cloud_brightness(&amp;self, this: &amp;AmbientManager) -&gt; f32

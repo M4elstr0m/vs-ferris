@@ -4,7 +4,7 @@
 public interface IWorldGenBlockAccessor : IBlockAccessor</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IWorldGenBlockAccessor.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(WorldGenBlockAccessor)]</code>:</p>
+<p>With <code>#[vsferris::implements(WorldGenBlockAccessor)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_entity(&amp;self, this: &amp;WorldGenBlockAccessor, entity: Option&lt;Entity&gt;)
 fn begin_column(&amp;self, this: &amp;WorldGenBlockAccessor)
 fn block(&amp;self, this: &amp;WorldGenBlockAccessor, block_id: i32) -&gt; Option&lt;Block&gt;

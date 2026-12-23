@@ -4,7 +4,7 @@
 public class EntityPlayer : EntityHumanoid, IPettable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.EntityPlayer.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(EntityPlayer)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(EntityPlayer)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn can_spawn_nearby(&amp;self, this: &amp;EntityPlayer, type_: Option&lt;EntityProperties&gt;, spawn_position: Vec3d, sc: Option&lt;RuntimeSpawnConditions&gt;) -&gt; bool
 fn inside_legs_block_sound_source(&amp;self, this: &amp;EntityPlayer, temporary_pos: BlockPos) -&gt; Option&lt;Block&gt;
 fn inside_torso_block_sound_source(&amp;self, this: &amp;EntityPlayer, temporary_pos: BlockPos) -&gt; Option&lt;Block&gt;

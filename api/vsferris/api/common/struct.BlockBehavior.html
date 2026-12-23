@@ -5,7 +5,7 @@ See the derived types for a list of all documented block behaviors.</p>
 public abstract class BlockBehavior : CollectibleBehavior</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.BlockBehavior.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(BlockBehavior)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(BlockBehavior)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn activate(&amp;self, this: &amp;BlockBehavior, world: World, caller: Option&lt;Caller&gt;, block_selection: Option&lt;BlockSelection&gt;, activation_args: Option&lt;ITreeAttribute&gt;, handled: &amp;mut Handling)
 fn can_attach_block_at(&amp;self, this: &amp;BlockBehavior, world: BlockAccessor, block: Option&lt;Block&gt;, pos: BlockPos, block_face: Option&lt;BlockFacing&gt;, handling: &amp;mut Handling, attachment_area: Option&lt;Cuboidi&gt;) -&gt; bool
 fn can_creature_spawn_on(&amp;self, this: &amp;BlockBehavior, block_accessor: BlockAccessor, pos: BlockPos, type_: Option&lt;EntityProperties&gt;, sc: Option&lt;BaseSpawnConditions&gt;, handling: &amp;mut Handling) -&gt; bool

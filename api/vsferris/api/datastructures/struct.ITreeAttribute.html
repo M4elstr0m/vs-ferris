@@ -4,7 +4,7 @@
 public interface ITreeAttribute : IAttribute, IEnumerable&lt;KeyValuePair&lt;string, IAttribute&gt;&gt;</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Datastructures.ITreeAttribute.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ITreeAttribute)]</code>:</p>
+<p>With <code>#[vsferris::implements(ITreeAttribute)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn attribute_id(&amp;self, this: &amp;ITreeAttribute) -&gt; i32
 fn count(&amp;self, this: &amp;ITreeAttribute) -&gt; i32
 fn deep_clone(&amp;self, this: &amp;ITreeAttribute) -&gt; Option&lt;ITreeAttribute&gt;

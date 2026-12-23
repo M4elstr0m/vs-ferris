@@ -4,7 +4,7 @@
 public interface ICoreClientAPI : ICoreAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.ICoreClientAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ClientApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(ClientApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn ambient(&amp;self, this: &amp;ClientApi) -&gt; AmbientManager
 fn assets(&amp;self, this: &amp;ClientApi) -&gt; AssetManager
 fn block_texture_atlas(&amp;self, this: &amp;ClientApi) -&gt; BlockTextureAtlasApi

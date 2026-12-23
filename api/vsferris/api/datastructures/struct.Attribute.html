@@ -4,7 +4,7 @@
 public interface IAttribute</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Datastructures.IAttribute.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(Attribute)]</code>:</p>
+<p>With <code>#[vsferris::implements(Attribute)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn attribute_id(&amp;self, this: &amp;Attribute) -&gt; i32
 fn deep_clone(&amp;self, this: &amp;Attribute) -&gt; Option&lt;Attribute&gt;
 fn equals(&amp;self, this: &amp;Attribute, world_for_resolve: World, attribute: Option&lt;Attribute&gt;) -&gt; bool

@@ -4,7 +4,7 @@
 public interface IVariableSeatsMountable : IMountable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IVariableSeatsMountable.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(VariableSeatsMountable)]</code>:</p>
+<p>With <code>#[vsferris::implements(VariableSeatsMountable)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn any_mounted(&amp;self, this: &amp;VariableSeatsMountable) -&gt; bool
 fn controller(&amp;self, this: &amp;VariableSeatsMountable) -&gt; Option&lt;Entity&gt;
 fn controlling_controls(&amp;self, this: &amp;VariableSeatsMountable) -&gt; Option&lt;EntityControls&gt;

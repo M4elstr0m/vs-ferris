@@ -4,7 +4,7 @@
 public interface IServerPlayerData</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IServerPlayerData.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ServerPlayerData)]</code>:</p>
+<p>With <code>#[vsferris::implements(ServerPlayerData)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn allow_invite(&amp;self, this: &amp;ServerPlayerData) -&gt; bool
 fn custom_player_data(&amp;self, this: &amp;ServerPlayerData) -&gt; Option&lt;Map&lt;String, String&gt;&gt;
 fn denied_privileges(&amp;self, this: &amp;ServerPlayerData) -&gt; Option&lt;Set&lt;String&gt;&gt;

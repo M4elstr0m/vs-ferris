@@ -4,7 +4,7 @@
 public class BlockSchematic</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.BlockSchematic.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(BlockSchematic)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(BlockSchematic)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_area(&amp;self, this: &amp;BlockSchematic, world: World, start: BlockPos, end: BlockPos)
 fn add_area_with_block_access(&amp;self, this: &amp;BlockSchematic, world: World, block_access: BlockAccessor, start: BlockPos, end: BlockPos)
 fn adjust_start_pos(&amp;self, this: &amp;BlockSchematic, startpos: BlockPos, origin: Origin) -&gt; BlockPos

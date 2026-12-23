@@ -4,7 +4,7 @@
 public interface ICommandArgumentParser</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.ICommandArgumentParser.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(CommandArgumentParser)]</code>:</p>
+<p>With <code>#[vsferris::implements(CommandArgumentParser)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn arg_count(&amp;self, this: &amp;CommandArgumentParser) -&gt; i32
 fn argument_name(&amp;self, this: &amp;CommandArgumentParser) -&gt; String
 fn is_mandatory_arg(&amp;self, this: &amp;CommandArgumentParser) -&gt; bool

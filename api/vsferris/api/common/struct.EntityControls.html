@@ -4,7 +4,7 @@
 public class EntityControls</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.EntityControls.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(EntityControls)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(EntityControls)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn attempt_toggle_action(&amp;self, this: &amp;EntityControls, action: EntityAction, on: bool)
 fn backward(&amp;self, this: &amp;EntityControls) -&gt; bool
 fn calc_movement_vectors(&amp;self, this: &amp;EntityControls, pos: Option&lt;EntityPos&gt;, delta_time: f32)

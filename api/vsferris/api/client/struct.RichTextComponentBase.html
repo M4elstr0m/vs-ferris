@@ -4,7 +4,7 @@
 public abstract class RichTextComponentBase</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.RichTextComponentBase.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(RichTextComponentBase)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(RichTextComponentBase)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn bounds_per_line(&amp;self, this: &amp;RichTextComponentBase) -&gt; Option&lt;List&lt;LineRectangled&gt;&gt;
 fn calc_bounds(&amp;self, this: &amp;RichTextComponentBase, flow_path: Option&lt;List&lt;TextFlowPath&gt;&gt;, current_line_height: f64, offset_x: f64, line_y: f64, next_offset_x: &amp;mut f64) -&gt; CalcBoundsResult
 fn compose_elements(&amp;self, this: &amp;RichTextComponentBase, ctx: Option&lt;Context&gt;, surface: Option&lt;ImageSurface&gt;)

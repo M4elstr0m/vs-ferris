@@ -5,7 +5,7 @@ This is the object that stored and loaded with the save game</p>
 public interface IWorldPlayerData</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IWorldPlayerData.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(WorldPlayerData)]</code>:</p>
+<p>With <code>#[vsferris::implements(WorldPlayerData)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn area_selection_mode(&amp;self, this: &amp;WorldPlayerData) -&gt; bool
 fn current_game_mode(&amp;self, this: &amp;WorldPlayerData) -&gt; GameMode
 fn deaths(&amp;self, this: &amp;WorldPlayerData) -&gt; i32

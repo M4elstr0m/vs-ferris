@@ -4,7 +4,7 @@
 public interface IRandom</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.MathTools.IRandom.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(IRandom)]</code>:</p>
+<p>With <code>#[vsferris::implements(IRandom)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn next_double(&amp;self, this: &amp;IRandom) -&gt; f64
 fn next_float(&amp;self, this: &amp;IRandom) -&gt; f32
 fn next_int(&amp;self, this: &amp;IRandom) -&gt; i32

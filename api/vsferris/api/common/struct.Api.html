@@ -4,7 +4,7 @@
 public interface ICoreAPI : ICoreAPICommon</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.ICoreAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(Api)]</code>:</p>
+<p>With <code>#[vsferris::implements(Api)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn assets(&amp;self, this: &amp;Api) -&gt; AssetManager
 fn chat_commands(&amp;self, this: &amp;Api) -&gt; ChatCommandApi
 fn class_registry(&amp;self, this: &amp;Api) -&gt; ClassRegistryApi

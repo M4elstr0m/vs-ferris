@@ -4,7 +4,7 @@
 public class CollectibleTagSetConverter : JsonConverter&lt;TagSet&gt;</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Datastructures.CollectibleTagSetConverter.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(CollectibleTagSetConverter)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(CollectibleTagSetConverter)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn can_convert(&amp;self, this: &amp;CollectibleTagSetConverter, object_type: Option&lt;Type&gt;) -&gt; bool
 fn can_read(&amp;self, this: &amp;CollectibleTagSetConverter) -&gt; bool
 fn can_write(&amp;self, this: &amp;CollectibleTagSetConverter) -&gt; bool

@@ -4,7 +4,7 @@
 public interface IWearableStatsSupplier</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IWearableStatsSupplier.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(WearableStatsSupplier)]</code>:</p>
+<p>With <code>#[vsferris::implements(WearableStatsSupplier)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn dress_type(&amp;self, this: &amp;WearableStatsSupplier, slot: Option&lt;ItemSlot&gt;) -&gt; CharacterDressType
 fn foot_step_sounds(&amp;self, this: &amp;WearableStatsSupplier, slot: Option&lt;ItemSlot&gt;) -&gt; Option&lt;List&lt;AssetLocation&gt;&gt;
 fn is_armor_type(&amp;self, this: &amp;WearableStatsSupplier, slot: Option&lt;ItemSlot&gt;) -&gt; bool

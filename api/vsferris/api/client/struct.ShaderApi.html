@@ -4,7 +4,7 @@
 public interface IShaderAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IShaderAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ShaderApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(ShaderApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn is_glsl_version_supported(&amp;self, this: &amp;ShaderApi, min_version: String) -&gt; bool
 fn new_shader(&amp;self, this: &amp;ShaderApi, shader_type: ShaderType) -&gt; Option&lt;Shader&gt;
 fn new_shader_program(&amp;self, this: &amp;ShaderApi) -&gt; Option&lt;ShaderProgram&gt;

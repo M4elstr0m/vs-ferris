@@ -4,7 +4,7 @@
 public interface IShader</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IShader.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(Shader)]</code>:</p>
+<p>With <code>#[vsferris::implements(Shader)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn code(&amp;self, this: &amp;Shader) -&gt; String
 fn prefix_code(&amp;self, this: &amp;Shader) -&gt; String
 fn set_code(&amp;self, this: &amp;Shader, value_: String)

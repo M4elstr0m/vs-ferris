@@ -4,7 +4,7 @@
 public abstract class ArgumentParserBase : ICommandArgumentParser</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.ArgumentParserBase.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(ArgumentParserBase)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(ArgumentParserBase)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn last_error(&amp;self, this: &amp;ArgumentParserBase) -&gt; String
 fn pre_process(&amp;self, this: &amp;ArgumentParserBase, args: Option&lt;TextCommandCallingArgs&gt;)
 fn set_value(&amp;self, this: &amp;ArgumentParserBase, data: Option&lt;Object&gt;)

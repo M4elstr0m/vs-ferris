@@ -4,7 +4,7 @@
 public interface IChunkBlocks</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IChunkBlocks.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ChunkBlocks)]</code>:</p>
+<p>With <code>#[vsferris::implements(ChunkBlocks)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn block_id(&amp;self, this: &amp;ChunkBlocks, index3d: i32, layer: i32) -&gt; i32
 fn block_id_unsafe(&amp;self, this: &amp;ChunkBlocks, index3d: i32) -&gt; i32
 fn clear_blocks(&amp;self, this: &amp;ChunkBlocks)

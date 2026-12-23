@@ -4,7 +4,7 @@
 public abstract class EntityRenderer</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.Entities.EntityRenderer.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(EntityRenderer)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(EntityRenderer)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn before_render(&amp;self, this: &amp;EntityRenderer, delta_time: f32)
 fn dispose(&amp;self, this: &amp;EntityRenderer)
 fn do_render2d(&amp;self, this: &amp;EntityRenderer, delta_time: f32)

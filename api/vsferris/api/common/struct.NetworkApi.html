@@ -4,7 +4,7 @@
 public interface INetworkAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.INetworkAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(NetworkApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(NetworkApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn channel(&amp;self, this: &amp;NetworkApi, channel_name: String) -&gt; Option&lt;NetworkChannel&gt;
 fn register_channel(&amp;self, this: &amp;NetworkApi, channel_name: String) -&gt; Option&lt;NetworkChannel&gt;
 fn register_udp_channel(&amp;self, this: &amp;NetworkApi, channel_name: String) -&gt; Option&lt;NetworkChannel&gt;

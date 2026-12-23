@@ -4,7 +4,7 @@
 public class AnimationUtil : IRenderer</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.AnimationUtil.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(AnimationUtil)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(AnimationUtil)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn initialize_animator(&amp;self, this: &amp;AnimationUtil, cache_dict_key: String, meshdata: Option&lt;MeshData&gt;, shape: Option&lt;Shape&gt;, rotation: Vec3f, render_stage: RenderStage)
 fn initialize_animator_server(&amp;self, this: &amp;AnimationUtil, cache_dict_key: String, block_shape: Option&lt;Shape&gt;)
 fn initialize_shape_and_animator(&amp;self, this: &amp;AnimationUtil, cache_dict_key: String, shape: Option&lt;Shape&gt;, texture_source: Option&lt;TexPositionSource&gt;, rotation: Vec3f, meshdata: &amp;mut Option&lt;MeshData&gt;)

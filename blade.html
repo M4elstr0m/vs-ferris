@@ -34,7 +34,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-b2edc5e6.js";
+            window.path_to_searchindex_js = "searchindex-57a03560.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-01a506d4.js"></script>
@@ -288,15 +288,8 @@ struct PincerInfo;
 
 #[vsferris::class(CollectibleBehavior)]
 impl PincerInfo {
-    fn held_item_info(
-        &amp;self,
-        slot: Option&lt;ItemSlot&gt;,
-        description: Option&lt;StringBuilder&gt;,
-        _world: World,
-        _with_debug_info: bool,
-    ) {
-        let (Some(stack), Some(description)) =
-            (slot.and_then(|slot| slot.itemstack()), description)
+    fn held_item_info(&amp;self, in_slot: Option&lt;ItemSlot&gt;, dsc: Option&lt;StringBuilder&gt;) {
+        let (Some(stack), Some(description)) = (in_slot.and_then(|slot| slot.itemstack()), dsc)
         else {
             return;
         };

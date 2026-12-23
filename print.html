@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-b2edc5e6.js";
+            window.path_to_searchindex_js = "searchindex-57a03560.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-01a506d4.js"></script>
@@ -230,7 +230,7 @@ fn hello() -&gt; String {
 <p>Vintage Story mods are written in C#, with JSON for everything that is data. That works well. vs-ferris is for people who would rather write Rust, or who already know it and do not want to learn .NET to change a game they like.</p>
 <h2 id="what-rust-gives-you"><a class="header" href="#what-rust-gives-you">What Rust gives you</a></h2>
 <p><strong>Missing values are visible.</strong> Where the game may hand you nothing, you get an <code>Option</code>, and the compiler makes you say what happens then.</p>
-<p><strong>Mistakes show up before the game starts.</strong> An override name that is off by a letter or two is a compile error that names the method you meant, and a wrong parameter list does not compile. <code>vsferris check</code> also reads your asset files for syntax errors.</p>
+<p><strong>Mistakes show up before the game starts.</strong> A method name the class does not have, a parameter the game does not pass, and a text key that is not in your language file are all compile errors. <code>vsferris check</code> also reads your asset files for syntax errors and for class names that match nothing.</p>
 <p><strong>Little ceremony.</strong> No project file to maintain, no registration calls, no casts to get at the server API. An event is a function with an attribute.</p>
 <p><strong>Tests are part of the job.</strong> A test is an <code>async fn</code> that runs in a real world, with players, on a server with no window. See <a href="#testing">Testing</a>.</p>
 <p><strong>Cargo.</strong> <code>serde</code>, <code>rand</code> and other crates that stick to the standard library work in a mod.</p>
@@ -329,7 +329,7 @@ fn greet(player: ServerPlayer) {
     player.tell(&amp;t!("greeting", player.name()));
 }
 
-#[vsferris::command("hello", "hello:command-hello")]
+#[vsferris::command("hello", "command-hello")]
 fn hello() -&gt; String {
     t!("hello-world")
 }
@@ -424,15 +424,12 @@ struct Conch;
 impl Conch {
     fn on_held_interact_start(
         &amp;self,
-        _slot: Option&lt;ItemSlot&gt;,
         by_entity: Option&lt;EntityAgent&gt;,
-        _block: Option&lt;BlockSelection&gt;,
-        _entity: Option&lt;EntitySelection&gt;,
-        first: bool,
+        first_event: bool,
         handling: &amp;mut HandHandling,
     ) {
         let Some(blower) = by_entity else { return };
-        if first &amp;&amp; blower.world().side() == AppSide::Server {
+        if first_event &amp;&amp; blower.world().side() == AppSide::Server {
             blow(&amp;blower.world(), blower.pos().xyz());
         }
         *handling = HandHandling::PreventDefault;
@@ -440,7 +437,7 @@ impl Conch {
 }</code></pre>
 <ul>
 <li><code>#[vsferris::class(Item)]</code> makes <code>Conch</code> a subclass of the game’s <code>Item</code>, registered under its name.</li>
-<li><code>on_held_interact_start</code> has the name of a method of <code>Item</code>, so it <strong>overrides</strong> it. It takes all the parameters the game passes; the ones you do not use start with <code>_</code>.</li>
+<li><code>on_held_interact_start</code> has the name of a method of <code>Item</code>, so it <strong>overrides</strong> it. It names the parameters it uses; the game passes more, which the <a href="#api-reference">reference</a> lists.</li>
 <li>The game calls it on the client and on the server. The effect belongs to the server, hence the <code>side()</code> check.</li>
 <li><code>HandHandling::PreventDefault</code> tells the game the click has been dealt with.</li>
 </ul>
@@ -857,7 +854,7 @@ struct Tracker {
     squashed: Cell&lt;Option&lt;u32&gt;&gt;,
 }
 
-#[vsferris::screen(key = J, name = "bugtracker:hotkey")]
+#[vsferris::screen(key = J, name = "hotkey")]
 impl Tracker {
     fn view(&amp;self) -&gt; Panel {
         let line = match self.squashed.get() {
@@ -1028,15 +1025,8 @@ struct PincerInfo;
 
 #[vsferris::class(CollectibleBehavior)]
 impl PincerInfo {
-    fn held_item_info(
-        &amp;self,
-        slot: Option&lt;ItemSlot&gt;,
-        description: Option&lt;StringBuilder&gt;,
-        _world: World,
-        _with_debug_info: bool,
-    ) {
-        let (Some(stack), Some(description)) =
-            (slot.and_then(|slot| slot.itemstack()), description)
+    fn held_item_info(&amp;self, in_slot: Option&lt;ItemSlot&gt;, dsc: Option&lt;StringBuilder&gt;) {
+        let (Some(stack), Some(description)) = (in_slot.and_then(|slot| slot.itemstack()), dsc)
         else {
             return;
         };
@@ -1166,7 +1156,7 @@ fn heartbeat() {
 </tbody>
 </table>
 </div>
-<p>A <code>ServerPlayer</code> is whoever typed it, and a <code>TextCommandCallingArgs</code> the whole call. The answer is a <code>String</code>, a <code>Result&lt;String, String&gt;</code> whose error shows as a failure, a <code>TextCommandResult</code>, or nothing. The privilege is <code>chat</code> unless <code>privilege = ".."</code> says otherwise, and a description such as <code>"mymod:command-help"</code> is translated.</p>
+<p>A <code>ServerPlayer</code> is whoever typed it, and a <code>TextCommandCallingArgs</code> the whole call. The answer is a <code>String</code>, a <code>Result&lt;String, String&gt;</code> whose error shows as a failure, a <code>TextCommandResult</code>, or nothing. The privilege is <code>chat</code> unless <code>privilege = ".."</code> says otherwise, and a description without spaces, such as <code>"command-help"</code>, is a key of the language file.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="state"><a class="header" href="#state">State</a></h1>
 <p>What a mod keeps lives in a type that derives from the game’s <code>ModSystem</code>. Its methods take the same attributes, with <code>&amp;self</code>.</p>
@@ -1182,14 +1172,14 @@ impl Tour {
         self.broken.set(self.broken.get() + 1);
     }
 
-    #[command("broken", "tour:command-broken")]
+    #[command("broken", "command-broken")]
     fn report(&amp;self) -&gt; String {
         t!("broken", self.broken.get())
     }
 }</code></pre>
 <p><code>#[derive(Saved)]</code> keeps the fields in the save: of a <code>ModSystem</code> with the world, of a <code>BlockEntity</code> with its block, of an <code>EntityBehavior</code> with its entity. Each field is a <code>Cell</code> or a <code>RefCell</code>, saved under its own name; <code>#[saved(skip)]</code> leaves one out. Numbers, <code>bool</code> and <code>String</code> are the game’s own attributes; other <code>serde</code> types are saved as JSON. Methods take <code>&amp;self</code> because the game calls back into objects while they run.</p>
 <ul>
-<li>Methods in a <code>#[class]</code> block that take <code>&amp;self</code> override the member of the game’s of the same name. A name close to one it has is reported as a probable typo.</li>
+<li>Methods in a <code>#[class]</code> block that take <code>&amp;self</code> override the member of the game’s of the same name. A name the class does not have is an error.</li>
 <li>Your own methods go in a plain <code>impl</code> block, or in the same one marked <code>#[helper]</code>.</li>
 <li><code>api.system::&lt;Tour&gt;()</code> gets your mod system from anywhere.</li>
 </ul>
@@ -1227,6 +1217,8 @@ impl Tour {
 <p>Any overridable class: behaviors, blocks, items, block entities, entities, AI tasks, GUI dialogs, renderers. The mod registers each with the game under its type’s name, which is what the JSON asset says; <code>#[vsferris::class(Base, name = "other")]</code> picks another.</p>
 <ul>
 <li>Declare <code>this: &amp;Base</code> as the first argument to receive the C# object, or leave it out.</li>
+<li>An override takes the parameters it uses, by the names the game gives them (<code>first_event</code>, <code>handling</code>), or all of them in order under any names.</li>
+<li>A type that overrides nothing carries the attribute itself: <code>#[vsferris::class(BlockEntity)] struct Counter { .. }</code>.</li>
 <li><code>this.base().method(..)</code> calls what you override.</li>
 <li><code>fn new(..)</code> receives the constructor’s arguments; without it the type implements <code>Default</code>.</li>
 <li><code>#[vsferris::implements(Renderer)]</code> adds an interface.</li>
@@ -1247,7 +1239,7 @@ impl Morale {
             .set((self.fear.get() - delta_time / 30.0).max(0.0));
     }
 
-    fn on_entity_receive_damage(&amp;self, _source: Option&lt;DamageSource&gt;, damage: &amp;mut f32) {
+    fn on_entity_receive_damage(&amp;self, damage: &amp;mut f32) {
         *damage *= 1.0 + self.fear.get();
     }
 
@@ -1341,7 +1333,7 @@ struct Journal {
     lines: RefCell&lt;Vec&lt;String&gt;&gt;,
 }
 
-#[vsferris::screen(key = J, name = "tour:hotkey-journal")]
+#[vsferris::screen(key = J, name = "hotkey-journal")]
 impl Journal {
     fn view(&amp;self) -&gt; Panel {
         let mut panel = Panel::new().title(t!("journal-title"));

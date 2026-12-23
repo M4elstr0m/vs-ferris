@@ -4,7 +4,7 @@
 public interface IClientGameCalendar : IGameCalendar</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IClientGameCalendar.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ClientGameCalendar)]</code>:</p>
+<p>With <code>#[vsferris::implements(ClientGameCalendar)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add(&amp;self, this: &amp;ClientGameCalendar, hours: f32)
 fn calendar_speed_multiplier(&amp;self, this: &amp;ClientGameCalendar) -&gt; f32
 fn day_light_strength(&amp;self, this: &amp;ClientGameCalendar) -&gt; f32

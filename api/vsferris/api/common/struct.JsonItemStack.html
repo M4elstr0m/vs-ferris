@@ -5,7 +5,7 @@ It resembles a standard in-game item stack but can be stored before the game is 
 public class JsonItemStack : IRecipeOutput, IConcreteCloneable&lt;JsonItemStack&gt;</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.JsonItemStack.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(JsonItemStack)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(JsonItemStack)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn clone_to(&amp;self, this: &amp;JsonItemStack, stack: Option&lt;Object&gt;)
 fn deep_clone(&amp;self, this: &amp;JsonItemStack) -&gt; Option&lt;JsonItemStack&gt;
 fn fill_place_holder(&amp;self, this: &amp;JsonItemStack, key: String, value_: String)

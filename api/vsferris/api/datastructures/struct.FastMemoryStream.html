@@ -4,7 +4,7 @@
 public class FastMemoryStream : Stream</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Datastructures.FastMemoryStream.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(FastMemoryStream)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(FastMemoryStream)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn begin_read(&amp;self, this: &amp;FastMemoryStream, buffer: Vec&lt;u8&gt;, offset: i32, count: i32, callback: Option&lt;Object&gt;, state: Option&lt;Object&gt;) -&gt; Option&lt;Object&gt;
 fn begin_write(&amp;self, this: &amp;FastMemoryStream, buffer: Vec&lt;u8&gt;, offset: i32, count: i32, callback: Option&lt;Object&gt;, state: Option&lt;Object&gt;) -&gt; Option&lt;Object&gt;
 fn can_read(&amp;self, this: &amp;FastMemoryStream) -&gt; bool

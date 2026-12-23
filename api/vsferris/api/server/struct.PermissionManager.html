@@ -4,7 +4,7 @@
 public interface IPermissionManager</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IPermissionManager.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(PermissionManager)]</code>:</p>
+<p>With <code>#[vsferris::implements(PermissionManager)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_privilege_to_group(&amp;self, this: &amp;PermissionManager, group_code: String, privilege_code: String) -&gt; bool
 fn deny_privilege(&amp;self, this: &amp;PermissionManager, player_uid: String, code: String) -&gt; bool
 fn drop_temporary_privilege(&amp;self, this: &amp;PermissionManager, code: String)

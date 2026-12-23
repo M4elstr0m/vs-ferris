@@ -4,7 +4,7 @@
 public interface IWorldManagerAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IWorldManagerAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(WorldManagerApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(WorldManagerApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn all_loaded_chunks(&amp;self, this: &amp;WorldManagerApi) -&gt; Option&lt;Map&lt;i64, ServerChunk&gt;&gt;
 fn all_loaded_map_regions(&amp;self, this: &amp;WorldManagerApi) -&gt; Option&lt;Map&lt;i64, MapRegion&gt;&gt;
 fn all_loaded_mapchunks(&amp;self, this: &amp;WorldManagerApi) -&gt; Option&lt;Map&lt;i64, MapChunk&gt;&gt;

@@ -34,7 +34,7 @@
             const path_to_root = "../";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-b2edc5e6.js";
+            window.path_to_searchindex_js = "../searchindex-57a03560.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-01a506d4.js"></script>
@@ -180,6 +180,8 @@
 <p>Any overridable class: behaviors, blocks, items, block entities, entities, AI tasks, GUI dialogs, renderers. The mod registers each with the game under its type’s name, which is what the JSON asset says; <code>#[vsferris::class(Base, name = "other")]</code> picks another.</p>
 <ul>
 <li>Declare <code>this: &amp;Base</code> as the first argument to receive the C# object, or leave it out.</li>
+<li>An override takes the parameters it uses, by the names the game gives them (<code>first_event</code>, <code>handling</code>), or all of them in order under any names.</li>
+<li>A type that overrides nothing carries the attribute itself: <code>#[vsferris::class(BlockEntity)] struct Counter { .. }</code>.</li>
 <li><code>this.base().method(..)</code> calls what you override.</li>
 <li><code>fn new(..)</code> receives the constructor’s arguments; without it the type implements <code>Default</code>.</li>
 <li><code>#[vsferris::implements(Renderer)]</code> adds an interface.</li>
@@ -200,7 +202,7 @@ impl Morale {
             .set((self.fear.get() - delta_time / 30.0).max(0.0));
     }
 
-    fn on_entity_receive_damage(&amp;self, _source: Option&lt;DamageSource&gt;, damage: &amp;mut f32) {
+    fn on_entity_receive_damage(&amp;self, damage: &amp;mut f32) {
         *damage *= 1.0 + self.fear.get();
     }
 

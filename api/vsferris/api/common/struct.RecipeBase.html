@@ -4,7 +4,7 @@
 public abstract class RecipeBase : IRecipeBase, IConcreteCloneable&lt;RecipeBase&gt;</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.RecipeBase.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(RecipeBase)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(RecipeBase)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_variant_combination(&amp;self, this: &amp;RecipeBase, variant_values: Option&lt;Map&lt;String, Set&lt;String&gt;&gt;&gt;, combination: Option&lt;Map&lt;String, String&gt;&gt;)
 fn add_variant_values_to_mapping(&amp;self, this: &amp;RecipeBase, mappings: Option&lt;Map&lt;String, Set&lt;String&gt;&gt;&gt;, variant_values: Option&lt;Map&lt;String, Set&lt;String&gt;&gt;&gt;)
 fn clone_to(&amp;self, this: &amp;RecipeBase, recipe: Option&lt;Object&gt;)

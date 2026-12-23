@@ -4,7 +4,7 @@
 public interface IAssetManager</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IAssetManager.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(AssetManager)]</code>:</p>
+<p>With <code>#[vsferris::implements(AssetManager)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add(&amp;self, this: &amp;AssetManager, path: Option&lt;AssetLocation&gt;, asset: Option&lt;Asset&gt;)
 fn add_mod_origin(&amp;self, this: &amp;AssetManager, domain: String, full_path: String)
 fn add_mod_origin_with_path_for_reserved_chars_check(&amp;self, this: &amp;AssetManager, domain: String, full_path: String, path_for_reserved_chars_check: String)

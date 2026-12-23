@@ -4,7 +4,7 @@
 public abstract class ChatCommand</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.ChatCommand.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(ChatCommand)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(ChatCommand)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn call_handler(&amp;self, this: &amp;ChatCommand, player: Option&lt;Player&gt;, group_id: i32, args: Option&lt;CmdArgs&gt;)
 fn get_description(&amp;self, this: &amp;ChatCommand) -&gt; String
 fn get_syntax(&amp;self, this: &amp;ChatCommand) -&gt; String

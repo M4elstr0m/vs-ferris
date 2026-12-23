@@ -4,7 +4,7 @@
 public class EntityTalkUtil</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Util.EntityTalkUtil.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(EntityTalkUtil)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(EntityTalkUtil)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn on_game_tick(&amp;self, this: &amp;EntityTalkUtil, delta_time: f32)
 fn play_sound(&amp;self, this: &amp;EntityTalkUtil, startpitch: f32, volume: f32, length: f32)
 fn play_sound_with_start_pitch_end_pitch(&amp;self, this: &amp;EntityTalkUtil, start_pitch: f32, end_pitch: f32, startvolume: f32, endvolumne: f32, length: f32)

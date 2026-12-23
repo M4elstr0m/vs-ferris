@@ -4,7 +4,7 @@
 public class Block : CollectibleObject</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.Block.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(Block)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(Block)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn activate(&amp;self, this: &amp;Block, world: World, caller: Option&lt;Caller&gt;, block_selection: Option&lt;BlockSelection&gt;, activation_args: Option&lt;ITreeAttribute&gt;)
 fn add_extra_held_item_info_post_material(&amp;self, this: &amp;Block, in_slot: Option&lt;ItemSlot&gt;, dsc: Option&lt;StringBuilder&gt;, world: World)
 fn add_mining_tier_info(&amp;self, this: &amp;Block, sb: Option&lt;StringBuilder&gt;)

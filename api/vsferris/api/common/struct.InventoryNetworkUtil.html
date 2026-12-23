@@ -4,7 +4,7 @@
 public interface IInventoryNetworkUtil</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IInventoryNetworkUtil.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(InventoryNetworkUtil)]</code>:</p>
+<p>With <code>#[vsferris::implements(InventoryNetworkUtil)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn activate_slot_packet(&amp;self, this: &amp;InventoryNetworkUtil, slot_id: i32, op: Option&lt;ItemStackMoveOperation&gt;) -&gt; Option&lt;Object&gt;
 fn api(&amp;self, this: &amp;InventoryNetworkUtil) -&gt; Api
 fn did_close(&amp;self, this: &amp;InventoryNetworkUtil, player: Option&lt;Player&gt;) -&gt; Option&lt;Object&gt;

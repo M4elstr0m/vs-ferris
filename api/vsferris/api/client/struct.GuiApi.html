@@ -4,7 +4,7 @@
 public interface IGuiAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IGuiAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(GuiApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(GuiApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn create_compo(&amp;self, this: &amp;GuiApi, dialog_name: String, bounds: Option&lt;ElementBounds&gt;) -&gt; Option&lt;GuiComposer&gt;
 fn delete_texture(&amp;self, this: &amp;GuiApi, textureid: i32)
 fn dialog_bounds_in_area(&amp;self, this: &amp;GuiApi, area: DialogArea) -&gt; Option&lt;List&lt;ElementBounds&gt;&gt;

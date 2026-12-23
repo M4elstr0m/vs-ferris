@@ -4,7 +4,7 @@
 public interface IMountableSeat</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IMountableSeat.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(MountableSeat)]</code>:</p>
+<p>With <code>#[vsferris::implements(MountableSeat)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn angle_mode(&amp;self, this: &amp;MountableSeat) -&gt; MountAngleMode
 fn can_control(&amp;self, this: &amp;MountableSeat) -&gt; bool
 fn can_mount(&amp;self, this: &amp;MountableSeat, entity_agent: Option&lt;EntityAgent&gt;) -&gt; bool

@@ -4,7 +4,7 @@
 public interface IClassRegistryAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IClassRegistryAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ClassRegistryApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(ClassRegistryApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn block_behavior_class(&amp;self, this: &amp;ClassRegistryApi, code: String) -&gt; Option&lt;Type&gt;
 fn block_behavior_class_name(&amp;self, this: &amp;ClassRegistryApi, block_behavior_type: Option&lt;Type&gt;) -&gt; String
 fn block_class(&amp;self, this: &amp;ClassRegistryApi, blockclass: String) -&gt; Option&lt;Type&gt;

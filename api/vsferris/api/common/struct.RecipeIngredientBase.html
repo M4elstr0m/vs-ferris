@@ -4,7 +4,7 @@
 public interface IRecipeIngredientBase</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IRecipeIngredientBase.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(RecipeIngredientBase)]</code>:</p>
+<p>With <code>#[vsferris::implements(RecipeIngredientBase)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn allowed_variants(&amp;self, this: &amp;RecipeIngredientBase) -&gt; Vec&lt;String&gt;
 fn code(&amp;self, this: &amp;RecipeIngredientBase) -&gt; Option&lt;AssetLocation&gt;
 fn matching_type(&amp;self, this: &amp;RecipeIngredientBase) -&gt; RecipeMatchType

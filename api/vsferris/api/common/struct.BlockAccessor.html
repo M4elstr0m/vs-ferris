@@ -4,7 +4,7 @@
 public interface IBlockAccessor</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IBlockAccessor.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(BlockAccessor)]</code>:</p>
+<p>With <code>#[vsferris::implements(BlockAccessor)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn block(&amp;self, this: &amp;BlockAccessor, block_id: i32) -&gt; Option&lt;Block&gt;
 fn block_by_code(&amp;self, this: &amp;BlockAccessor, code: Option&lt;AssetLocation&gt;) -&gt; Option&lt;Block&gt;
 fn block_by_pos(&amp;self, this: &amp;BlockAccessor, pos: BlockPos) -&gt; Option&lt;Block&gt;

@@ -4,7 +4,7 @@
 public interface IAnimator</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IAnimator.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(Animator)]</code>:</p>
+<p>With <code>#[vsferris::implements(Animator)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn active_animation_count(&amp;self, this: &amp;Animator) -&gt; i32
 fn animation_state(&amp;self, this: &amp;Animator, code: String) -&gt; Option&lt;RunningAnimation&gt;
 fn animations(&amp;self, this: &amp;Animator) -&gt; Option&lt;List&lt;RunningAnimation&gt;&gt;

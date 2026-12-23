@@ -4,7 +4,7 @@
 public class BlockSounds</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.BlockSounds.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(BlockSounds)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(BlockSounds)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn break_(&amp;self, this: &amp;BlockSounds) -&gt; Option&lt;SoundAttributes&gt;
 fn by_tool(&amp;self, this: &amp;BlockSounds) -&gt; Option&lt;Map&lt;Tool, BlockSounds&gt;&gt;
 fn hit(&amp;self, this: &amp;BlockSounds) -&gt; Option&lt;SoundAttributes&gt;

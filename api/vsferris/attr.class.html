@@ -2,8 +2,12 @@
 <p>A method that takes <code>&amp;self</code> and has the name of a C# member overrides it. Declare
 <code>this: &amp;Block</code> as the first argument to receive the C# object, or leave it out. A function
 named <code>new</code> receives the arguments of the C# constructor; without one the type must implement
-<code>Default</code>. Every other method is the mod’s own; mark it <code>#[helper]</code> if its name is close to
-that of an overridable one.</p>
+<code>Default</code>. A method of the mod’s own is marked <code>#[helper]</code>, or goes in a plain <code>impl</code> block:
+any other name is an error.</p>
+<p>An override takes the parameters it uses, by the names the game gives them, or all of them in
+order under any names. A type that overrides nothing can carry the attribute itself:
+<code>#[class(BlockEntity)] struct Counter { ... }</code>. Overrides are only found in an <code>impl</code> block that
+has the attribute.</p>
 <p>Blocks, items, entities, block entities, behaviors and AI tasks are registered with the game
 under the type’s name, or under what <code>#[class(Block, name = "Lantern")]</code> says.</p>
 <p>Methods of a <code>ModSystem</code> can also be marked <a href="attr.on.html" title="attr vsferris::prelude::on"><code>on</code></a>, <a href="attr.command.html" title="attr vsferris::prelude::command"><code>command</code></a>,

@@ -4,7 +4,7 @@
 public interface ITextureLocationDictionary</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.ITextureLocationDictionary.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(TextureLocationDictionary)]</code>:</p>
+<p>With <code>#[vsferris::implements(TextureLocationDictionary)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_texture_location(&amp;self, this: &amp;TextureLocationDictionary, texture_loc: Option&lt;AssetLocationAndSource&gt;) -&gt; bool
 fn collect_and_bake_textures_from_shape(&amp;self, this: &amp;TextureLocationDictionary, composite_shape: Option&lt;Shape&gt;, target_dict: Option&lt;Map&lt;String, CompositeTexture&gt;&gt;, base_loc: Option&lt;AssetLocation&gt;)
 fn contains_key(&amp;self, this: &amp;TextureLocationDictionary, loc: Option&lt;AssetLocation&gt;) -&gt; bool

@@ -4,7 +4,7 @@
 public interface IRenderer : IDisposable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IRenderer.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(Renderer)]</code>:</p>
+<p>With <code>#[vsferris::implements(Renderer)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn dispose(&amp;self, this: &amp;Renderer)
 fn on_render_frame(&amp;self, this: &amp;Renderer, delta_time: f32, stage: RenderStage)
 fn render_order(&amp;self, this: &amp;Renderer) -&gt; f64

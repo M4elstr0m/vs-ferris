@@ -34,7 +34,7 @@
             const path_to_root = "../";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-b2edc5e6.js";
+            window.path_to_searchindex_js = "../searchindex-57a03560.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-01a506d4.js"></script>
@@ -190,14 +190,14 @@ impl Tour {
         self.broken.set(self.broken.get() + 1);
     }
 
-    #[command("broken", "tour:command-broken")]
+    #[command("broken", "command-broken")]
     fn report(&amp;self) -&gt; String {
         t!("broken", self.broken.get())
     }
 }</code></pre>
 <p><code>#[derive(Saved)]</code> keeps the fields in the save: of a <code>ModSystem</code> with the world, of a <code>BlockEntity</code> with its block, of an <code>EntityBehavior</code> with its entity. Each field is a <code>Cell</code> or a <code>RefCell</code>, saved under its own name; <code>#[saved(skip)]</code> leaves one out. Numbers, <code>bool</code> and <code>String</code> are the game’s own attributes; other <code>serde</code> types are saved as JSON. Methods take <code>&amp;self</code> because the game calls back into objects while they run.</p>
 <ul>
-<li>Methods in a <code>#[class]</code> block that take <code>&amp;self</code> override the member of the game’s of the same name. A name close to one it has is reported as a probable typo.</li>
+<li>Methods in a <code>#[class]</code> block that take <code>&amp;self</code> override the member of the game’s of the same name. A name the class does not have is an error.</li>
 <li>Your own methods go in a plain <code>impl</code> block, or in the same one marked <code>#[helper]</code>.</li>
 <li><code>api.system::&lt;Tour&gt;()</code> gets your mod system from anywhere.</li>
 </ul>

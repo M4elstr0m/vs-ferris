@@ -5,7 +5,7 @@ Check the derived types for all entity behaviors.</p>
 public abstract class EntityBehavior</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.Entities.EntityBehavior.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(EntityBehavior)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(EntityBehavior)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn after_initialized(&amp;self, this: &amp;EntityBehavior, on_first_spawn: bool)
 fn did_attack(&amp;self, this: &amp;EntityBehavior, source: Option&lt;DamageSource&gt;, target_entity: Option&lt;EntityAgent&gt;, handled: &amp;mut Handling)
 fn drops(&amp;self, this: &amp;EntityBehavior, world: World, pos: BlockPos, by_player: Option&lt;Player&gt;, handling: &amp;mut Handling) -&gt; Option&lt;List&lt;ItemStack&gt;&gt;

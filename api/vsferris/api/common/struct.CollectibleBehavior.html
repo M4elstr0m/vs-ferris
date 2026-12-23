@@ -5,7 +5,7 @@ See the derived types for a list of documented collectible behaviors.</p>
 public abstract class CollectibleBehavior</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.CollectibleBehavior.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(CollectibleBehavior)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(CollectibleBehavior)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn after_get_temperature(&amp;self, this: &amp;CollectibleBehavior, world: World, itemstack: Option&lt;ItemStack&gt;, temperature: f32, handling: &amp;mut Handling)
 fn attack_power(&amp;self, this: &amp;CollectibleBehavior, itemstack: Option&lt;ItemStack&gt;, attack_power: f32, behavior_handling: &amp;mut Handling) -&gt; f32
 fn attack_range(&amp;self, this: &amp;CollectibleBehavior, itemstack: Option&lt;ItemStack&gt;, attack_range: f32, behavior_handling: &amp;mut Handling) -&gt; f32

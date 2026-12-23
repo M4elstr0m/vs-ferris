@@ -4,7 +4,7 @@
 public abstract class AnimatorBase : IAnimator</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.AnimatorBase.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(AnimatorBase)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(AnimatorBase)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn animation_now_active(&amp;self, this: &amp;AnimatorBase, animation: Option&lt;RunningAnimation&gt;, animation_data: Option&lt;AnimationMetaData&gt;)
 fn calculate_matrices(&amp;self, this: &amp;AnimatorBase, delta_time: f32)
 fn dump_current_state(&amp;self, this: &amp;AnimatorBase) -&gt; String

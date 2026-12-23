@@ -6,7 +6,7 @@ this produces always correctly blended animations but is significantly more cost
 public class ClientAnimator : AnimatorBase</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.ClientAnimator.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(ClientAnimator)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(ClientAnimator)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn init_fields(&amp;self, this: &amp;ClientAnimator)
 fn init_matrices(&amp;self, this: &amp;ClientAnimator, max_joint_id: i32)
 fn load_attachment_points(&amp;self, this: &amp;ClientAnimator, cached_poses: Option&lt;List&lt;ElementPose&gt;&gt;)

@@ -4,7 +4,7 @@
 public interface IClientChunk : IWorldChunk</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IClientChunk.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ClientChunk)]</code>:</p>
+<p>With <code>#[vsferris::implements(ClientChunk)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn acquire_block_read_lock(&amp;self, this: &amp;ClientChunk)
 fn add_entity(&amp;self, this: &amp;ClientChunk, entity: Option&lt;Entity&gt;)
 fn adjust_selection_box_for_decor(&amp;self, this: &amp;ClientChunk, block_accessor: BlockAccessor, pos: BlockPos, orig: Option&lt;List&lt;Cuboidf&gt;&gt;) -&gt; Option&lt;List&lt;Cuboidf&gt;&gt;

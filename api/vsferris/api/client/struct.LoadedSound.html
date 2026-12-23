@@ -4,7 +4,7 @@
 public interface ILoadedSound : IDisposable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.ILoadedSound.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(LoadedSound)]</code>:</p>
+<p>With <code>#[vsferris::implements(LoadedSound)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn channels(&amp;self, this: &amp;LoadedSound) -&gt; i32
 fn dispose(&amp;self, this: &amp;LoadedSound)
 fn fade_in(&amp;self, this: &amp;LoadedSound, seconds: f32, on_faded_in: Option&lt;Object&gt;)

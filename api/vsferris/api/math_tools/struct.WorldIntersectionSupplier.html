@@ -4,7 +4,7 @@
 public interface IWorldIntersectionSupplier</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.MathTools.IWorldIntersectionSupplier.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(WorldIntersectionSupplier)]</code>:</p>
+<p>With <code>#[vsferris::implements(WorldIntersectionSupplier)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn block(&amp;self, this: &amp;WorldIntersectionSupplier, pos: BlockPos) -&gt; Option&lt;Block&gt;
 fn block_accessor(&amp;self, this: &amp;WorldIntersectionSupplier) -&gt; BlockAccessor
 fn block_intersection_boxes(&amp;self, this: &amp;WorldIntersectionSupplier, pos: BlockPos) -&gt; Option&lt;List&lt;Cuboidf&gt;&gt;

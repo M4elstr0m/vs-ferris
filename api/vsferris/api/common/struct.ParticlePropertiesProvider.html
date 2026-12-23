@@ -4,7 +4,7 @@
 public interface IParticlePropertiesProvider</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IParticlePropertiesProvider.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ParticlePropertiesProvider)]</code>:</p>
+<p>With <code>#[vsferris::implements(ParticlePropertiesProvider)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn async_(&amp;self, this: &amp;ParticlePropertiesProvider) -&gt; bool
 fn begin_particle(&amp;self, this: &amp;ParticlePropertiesProvider)
 fn blue_evolve(&amp;self, this: &amp;ParticlePropertiesProvider) -&gt; Option&lt;EvolvingNatFloat&gt;

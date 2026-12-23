@@ -4,7 +4,7 @@
 public interface IChunkLight</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IChunkLight.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ChunkLight)]</code>:</p>
+<p>With <code>#[vsferris::implements(ChunkLight)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn blocklight(&amp;self, this: &amp;ChunkLight, index3d: i32) -&gt; i32
 fn clear_all_sunlight(&amp;self, this: &amp;ChunkLight)
 fn clear_light(&amp;self, this: &amp;ChunkLight)

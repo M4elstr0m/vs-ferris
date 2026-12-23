@@ -4,7 +4,7 @@
 public abstract class PerceptionEffect</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.PerceptionEffect.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(PerceptionEffect)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(PerceptionEffect)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn apply_to_first_person_hand(&amp;self, this: &amp;PerceptionEffect, model_mat: Option&lt;Matrixf&gt;)
 fn apply_to_third_person_player(&amp;self, this: &amp;PerceptionEffect, entity_player: Option&lt;EntityPlayer&gt;, model_matrix: Vec&lt;f32&gt;, player_intensity: Option&lt;f32&gt;)
 fn now_active(&amp;self, this: &amp;PerceptionEffect, intensity: f32)

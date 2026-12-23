@@ -4,7 +4,7 @@
 public abstract class GuiDialogGeneric : GuiDialog</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.GuiDialogGeneric.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(GuiDialogGeneric)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(GuiDialogGeneric)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn attributes(&amp;self, this: &amp;GuiDialogGeneric) -&gt; Option&lt;ITreeAttribute&gt;
 fn focus_element(&amp;self, this: &amp;GuiDialogGeneric, index: i32)
 fn is_in_range_of_block(&amp;self, this: &amp;GuiDialogGeneric, block_entity_pos: BlockPos) -&gt; bool

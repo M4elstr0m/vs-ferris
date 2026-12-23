@@ -4,7 +4,7 @@
 public interface IClientWorldAccessor : IWorldAccessor</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IClientWorldAccessor.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ClientWorld)]</code>:</p>
+<p>With <code>#[vsferris::implements(ClientWorld)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_camera_shake(&amp;self, this: &amp;ClientWorld, strengh: f32)
 fn all_online_players(&amp;self, this: &amp;ClientWorld) -&gt; Option&lt;List&lt;Player&gt;&gt;
 fn all_players(&amp;self, this: &amp;ClientWorld) -&gt; Option&lt;List&lt;Player&gt;&gt;

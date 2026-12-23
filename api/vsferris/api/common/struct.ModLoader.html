@@ -4,7 +4,7 @@
 public interface IModLoader</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IModLoader.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ModLoader)]</code>:</p>
+<p>With <code>#[vsferris::implements(ModLoader)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn get_mod(&amp;self, this: &amp;ModLoader, mod_id: String) -&gt; Option&lt;Mod&gt;
 fn is_mod_enabled(&amp;self, this: &amp;ModLoader, mod_id: String) -&gt; bool
 fn is_mod_system_enabled(&amp;self, this: &amp;ModLoader, full_name: String) -&gt; bool

@@ -4,7 +4,7 @@
 public interface IPlayerDataManager</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IPlayerDataManager.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(PlayerDataManager)]</code>:</p>
+<p>With <code>#[vsferris::implements(PlayerDataManager)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn get_player_data_by_uid(&amp;self, this: &amp;PlayerDataManager, player_uid: String) -&gt; Option&lt;ServerPlayerData&gt;
 fn player_data_by_last_known_name(&amp;self, this: &amp;PlayerDataManager, name: String) -&gt; Option&lt;ServerPlayerData&gt;
 fn player_data_by_uid(&amp;self, this: &amp;PlayerDataManager) -&gt; Option&lt;Map&lt;String, ServerPlayerData&gt;&gt;

@@ -34,7 +34,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-b2edc5e6.js";
+            window.path_to_searchindex_js = "searchindex-57a03560.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-01a506d4.js"></script>
@@ -231,15 +231,12 @@ struct Conch;
 impl Conch {
     fn on_held_interact_start(
         &amp;self,
-        _slot: Option&lt;ItemSlot&gt;,
         by_entity: Option&lt;EntityAgent&gt;,
-        _block: Option&lt;BlockSelection&gt;,
-        _entity: Option&lt;EntitySelection&gt;,
-        first: bool,
+        first_event: bool,
         handling: &amp;mut HandHandling,
     ) {
         let Some(blower) = by_entity else { return };
-        if first &amp;&amp; blower.world().side() == AppSide::Server {
+        if first_event &amp;&amp; blower.world().side() == AppSide::Server {
             blow(&amp;blower.world(), blower.pos().xyz());
         }
         *handling = HandHandling::PreventDefault;
@@ -247,7 +244,7 @@ impl Conch {
 }</code></pre>
 <ul>
 <li><code>#[vsferris::class(Item)]</code> makes <code>Conch</code> a subclass of the game’s <code>Item</code>, registered under its name.</li>
-<li><code>on_held_interact_start</code> has the name of a method of <code>Item</code>, so it <strong>overrides</strong> it. It takes all the parameters the game passes; the ones you do not use start with <code>_</code>.</li>
+<li><code>on_held_interact_start</code> has the name of a method of <code>Item</code>, so it <strong>overrides</strong> it. It names the parameters it uses; the game passes more, which the <a href="reference.html">reference</a> lists.</li>
 <li>The game calls it on the client and on the server. The effect belongs to the server, hence the <code>side()</code> check.</li>
 <li><code>HandHandling::PreventDefault</code> tells the game the click has been dealt with.</li>
 </ul>

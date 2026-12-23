@@ -5,7 +5,7 @@ See the derived types for all block entity behaviors.</p>
 public abstract class BlockEntityBehavior</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.BlockEntityBehavior.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(BlockEntityBehavior)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(BlockEntityBehavior)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn block_info(&amp;self, this: &amp;BlockEntityBehavior, for_player: Option&lt;Player&gt;, dsc: Option&lt;StringBuilder&gt;)
 fn from_tree_attributes(&amp;self, this: &amp;BlockEntityBehavior, tree: Option&lt;ITreeAttribute&gt;, world_access_for_resolve: World)
 fn initialize(&amp;self, this: &amp;BlockEntityBehavior, api: Api, properties: Option&lt;JsonObject&gt;)

@@ -4,7 +4,7 @@
 public interface IPhysicsTickable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.Entities.IPhysicsTickable.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(PhysicsTickable)]</code>:</p>
+<p>With <code>#[vsferris::implements(PhysicsTickable)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn after_physics_tick(&amp;self, this: &amp;PhysicsTickable, delta_time: f32)
 fn entity(&amp;self, this: &amp;PhysicsTickable) -&gt; Option&lt;Entity&gt;
 fn on_physics_tick(&amp;self, this: &amp;PhysicsTickable, delta_time: f32)

@@ -4,7 +4,7 @@
 public interface IBlockTextureAtlasAPI : ITextureAtlasAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IBlockTextureAtlasAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(BlockTextureAtlasApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(BlockTextureAtlasApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn allocate_texture_space(&amp;self, this: &amp;BlockTextureAtlasApi, width: i32, height: i32, texture_sub_id: &amp;mut i32, texture_pos: &amp;mut Option&lt;TextureAtlasPosition&gt;, loc: Option&lt;AssetLocationAndSource&gt;) -&gt; bool
 fn atlas_textures(&amp;self, this: &amp;BlockTextureAtlasApi) -&gt; Option&lt;List&lt;LoadedTexture&gt;&gt;
 fn average_color(&amp;self, this: &amp;BlockTextureAtlasApi, texture_sub_id: i32) -&gt; i32

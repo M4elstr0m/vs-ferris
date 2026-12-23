@@ -4,7 +4,7 @@
 public interface IXPlatformInterface</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IXPlatformInterface.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(IxPlatformInterface)]</code>:</p>
+<p>With <code>#[vsferris::implements(IxPlatformInterface)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn available_codecs(&amp;self, this: &amp;IxPlatformInterface) -&gt; Option&lt;List&lt;AvailableCodec&gt;&gt;
 fn avi_writer(&amp;self, this: &amp;IxPlatformInterface, recording_buffer_size: i32, framerate: f64, codeccode: String) -&gt; Option&lt;AviWriter&gt;
 fn clipboard_text(&amp;self, this: &amp;IxPlatformInterface) -&gt; String

@@ -4,7 +4,7 @@
 public class ThreadSafeRandom : Random</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Util.ThreadSafeRandom.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(ThreadSafeRandom)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(ThreadSafeRandom)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn next(&amp;self, this: &amp;ThreadSafeRandom) -&gt; i32
 fn next_bytes(&amp;self, this: &amp;ThreadSafeRandom, buffer: Vec&lt;u8&gt;)
 fn next_bytes_u8s(&amp;self, this: &amp;ThreadSafeRandom, buffer: &amp;mut Vec&lt;u8&gt;)

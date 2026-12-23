@@ -4,7 +4,7 @@
 public class AssetLocation : IEquatable&lt;AssetLocation&gt;, IComparable&lt;AssetLocation&gt;</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.AssetLocation.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(AssetLocation)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(AssetLocation)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn begins_with(&amp;self, this: &amp;AssetLocation, domain: String, partial_path: String) -&gt; bool
 fn clone_without_prefix_and_ending(&amp;self, this: &amp;AssetLocation, prefix_length: i32) -&gt; Option&lt;AssetLocation&gt;
 fn copy_with_path(&amp;self, this: &amp;AssetLocation, path: String) -&gt; Option&lt;AssetLocation&gt;

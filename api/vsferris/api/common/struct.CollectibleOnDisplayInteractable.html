@@ -4,7 +4,7 @@
 public interface ICollectibleOnDisplayInteractable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.ICollectibleOnDisplayInteractable.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(CollectibleOnDisplayInteractable)]</code>:</p>
+<p>With <code>#[vsferris::implements(CollectibleOnDisplayInteractable)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn on_interact_cancel(&amp;self, this: &amp;CollectibleOnDisplayInteractable, seconds_used: f32, in_slot: Option&lt;ItemSlot&gt;, by_player: Option&lt;Player&gt;, cancel_reason: ItemUseCancelReason) -&gt; bool
 fn on_interact_start(&amp;self, this: &amp;CollectibleOnDisplayInteractable, in_slot: Option&lt;ItemSlot&gt;, by_player: Option&lt;Player&gt;) -&gt; bool
 fn on_interact_step(&amp;self, this: &amp;CollectibleOnDisplayInteractable, seconds_used: f32, in_slot: Option&lt;ItemSlot&gt;, by_player: Option&lt;Player&gt;) -&gt; bool

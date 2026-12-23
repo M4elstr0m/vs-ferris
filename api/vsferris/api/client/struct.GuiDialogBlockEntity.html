@@ -4,7 +4,7 @@
 public abstract class GuiDialogBlockEntity : GuiDialogGeneric</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.GuiDialogBlockEntity.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(GuiDialogBlockEntity)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(GuiDialogBlockEntity)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn close_sound(&amp;self, this: &amp;GuiDialogBlockEntity) -&gt; Option&lt;SoundAttributes&gt;
 fn floaty_dialog_align(&amp;self, this: &amp;GuiDialogBlockEntity) -&gt; f64
 fn floaty_dialog_position(&amp;self, this: &amp;GuiDialogBlockEntity) -&gt; f64

@@ -4,7 +4,7 @@
 public interface IExternalTickable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.Common.Collectible.Block.IExternalTickable.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ExternalTickable)]</code>:</p>
+<p>With <code>#[vsferris::implements(ExternalTickable)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn is_externally_ticked(&amp;self, this: &amp;ExternalTickable) -&gt; bool
 fn on_external_tick(&amp;self, this: &amp;ExternalTickable, delta_time: f32)
 fn register_server_tick_listener(&amp;self, this: &amp;ExternalTickable)

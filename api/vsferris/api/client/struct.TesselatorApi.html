@@ -21,7 +21,7 @@ can be used by the RenderAPI to render it.</li>
 public interface ITesselatorAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.ITesselatorAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(TesselatorApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(TesselatorApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn tesselate_block(&amp;self, this: &amp;TesselatorApi, block: Option&lt;Block&gt;, modeldata: &amp;mut Option&lt;MeshData&gt;)
 fn tesselate_item(&amp;self, this: &amp;TesselatorApi, item: Option&lt;Item&gt;, modeldata: &amp;mut Option&lt;MeshData&gt;)
 fn tesselate_item_for_shape(&amp;self, this: &amp;TesselatorApi, item: Option&lt;Item&gt;, for_shape: Option&lt;CompositeShape&gt;, modeldata: &amp;mut Option&lt;MeshData&gt;)

@@ -4,7 +4,7 @@
 public interface IInputAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IInputAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(InputApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(InputApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_hotkey_listener(&amp;self, this: &amp;InputApi, handler_: Option&lt;Object&gt;)
 fn clipboard_text(&amp;self, this: &amp;InputApi) -&gt; String
 fn hot_key_by_code(&amp;self, this: &amp;InputApi, toggle_key_combination_code: String) -&gt; Option&lt;HotKey&gt;

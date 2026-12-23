@@ -4,7 +4,7 @@
 public interface IBlockFlowing</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IBlockFlowing.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(BlockFlowing)]</code>:</p>
+<p>With <code>#[vsferris::implements(BlockFlowing)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn flow(&amp;self, this: &amp;BlockFlowing) -&gt; String
 fn flow_normali(&amp;self, this: &amp;BlockFlowing) -&gt; Vec3i
 fn flow_rate(&amp;self, this: &amp;BlockFlowing, pos: BlockPos) -&gt; f32

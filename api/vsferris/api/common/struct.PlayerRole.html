@@ -4,7 +4,7 @@
 public interface IPlayerRole</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IPlayerRole.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(PlayerRole)]</code>:</p>
+<p>With <code>#[vsferris::implements(PlayerRole)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn auto_grant(&amp;self, this: &amp;PlayerRole) -&gt; bool
 fn code(&amp;self, this: &amp;PlayerRole) -&gt; String
 fn color(&amp;self, this: &amp;PlayerRole) -&gt; Option&lt;Object&gt;

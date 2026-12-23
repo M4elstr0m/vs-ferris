@@ -4,7 +4,7 @@
 public abstract class LayeredVoxelRecipe : RecipeBase</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.LayeredVoxelRecipe.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(LayeredVoxelRecipe)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(LayeredVoxelRecipe)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn quantity_layers(&amp;self, this: &amp;LayeredVoxelRecipe) -&gt; i32
 fn recipe_category_code(&amp;self, this: &amp;LayeredVoxelRecipe) -&gt; String
 fn rotate_recipe(&amp;self, this: &amp;LayeredVoxelRecipe) -&gt; bool

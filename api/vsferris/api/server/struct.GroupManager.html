@@ -4,7 +4,7 @@
 public interface IGroupManager</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IGroupManager.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(GroupManager)]</code>:</p>
+<p>With <code>#[vsferris::implements(GroupManager)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_player_group(&amp;self, this: &amp;GroupManager, group: Option&lt;PlayerGroup&gt;)
 fn player_group_by_name(&amp;self, this: &amp;GroupManager, name: String) -&gt; Option&lt;PlayerGroup&gt;
 fn player_groups_by_id(&amp;self, this: &amp;GroupManager) -&gt; Option&lt;Map&lt;i32, PlayerGroup&gt;&gt;

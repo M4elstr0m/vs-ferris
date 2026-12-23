@@ -4,7 +4,7 @@
 public interface ITesselatorManager</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.ITesselatorManager.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(TesselatorManager)]</code>:</p>
+<p>With <code>#[vsferris::implements(TesselatorManager)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn cached_shape(&amp;self, this: &amp;TesselatorManager, location: Option&lt;AssetLocation&gt;) -&gt; Option&lt;Shape&gt;
 fn create_mesh(&amp;self, this: &amp;TesselatorManager, type_for_logging: String, cshape: Option&lt;CompositeShape&gt;, texgen: Option&lt;Object&gt;, texture_source: Option&lt;TexPositionSource&gt;) -&gt; Option&lt;MeshData&gt;
 fn default_block_mesh(&amp;self, this: &amp;TesselatorManager, block: Option&lt;Block&gt;) -&gt; Option&lt;MeshData&gt;

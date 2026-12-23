@@ -4,7 +4,7 @@
 public interface ISaveGame</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.ISaveGame.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(SaveGame)]</code>:</p>
+<p>With <code>#[vsferris::implements(SaveGame)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn created_game_version(&amp;self, this: &amp;SaveGame) -&gt; String
 fn data(&amp;self, this: &amp;SaveGame, key: String) -&gt; Vec&lt;u8&gt;
 fn data_with_type_t_default_value(&amp;self, this: &amp;SaveGame, type_t: Type, key: String, default_value: Option&lt;Object&gt;) -&gt; Option&lt;Object&gt;

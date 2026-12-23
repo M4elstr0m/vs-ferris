@@ -4,7 +4,7 @@
 public interface IMiniDimension : IBlockAccessor</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IMiniDimension.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(MiniDimension)]</code>:</p>
+<p>With <code>#[vsferris::implements(MiniDimension)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn adjust_pos_for_sub_dimension(&amp;self, this: &amp;MiniDimension, pos: BlockPos)
 fn block(&amp;self, this: &amp;MiniDimension, block_id: i32) -&gt; Option&lt;Block&gt;
 fn block_by_code(&amp;self, this: &amp;MiniDimension, code: Option&lt;AssetLocation&gt;) -&gt; Option&lt;Block&gt;

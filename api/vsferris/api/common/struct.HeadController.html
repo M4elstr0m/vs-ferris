@@ -4,7 +4,7 @@
 public interface IHeadController</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IHeadController.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(HeadController)]</code>:</p>
+<p>With <code>#[vsferris::implements(HeadController)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn on_frame(&amp;self, this: &amp;HeadController, delta_time: f32)
 fn pitch_offset(&amp;self, this: &amp;HeadController) -&gt; f32
 fn set_pitch_offset(&amp;self, this: &amp;HeadController, value_: f32)

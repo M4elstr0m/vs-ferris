@@ -4,7 +4,7 @@
 public interface ICoreServerAPI : ICoreAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.ICoreServerAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ServerApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(ServerApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn assets(&amp;self, this: &amp;ServerApi) -&gt; AssetManager
 fn broadcast_message_to_all_groups(&amp;self, this: &amp;ServerApi, message: String, chat_type: ChatType, data: String)
 fn chat_commands(&amp;self, this: &amp;ServerApi) -&gt; ChatCommandApi

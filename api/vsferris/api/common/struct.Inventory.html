@@ -4,7 +4,7 @@
 public interface IInventory : IReadOnlyCollection&lt;ItemSlot&gt;</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IInventory.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(Inventory)]</code>:</p>
+<p>With <code>#[vsferris::implements(Inventory)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn activate_slot(&amp;self, this: &amp;Inventory, slot_id: i32, source_slot: Option&lt;ItemSlot&gt;, op: &amp;mut Option&lt;ItemStackMoveOperation&gt;) -&gt; Option&lt;Object&gt;
 fn best_suited_slot(&amp;self, this: &amp;Inventory, source_slot: Option&lt;ItemSlot&gt;, skip_slots: Option&lt;List&lt;ItemSlot&gt;&gt;) -&gt; Option&lt;WeightedSlot&gt;
 fn best_suited_slot_with_op(&amp;self, this: &amp;Inventory, source_slot: Option&lt;ItemSlot&gt;, op: Option&lt;ItemStackMoveOperation&gt;, skip_slots: Option&lt;List&lt;ItemSlot&gt;&gt;) -&gt; Option&lt;WeightedSlot&gt;

@@ -4,7 +4,7 @@
 public interface IBlockEntityContainer</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IBlockEntityContainer.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(BlockEntityContainer)]</code>:</p>
+<p>With <code>#[vsferris::implements(BlockEntityContainer)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn check_inventory_cleared_mid_tick(&amp;self, this: &amp;BlockEntityContainer)
 fn drop_contents(&amp;self, this: &amp;BlockEntityContainer, at_pos: Vec3d)
 fn inventory(&amp;self, this: &amp;BlockEntityContainer) -&gt; Option&lt;Inventory&gt;

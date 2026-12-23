@@ -5,7 +5,7 @@ Some of the properties may not be used by all projectiles. But they can still be
 public interface IProjectile</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.Entities.IProjectile.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(Projectile)]</code>:</p>
+<p>With <code>#[vsferris::implements(Projectile)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn collectible(&amp;self, this: &amp;Projectile) -&gt; bool
 fn damage(&amp;self, this: &amp;Projectile) -&gt; f32
 fn damage_stack_on_impact(&amp;self, this: &amp;Projectile) -&gt; bool

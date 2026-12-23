@@ -4,7 +4,7 @@
 public interface IMapRegion</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IMapRegion.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(MapRegion)]</code>:</p>
+<p>With <code>#[vsferris::implements(MapRegion)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_generated_structure(&amp;self, this: &amp;MapRegion, generated_structure: Option&lt;GeneratedStructure&gt;)
 fn add_generated_structures(&amp;self, this: &amp;MapRegion, generated_structure: Option&lt;List&lt;GeneratedStructure&gt;&gt;)
 fn animal_spawn_maps(&amp;self, this: &amp;MapRegion) -&gt; Option&lt;Map&lt;String, ByteDataMap2D&gt;&gt;

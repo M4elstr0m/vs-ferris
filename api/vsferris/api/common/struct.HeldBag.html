@@ -4,7 +4,7 @@
 public interface IHeldBag</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IHeldBag.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(HeldBag)]</code>:</p>
+<p>With <code>#[vsferris::implements(HeldBag)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn clear(&amp;self, this: &amp;HeldBag, bagstack: Option&lt;ItemStack&gt;)
 fn contents(&amp;self, this: &amp;HeldBag, bagstack: Option&lt;ItemStack&gt;, world: World) -&gt; Option&lt;List&lt;ItemStack&gt;&gt;
 fn get_or_create_slots(&amp;self, this: &amp;HeldBag, bagstack: Option&lt;ItemStack&gt;, parentinv: Option&lt;InventoryBase&gt;, bag_index: i32, world: World) -&gt; Option&lt;List&lt;ItemSlotBagContent&gt;&gt;

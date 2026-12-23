@@ -4,7 +4,7 @@
 public interface ISettings</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.ISettings.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(Settings)]</code>:</p>
+<p>With <code>#[vsferris::implements(Settings)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_watcher(&amp;self, this: &amp;Settings, type_t: Type, key: String, on_value_changed: Option&lt;Object&gt;)
 fn bool(&amp;self, this: &amp;Settings) -&gt; Option&lt;SettingsClass&lt;bool&gt;&gt;
 fn float(&amp;self, this: &amp;Settings) -&gt; Option&lt;SettingsClass&lt;f32&gt;&gt;

@@ -4,7 +4,7 @@
 public interface IChatCommand</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IChatCommand.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(IChatCommand)]</code>:</p>
+<p>With <code>#[vsferris::implements(IChatCommand)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_parameter_syntax(&amp;self, this: &amp;IChatCommand, sb: Option&lt;StringBuilder&gt;, indent: String)
 fn add_syntax_explanation(&amp;self, this: &amp;IChatCommand, sb: Option&lt;StringBuilder&gt;, indent: String)
 fn additional_information(&amp;self, this: &amp;IChatCommand) -&gt; String

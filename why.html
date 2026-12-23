@@ -34,7 +34,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-b2edc5e6.js";
+            window.path_to_searchindex_js = "searchindex-57a03560.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-01a506d4.js"></script>
@@ -180,7 +180,7 @@
 <p>Vintage Story mods are written in C#, with JSON for everything that is data. That works well. vs-ferris is for people who would rather write Rust, or who already know it and do not want to learn .NET to change a game they like.</p>
 <h2 id="what-rust-gives-you"><a class="header" href="#what-rust-gives-you">What Rust gives you</a></h2>
 <p><strong>Missing values are visible.</strong> Where the game may hand you nothing, you get an <code>Option</code>, and the compiler makes you say what happens then.</p>
-<p><strong>Mistakes show up before the game starts.</strong> An override name that is off by a letter or two is a compile error that names the method you meant, and a wrong parameter list does not compile. <code>vsferris check</code> also reads your asset files for syntax errors.</p>
+<p><strong>Mistakes show up before the game starts.</strong> A method name the class does not have, a parameter the game does not pass, and a text key that is not in your language file are all compile errors. <code>vsferris check</code> also reads your asset files for syntax errors and for class names that match nothing.</p>
 <p><strong>Little ceremony.</strong> No project file to maintain, no registration calls, no casts to get at the server API. An event is a function with an attribute.</p>
 <p><strong>Tests are part of the job.</strong> A test is an <code>async fn</code> that runs in a real world, with players, on a server with no window. See <a href="guide/testing.html">Testing</a>.</p>
 <p><strong>Cargo.</strong> <code>serde</code>, <code>rand</code> and other crates that stick to the standard library work in a mod.</p>

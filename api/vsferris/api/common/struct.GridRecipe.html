@@ -4,7 +4,7 @@
 public class GridRecipe : RecipeBase, IConcreteCloneable&lt;GridRecipe&gt;</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.GridRecipe.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(GridRecipe)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(GridRecipe)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn consume_input(&amp;self, this: &amp;GridRecipe, by_player: Option&lt;Player&gt;, input_slots: Option&lt;List&lt;ItemSlot&gt;&gt;, grid_width: i32) -&gt; bool
 fn deep_clone(&amp;self, this: &amp;GridRecipe) -&gt; Option&lt;GridRecipe&gt;
 fn free_ram_server(&amp;self, this: &amp;GridRecipe)

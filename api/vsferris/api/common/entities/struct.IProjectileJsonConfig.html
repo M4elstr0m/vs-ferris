@@ -4,7 +4,7 @@
 public interface IProjectileJsonConfig</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.Entities.IProjectileJsonConfig.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(IProjectileJsonConfig)]</code>:</p>
+<p>With <code>#[vsferris::implements(IProjectileJsonConfig)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn collectible(&amp;self, this: &amp;IProjectileJsonConfig) -&gt; bool
 fn damage(&amp;self, this: &amp;IProjectileJsonConfig) -&gt; f32
 fn damage_stack_on_impact(&amp;self, this: &amp;IProjectileJsonConfig) -&gt; bool

@@ -4,7 +4,7 @@
 public interface IMacroManager</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IMacroManager.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(MacroManager)]</code>:</p>
+<p>With <code>#[vsferris::implements(MacroManager)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn delete_macro(&amp;self, this: &amp;MacroManager, macro_index: i32)
 fn load_macros(&amp;self, this: &amp;MacroManager)
 fn macros_by_index(&amp;self, this: &amp;MacroManager) -&gt; Option&lt;Map&lt;i32, MacroBase&gt;&gt;

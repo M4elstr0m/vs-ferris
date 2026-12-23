@@ -4,7 +4,7 @@
 public abstract class GuiDialog : IDisposable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.GuiDialog.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(GuiDialog)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(GuiDialog)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn capture_all_inputs(&amp;self, this: &amp;GuiDialog) -&gt; bool
 fn capture_raw_mouse(&amp;self, this: &amp;GuiDialog) -&gt; bool
 fn debug_name(&amp;self, this: &amp;GuiDialog) -&gt; String

@@ -4,7 +4,7 @@
 public interface IRenderAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IRenderAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(RenderApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(RenderApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn add_point_light(&amp;self, this: &amp;RenderApi, pointlight: Option&lt;PointLight&gt;)
 fn allocate_empty_mesh(&amp;self, this: &amp;RenderApi, xyz_size: i32, normal_size: i32, uv_size: i32, rgba_size: i32, flags_size: i32, indices_size: i32, custom_floats: Option&lt;CustomMeshDataPartFloat&gt;, custom_shorts: Option&lt;CustomMeshDataPartShort&gt;, custom_bytes: Option&lt;CustomMeshDataPartByte&gt;, custom_ints: Option&lt;CustomMeshDataPartInt&gt;, draw_mode: DrawMode, static_draw: bool) -&gt; Option&lt;MeshRef&gt;
 fn ambient_color(&amp;self, this: &amp;RenderApi) -&gt; Vec3f

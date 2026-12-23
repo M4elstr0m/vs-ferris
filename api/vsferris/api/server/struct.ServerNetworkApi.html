@@ -4,7 +4,7 @@
 public interface IServerNetworkAPI : INetworkAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IServerNetworkAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ServerNetworkApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(ServerNetworkApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn broadcast_arbitrary_packet(&amp;self, this: &amp;ServerNetworkApi, data: Vec&lt;u8&gt;, except_players: Option&lt;List&lt;ServerPlayer&gt;&gt;)
 fn broadcast_arbitrary_packet_by_packet(&amp;self, this: &amp;ServerNetworkApi, packet: Option&lt;Object&gt;, except_players: Option&lt;List&lt;ServerPlayer&gt;&gt;)
 fn broadcast_block_entity_packet(&amp;self, this: &amp;ServerNetworkApi, pos: BlockPos, packet_id: i32, data: Vec&lt;u8&gt;)

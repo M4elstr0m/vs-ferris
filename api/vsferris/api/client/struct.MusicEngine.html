@@ -4,7 +4,7 @@
 public interface IMusicEngine</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IMusicEngine.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(MusicEngine)]</code>:</p>
+<p>With <code>#[vsferris::implements(MusicEngine)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn current_track(&amp;self, this: &amp;MusicEngine) -&gt; Option&lt;IMusicTrack&gt;
 fn last_played_track(&amp;self, this: &amp;MusicEngine) -&gt; Option&lt;IMusicTrack&gt;
 fn load_track(&amp;self, this: &amp;MusicEngine, location: Option&lt;AssetLocation&gt;, on_loaded: Option&lt;Object&gt;, volume: f32, pitch: f32)

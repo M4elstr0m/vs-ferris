@@ -4,7 +4,7 @@
 public interface IMusicTrack</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IMusicTrack.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(IMusicTrack)]</code>:</p>
+<p>With <code>#[vsferris::implements(IMusicTrack)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn begin_play(&amp;self, this: &amp;IMusicTrack, props: Option&lt;TrackedPlayerProperties&gt;)
 fn begin_sort(&amp;self, this: &amp;IMusicTrack)
 fn continue_play(&amp;self, this: &amp;IMusicTrack, delta_time: f32, props: Option&lt;TrackedPlayerProperties&gt;) -&gt; bool

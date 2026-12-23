@@ -4,7 +4,7 @@
 public interface IServerConfig</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IServerConfig.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ServerConfig)]</code>:</p>
+<p>With <code>#[vsferris::implements(ServerConfig)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn allow_falling_blocks(&amp;self, this: &amp;ServerConfig) -&gt; bool
 fn allow_fire_spread(&amp;self, this: &amp;ServerConfig) -&gt; bool
 fn allow_pv_p(&amp;self, this: &amp;ServerConfig) -&gt; bool

@@ -4,7 +4,7 @@
 public abstract class CollectibleObject : RegistryObject</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.CollectibleObject.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(CollectibleObject)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(CollectibleObject)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn append_perishable_info_text(&amp;self, this: &amp;CollectibleObject, in_slot: Option&lt;ItemSlot&gt;, dsc: Option&lt;StringBuilder&gt;, world: World) -&gt; f32
 fn append_perishable_info_text_with_state_now_spoiling(&amp;self, this: &amp;CollectibleObject, in_slot: Option&lt;ItemSlot&gt;, dsc: Option&lt;StringBuilder&gt;, world: World, state: Option&lt;TransitionState&gt;, now_spoiling: bool) -&gt; f32
 fn behavior(&amp;self, this: &amp;CollectibleObject, from_list: Option&lt;List&lt;CollectibleBehavior&gt;&gt;, type_: Option&lt;Type&gt;, with_inheritance: bool) -&gt; Option&lt;CollectibleBehavior&gt;

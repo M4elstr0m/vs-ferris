@@ -4,7 +4,7 @@
 public abstract class StrongBlockBehavior : BlockBehavior</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.StrongBlockBehavior.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(StrongBlockBehavior)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(StrongBlockBehavior)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn collision_boxes(&amp;self, this: &amp;StrongBlockBehavior, block_accessor: BlockAccessor, pos: BlockPos, handled: &amp;mut Handling) -&gt; Option&lt;List&lt;Cuboidf&gt;&gt;
 fn color_without_tint(&amp;self, this: &amp;StrongBlockBehavior, client_api: ClientApi, pos: BlockPos, handled: &amp;mut Handling) -&gt; i32
 fn decal(&amp;self, this: &amp;StrongBlockBehavior, world: World, pos: BlockPos, decal_texture_source: Option&lt;TexPositionSource&gt;, decal_model_data: &amp;mut Option&lt;MeshData&gt;, block_model_data: &amp;mut Option&lt;MeshData&gt;, handled: &amp;mut Handling)

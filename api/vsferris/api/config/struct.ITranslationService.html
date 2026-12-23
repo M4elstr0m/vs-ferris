@@ -4,7 +4,7 @@
 public interface ITranslationService</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Config.ITranslationService.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ITranslationService)]</code>:</p>
+<p>With <code>#[vsferris::implements(ITranslationService)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn all_entries(&amp;self, this: &amp;ITranslationService) -&gt; Option&lt;Map&lt;String, String&gt;&gt;
 fn get(&amp;self, this: &amp;ITranslationService, key: String, args: Option&lt;List&lt;Object&gt;&gt;) -&gt; String
 fn get_if_exists(&amp;self, this: &amp;ITranslationService, key: String, args: Option&lt;List&lt;Object&gt;&gt;) -&gt; String

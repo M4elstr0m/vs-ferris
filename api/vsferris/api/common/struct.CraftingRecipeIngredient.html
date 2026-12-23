@@ -4,7 +4,7 @@
 public class CraftingRecipeIngredient : IRecipeIngredient, IRecipeOutput</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.CraftingRecipeIngredient.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(CraftingRecipeIngredient)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(CraftingRecipeIngredient)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn check_tags(&amp;self, this: &amp;CraftingRecipeIngredient, input_stack: Option&lt;ItemStack&gt;, collectible: Option&lt;CollectibleObject&gt;) -&gt; bool
 fn clone_to(&amp;self, this: &amp;CraftingRecipeIngredient, clone_to: Option&lt;Object&gt;)
 fn deep_clone(&amp;self, this: &amp;CraftingRecipeIngredient) -&gt; Option&lt;CraftingRecipeIngredient&gt;

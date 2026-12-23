@@ -4,7 +4,7 @@
 public interface IMacroBase</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IMacroBase.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(MacroBase)]</code>:</p>
+<p>With <code>#[vsferris::implements(MacroBase)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn code(&amp;self, this: &amp;MacroBase) -&gt; String
 fn commands(&amp;self, this: &amp;MacroBase) -&gt; Vec&lt;String&gt;
 fn gen_texture(&amp;self, this: &amp;MacroBase, client_api: ClientApi, size: i32)

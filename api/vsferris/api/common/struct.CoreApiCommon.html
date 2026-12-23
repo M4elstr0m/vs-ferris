@@ -4,7 +4,7 @@
 public interface ICoreAPICommon</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.ICoreAPICommon.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(CoreApiCommon)]</code>:</p>
+<p>With <code>#[vsferris::implements(CoreApiCommon)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn data_base_path(&amp;self, this: &amp;CoreApiCommon) -&gt; String
 fn get_or_create_data_path(&amp;self, this: &amp;CoreApiCommon, foldername: String) -&gt; String
 fn load_mod_config(&amp;self, this: &amp;CoreApiCommon, filename: String) -&gt; Option&lt;JsonObject&gt;

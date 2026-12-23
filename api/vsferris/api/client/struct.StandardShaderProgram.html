@@ -4,7 +4,7 @@
 public interface IStandardShaderProgram : IShaderProgram</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Client.IStandardShaderProgram.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(StandardShaderProgram)]</code>:</p>
+<p>With <code>#[vsferris::implements(StandardShaderProgram)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn asset_domain(&amp;self, this: &amp;StandardShaderProgram) -&gt; String
 fn bind_texture2d(&amp;self, this: &amp;StandardShaderProgram, sampler_name: String, texture_id: i32, texture_number: i32)
 fn bind_texture_cube(&amp;self, this: &amp;StandardShaderProgram, sampler_name: String, texture_id: i32, texture_number: i32)

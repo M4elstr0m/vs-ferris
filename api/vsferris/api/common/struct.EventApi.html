@@ -4,7 +4,7 @@
 public interface IEventAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IEventAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(EventApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(EventApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn enqueue_main_thread_task(&amp;self, this: &amp;EventApi, action: Option&lt;Object&gt;, code: String)
 fn push_event(&amp;self, this: &amp;EventApi, event_name: String, data: Option&lt;Attribute&gt;)
 fn register_callback(&amp;self, this: &amp;EventApi, on_time_passed: Option&lt;Object&gt;, millisecond_delay: i32) -&gt; i64

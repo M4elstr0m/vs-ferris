@@ -6,7 +6,7 @@ From https://github.com/force-net/Crc32.NET</p>
 public class Crc32Algorithm : HashAlgorithm</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.MathTools.Crc32Algorithm.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::class(Crc32Algorithm)]</code>, in addition to what the parent class offers:</p>
+<p>With <code>#[vsferris::class(Crc32Algorithm)]</code>, in addition to what the parent class offers. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn can_reuse_transform(&amp;self, this: &amp;Crc32Algorithm) -&gt; bool
 fn can_transform_multiple_blocks(&amp;self, this: &amp;Crc32Algorithm) -&gt; bool
 fn dispose(&amp;self, this: &amp;Crc32Algorithm, disposing: bool)

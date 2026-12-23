@@ -4,7 +4,7 @@
 public interface IServerEventAPI : IEventAPI</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Server.IServerEventAPI.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(ServerEventApi)]</code>:</p>
+<p>With <code>#[vsferris::implements(ServerEventApi)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn chunk_column_generation(&amp;self, this: &amp;ServerEventApi, handler_: Option&lt;Object&gt;, pass: WorldGenPass, for_world_type: String)
 fn enqueue_main_thread_task(&amp;self, this: &amp;ServerEventApi, action: Option&lt;Object&gt;, code: String)
 fn init_world_generator(&amp;self, this: &amp;ServerEventApi, handler_: Option&lt;Object&gt;, for_world_type: String)

@@ -4,7 +4,7 @@
 public interface IMapChunk</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IMapChunk.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(MapChunk)]</code>:</p>
+<p>With <code>#[vsferris::implements(MapChunk)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn cave_height_distort(&amp;self, this: &amp;MapChunk) -&gt; Vec&lt;u8&gt;
 fn current_pass(&amp;self, this: &amp;MapChunk) -&gt; WorldGenPass
 fn data(&amp;self, this: &amp;MapChunk, key: String) -&gt; Vec&lt;u8&gt;

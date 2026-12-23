@@ -5,7 +5,7 @@ Currently implemented by <code>ServerAnimator</code></p>
 public interface IAnimationManager : IDisposable</code></pre></div>
 <p><a href="https://apidocs.vintagestory.at/api/Vintagestory.API.Common.IAnimationManager.html">Official documentation</a></p>
 <h2 id="overridable-in-rust"><a class="doc-anchor" href="#overridable-in-rust">§</a>Overridable in Rust</h2>
-<p>With <code>#[vsferris::implements(IAnimationManager)]</code>:</p>
+<p>With <code>#[vsferris::implements(IAnimationManager)]</code>. Take the parameters you use, by these names:</p>
 <div class="example-wrap"><pre class="language-text"><code>fn active_animations_by_animation_code(&amp;self, this: &amp;IAnimationManager) -&gt; Option&lt;Map&lt;String, AnimationMetaData&gt;&gt;
 fn adjust_collision_box_to_animation(&amp;self, this: &amp;IAnimationManager) -&gt; bool
 fn animation_state(&amp;self, this: &amp;IAnimationManager, animation: String) -&gt; Option&lt;RunningAnimation&gt;
