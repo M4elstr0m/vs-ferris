@@ -7,6 +7,7 @@ use vsferris::prelude::*;
 
 const REACH: f32 = 12.0;
 
+// ANCHOR: block
 /// The block: it only passes the poke on to what is kept at its position.
 #[derive(Default)]
 struct Borrowck;
@@ -34,7 +35,9 @@ impl Borrowck {
         true
     }
 }
+// ANCHOR_END: block
 
+// ANCHOR: entity
 /// What the game keeps for each borrow checker in the world.
 #[derive(Default, Saved)]
 struct Watch {
@@ -55,7 +58,9 @@ impl Watch {
         self.most.set(self.most.get().max(bugs as i32));
     }
 }
+// ANCHOR_END: entity
 
+// ANCHOR: test
 #[vsferris::test]
 async fn a_player_places_it_and_reads_its_report(test: Test) {
     let player = test.join("Ferris").await;
@@ -81,3 +86,4 @@ async fn a_player_places_it_and_reads_its_report(test: Test) {
     entity.to_tree_attributes(&saved);
     assert_eq!(saved.get_int("most"), 1);
 }
+// ANCHOR_END: test

@@ -32,6 +32,12 @@ Every generated item shows its C# declaration and, for the API assembly, links t
 - Mods share one compiled API (ADR 0025): the first mod's first build takes about a minute, the next a few seconds.
 - MPL 2.0, and the four crates package for crates.io. Nothing is published there (ADR 0024).
 
+## Website
+
+`site/` builds a book (what, why, how, six tutorials, the guide) and the reference for the game's API and ours (ADR 0046): `just site`, `just site-publish`. It goes live when the repository is public and Pages is enabled. Five tutorials were built from their pages alone and passed their tests (2026-12-23).
+
+About half of the main API's items have a description, because the game documents no more; the game's content mods and libraries have almost none.
+
 ## Verified
 
 - Translator: native-versus-translated comparisons match.

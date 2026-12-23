@@ -6,6 +6,7 @@ const REACH: f32 = 30.0;
 const HEARD: &str = "conch:heard";
 const CALL: &str = "game:sounds/creature/drifter-aggro";
 
+// ANCHOR: item
 /// The item whose JSON says `"class": "Conch"`.
 #[derive(Default)]
 struct Conch;
@@ -28,7 +29,9 @@ impl Conch {
         *handling = HandHandling::PreventDefault;
     }
 }
+// ANCHOR_END: item
 
+// ANCHOR: blow
 /// Sounds the conch, and marks the creatures that hear it.
 fn blow(world: &World, at: Vec3d) {
     world.sound_at(CALL, at);
@@ -36,7 +39,9 @@ fn blow(world: &World, at: Vec3d) {
         creature.watched_attributes().set_bool(HEARD, true);
     }
 }
+// ANCHOR_END: blow
 
+// ANCHOR: test
 #[vsferris::test]
 async fn a_player_blows_it_and_creatures_hear(test: Test) {
     let player = test.join("Ferris").await;
@@ -54,3 +59,4 @@ async fn a_player_blows_it_and_creatures_hear(test: Test) {
 
     assert!(listener.watched_attributes().get_bool(HEARD));
 }
+// ANCHOR_END: test

@@ -17,18 +17,20 @@ pub use crate::rt::{
 pub use crate::{Message, Saved, Screen, command, every, message, on, on_message, screen, t};
 
 pub use crate::api::client::{CairoFont, ClientApi, GuiDialog, HudElement};
+#[cfg(feature = "essentials")]
+pub use crate::api::common::AiTaskBase;
 pub use crate::api::common::entities::Entity;
 pub use crate::api::common::entities::{EntityBehavior, EntityPos, EntityProperties};
-pub use crate::api::common::{
-    AiTaskBase, BlockBehavior, BlockEntityBehavior, CollectibleBehavior, CollectibleObject,
-    DamageSource, DamageType, DespawnReason, EnumDamageSource, Handling, InteractMode,
-};
 pub use crate::api::common::{
     Api, AssetLocation, Block, BlockAccessor, BlockEntity, BlockSelection, EntityAgent,
     EntityPlayer, EntitySelection, Item, ItemSlot, ItemStack, ModSystem, Player,
     TextCommandCallingArgs, TextCommandResult, World,
 };
 pub use crate::api::common::{AppSide, ChatType, HandHandling};
+pub use crate::api::common::{
+    BlockBehavior, BlockEntityBehavior, CollectibleBehavior, CollectibleObject, DamageSource,
+    DamageType, DespawnReason, EnumDamageSource, Handling, InteractMode,
+};
 pub use crate::api::config::GlobalConstants;
 pub use crate::api::datastructures::{ITreeAttribute, JsonObject, TreeAttribute};
 pub use crate::api::math_tools::BlockFacing;

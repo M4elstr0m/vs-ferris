@@ -5,6 +5,7 @@ use std::cell::Cell;
 
 use vsferris::prelude::*;
 
+// ANCHOR: messages
 #[vsferris::message]
 struct Ask {}
 
@@ -12,7 +13,9 @@ struct Ask {}
 struct Tally {
     squashed: u32,
 }
+// ANCHOR_END: messages
 
+// ANCHOR: state
 #[derive(Default, Saved)]
 struct BugTracker {
     squashed: Cell<u32>,
@@ -40,7 +43,9 @@ impl BugTracker {
 fn is_bug(entity: &Entity) -> bool {
     entity.matches("game:drifter-*")
 }
+// ANCHOR_END: state
 
+// ANCHOR: screen
 #[derive(Default)]
 struct Tracker {
     squashed: Cell<Option<u32>>,
@@ -68,7 +73,9 @@ impl Tracker {
 fn show(tally: Tally) {
     Tracker::update(|screen| screen.squashed.set(Some(tally.squashed)));
 }
+// ANCHOR_END: screen
 
+// ANCHOR: test
 // The whole way round but the screen itself: a player squashes a bug, then asks as `J` does.
 #[vsferris::test(timeout = 60)]
 async fn squashing_a_bug_shows_in_the_tally(test: Test) {
@@ -97,3 +104,4 @@ async fn squashing_a_bug_shows_in_the_tally(test: Test) {
     player.send(&Ask {}).await;
     assert_eq!(player.receive::<Tally>().await.squashed, before + 1);
 }
+// ANCHOR_END: test

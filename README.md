@@ -29,7 +29,7 @@ The result is an ordinary mod zip that runs wherever the game does.
 - **Rust's names:** `ServerPlayer`, `world.entities_around(..)`; the game's names still find them in the docs.
 - `serde` storage and assets, reflection, Harmony patching, and Rust's standard library.
 
-**Status: verified on a dedicated server, not yet on a client.** See [what works and what is untested](docs/STATUS.md).
+**Status: young, with no release yet. Tested on a dedicated server and in a game client, on Linux.** See [what works and what is untested](docs/STATUS.md).
 
 ## Tests with players
 
@@ -97,6 +97,7 @@ Each is tested end to end by players of its tests: `just examples-test`.
 
 ## Documentation
 
+- [Website](https://m4elstr0m.github.io/vs-ferris/) with tutorials and the API reference (live once the repository is public)
 - [Guide](docs/guide.md)
 - API reference: `just docs-open`
 - [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/adr/)

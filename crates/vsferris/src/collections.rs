@@ -110,10 +110,12 @@ impl<T: OptionSlot> List<T> {
         create(0, "", T::TYPE)
     }
 
+    /// The number of elements, `null` ones included.
     pub fn len(&self) -> usize {
         length_of(&self.0)
     }
 
+    /// Whether the list has no elements.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -175,14 +177,17 @@ impl<T: OptionSlot> List<T> {
         self.write(0, index as i32, None);
     }
 
+    /// Adds a value at the end. An array cannot grow.
     pub fn push(&self, value: &T) {
         self.write(1, -1, Some(value));
     }
 
+    /// Puts a value at `index`, moving the later elements up.
     pub fn insert(&self, index: usize, value: &T) {
         self.write(1, index as i32, Some(value));
     }
 
+    /// Removes the element at `index`, moving the later elements down.
     pub fn remove_at(&self, index: usize) {
         self.write(2, index as i32, None);
     }
@@ -192,10 +197,12 @@ impl<T: OptionSlot> List<T> {
         self.write(3, 0, Some(value))
     }
 
+    /// Whether an equal element is in the list, by C#'s equality.
     pub fn contains(&self, value: &T) -> bool {
         self.write(4, 0, Some(value))
     }
 
+    /// Removes every element.
     pub fn clear(&self) {
         empty(&self.0);
     }
@@ -205,6 +212,7 @@ impl<T: OptionSlot> List<T> {
         Iter::new(self)
     }
 
+    /// A copy of the elements, skipping `null` ones.
     pub fn to_vec(&self) -> Vec<T> {
         self.iter().collect()
     }
@@ -344,14 +352,17 @@ pub struct Map<K, V>(Object, PhantomData<(K, V)>);
 wrapper!(Map<K, V>, "global::System.Collections.IDictionary");
 
 impl<K: OptionSlot, V: OptionSlot> Map<K, V> {
+    /// A new, empty dictionary. It becomes the type the game expects when passed to it.
     pub fn new() -> Self {
         create(1, K::TYPE, V::TYPE)
     }
 
+    /// The number of entries.
     pub fn len(&self) -> usize {
         length_of(&self.0)
     }
 
+    /// Whether there are no entries.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -387,6 +398,7 @@ impl<K: OptionSlot, V: OptionSlot> Map<K, V> {
         }
     }
 
+    /// The value under `key`, or `None` if there is none or it is `null`.
     pub fn get(&self, key: &K) -> Option<V> {
         let mut value = [0; WIDEST];
         if self.entry(0, key, &mut value) {
@@ -396,18 +408,22 @@ impl<K: OptionSlot, V: OptionSlot> Map<K, V> {
         }
     }
 
+    /// Whether there is an entry under `key`.
     pub fn contains_key(&self, key: &K) -> bool {
         self.entry(1, key, &mut [0; WIDEST])
     }
 
+    /// Sets the value under `key`, replacing any there.
     pub fn insert(&self, key: &K, value: &V) {
         self.entry(2, key, &mut lent(value));
     }
 
+    /// Removes the entry under `key`, returning whether there was one.
     pub fn remove(&self, key: &K) -> bool {
         self.entry(3, key, &mut [0; WIDEST])
     }
 
+    /// Removes every entry.
     pub fn clear(&self) {
         empty(&self.0);
     }
@@ -467,6 +483,7 @@ pub struct Set<T>(Object, PhantomData<T>);
 wrapper!(Set<T>, "global::System.Collections.IEnumerable");
 
 impl<T: OptionSlot> Set<T> {
+    /// A new, empty set. It becomes the type the game expects when passed to it.
     pub fn new() -> Self {
         create(2, "", T::TYPE)
     }
@@ -475,14 +492,17 @@ impl<T: OptionSlot> Set<T> {
         List::from_object(self.0.clone())
     }
 
+    /// The number of elements.
     pub fn len(&self) -> usize {
         length_of(&self.0)
     }
 
+    /// Whether the set has no elements.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
 
+    /// Whether the value is in the set.
     pub fn contains(&self, value: &T) -> bool {
         self.as_list().contains(value)
     }
@@ -492,10 +512,12 @@ impl<T: OptionSlot> Set<T> {
         self.as_list().write(5, 0, Some(value))
     }
 
+    /// Removes a value, returning whether it was there.
     pub fn remove(&self, value: &T) -> bool {
         self.as_list().write(3, 0, Some(value))
     }
 
+    /// Removes every element.
     pub fn clear(&self) {
         empty(&self.0);
     }
@@ -505,6 +527,7 @@ impl<T: OptionSlot> Set<T> {
         self.as_list().to_vec()
     }
 
+    /// The elements, from a copy taken when called.
     pub fn iter(&self) -> impl Iterator<Item = T> {
         self.to_vec().into_iter()
     }

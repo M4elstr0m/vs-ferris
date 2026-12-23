@@ -50,6 +50,7 @@
 //! for, with a link to the official reference where that covers it.
 //!
 //! In a terminal, `vsferris api <words>` searches the same, and `vsferris guide` prints the guide.
+//! Tutorials and the guide are also on the [website](https://m4elstr0m.github.io/vs-ferris/).
 //!
 //! # Values and objects
 //!
@@ -86,6 +87,14 @@
     rustdoc::all,
     unused,
     unexpected_cfgs
+)]
+// The website's reference has no source pages, and no content mods: see site/build.py.
+#![cfg_attr(vsferris_site, doc(html_no_source))]
+#![cfg_attr(
+    vsferris_site,
+    doc = "\nThis online reference holds the game's API and what vs-ferris adds. The classes of the \
+           game's own mods (`game_content` and its neighbours) are only in the reference built on \
+           your machine."
 )]
 
 // Generated code names the crate as its users do.

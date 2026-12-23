@@ -198,10 +198,12 @@ impl Type {
         object(unsafe { host(name.0, name.1) })
     }
 
+    /// Calls a static method by name, private ones included.
     pub fn call_static(&self, method: &str, values: &[Object]) -> Option<Object> {
         member(0, raw(self), 0, method, values)
     }
 
+    /// Calls a static generic method, with `types` as its type arguments.
     pub fn call_static_generic(
         &self,
         method: &str,
@@ -211,10 +213,12 @@ impl Type {
         generic_member(0, raw(self), method, types, values)
     }
 
+    /// Reads a static field or property by name.
     pub fn get_static(&self, name: &str) -> Option<Object> {
         member(0, raw(self), 1, name, &[])
     }
 
+    /// Writes a static field or property by name.
     pub fn set_static(&self, name: &str, value: &Object) {
         member(0, raw(self), 2, name, std::slice::from_ref(value));
     }

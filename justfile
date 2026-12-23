@@ -24,6 +24,7 @@ fmt-check:
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
     cargo clippy --target wasm32-wasip1 --package vsferris --package pincer --package smoke --package bench --package tour --package conch --package borrowck --package ferris --package bugtracker --package clientcheck --package features -- -D warnings
+    cargo check --target wasm32-wasip1 --package vsferris --no-default-features
 
 # Type check the tool for Windows and macOS (needs `rustup target add` for both)
 cross:
@@ -66,6 +67,14 @@ docs:
 # Generate the API reference and open it in a browser
 docs-open:
     cargo doc --no-deps --package vsferris --open
+
+# Build the website into target/site-out (needs the game and `cargo install mdbook`)
+site:
+    python3 site/build.py
+
+# Build the website and put it in the gh-pages worktree at target/site
+site-publish:
+    python3 site/build.py --publish
 
 # Install the vsferris command on this machine
 install-cli:
