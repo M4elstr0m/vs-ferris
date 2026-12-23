@@ -12,7 +12,7 @@ vsferris test
 vsferris install
 ```
 
-`vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one (or the one given), keeps the files already there, and takes `--id` when the folder's name should not be the mod id. Both ask what to start with, or take `--template`:
+`vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one (or the one given), keeps the files already there, and takes `--id` when the folder's name should not be the mod id. Both ask what to start with, showing each template's code (arrows or a number, then Enter), or take `--template`:
 
 | Template | What it writes |
 |---|---|
@@ -22,7 +22,7 @@ vsferris install
 | `creature` | a creature with a behavior |
 | `screen` | a screen with a button, and the server behind it |
 
-Each comes with its assets and a test that passes.
+Each comes with its assets and a test that passes, and a `CLAUDE.md` with what an assistant such as Claude Code needs to write the mod.
 
 A project is laid out like any Vintage Story mod:
 
@@ -125,6 +125,8 @@ impl Tour {
 ## Finding things in the API
 
 The API is the game's own, so the [official API docs](https://apidocs.vintagestory.at/) and C# tutorials apply. `just docs-open` builds the Rust reference, with the game's documentation on every item.
+
+Each item shows the C# it stands for and, for the API assembly, links its page in the official docs. In a mod's folder, `vsferris api OnBlockInteractStart` searches the same from a terminal.
 
 Names are Rust's: no `I` or `Enum` prefix, no `get_` on a getter, words written out. Every renamed item can still be searched by the game's name.
 
@@ -368,6 +370,19 @@ Also name the mod under `dependencies` in your `modinfo.json`, so that the game 
 VSFERRIS_BIND = { value = "libs", relative = true }
 ```
 
+### The game's own libraries
+
+`libs/` takes any DLL, so what the game ships in its `Lib` folder is bound the same way: copy in `OpenTK.Graphics.dll` (OpenGL), `OpenTK.Audio.OpenAL.dll`, `OpenTK.Windowing.GraphicsLibraryFramework.dll` (GLFW), `Microsoft.Data.Sqlite.dll`, `protobuf-net.dll` or `0Harmony.dll`. Nothing goes under `dependencies`, since the game already loads them. Copy only what you use: binding all six takes the first build to about a minute and a half.
+
+```rust,ignore
+use vsferris::mods::microsoft_data_sqlite::microsoft::data::sqlite::SqliteConnection;
+
+let database = SqliteConnection::new_with_connection_string("Data Source=:memory:");
+database.open();
+```
+
+A colour, a rectangle or another struct that is not a position or a vector is an object here, so the overload that takes numbers is often the handy one (`Gl::clear_color_with_red_green(r, g, b, a)`). OpenGL only answers on the client's main thread, as in C#.
+
 ## Arrays
 
 Where C# fills an array you pass, pass it `&mut`: `Races::fill(&mut values)`. A shared one (`&values`, `&[1.0, 2.0]`) is only copied in.
@@ -521,6 +536,8 @@ The test server does not check who players are, so that test players can join wi
 | `vsferris check` | errors only, without building the zip: the code, the overrides and the asset files |
 | `vsferris serve` | a local server that rebuilds and restarts when a file changes (`--once` not to); what you type goes to its console |
 | `vsferris play --world trial` | starts the game with the mod and opens that world, creating it in creative mode |
+| `vsferris api <words>` | searches the API by Rust or C# name; a type's name alone shows the type |
+| `vsferris guide [words]` | prints a section of this guide, or lists them |
 | `vsferris doctor` | checks the game, .NET and the Rust target |
 
 The compiled API is shared by all your mods, in `~/.cache/vsferris` (safe to delete), so only the first one takes long.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 M4elstr0m
 
-//! Carrying on after a call into the game fails.
+//! Carrying on after a call into the game fails: see [`try_call`](crate::try_call).
 
 use std::fmt;
 
@@ -25,12 +25,6 @@ impl std::error::Error for GameError {}
 /// whole callback. Use it around what may fail, such as calls into other mods by reflection.
 /// What was being changed when a panic cut in stays half changed: a `RefCell` borrowed inside
 /// `calls` is still borrowed afterwards.
-///
-/// ```ignore
-/// if let Err(error) = vsferris::try_call(|| other_mod.call_dynamic("Register", &[race])) {
-///     warn!("the other mod refused: {error}");
-/// }
-/// ```
 pub fn try_call<T>(calls: impl FnOnce() -> T) -> Result<T, GameError> {
     let host = rt_import!("try", fn(run: u32) -> i64);
     let mut calls = Some(calls);

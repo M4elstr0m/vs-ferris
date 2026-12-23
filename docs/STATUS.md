@@ -10,6 +10,12 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 
 `vsferris new` and `vsferris init` write one of five projects (hello, item, block, creature, screen), each with a test that passes (ADR 0037).
 
+The game's libraries (OpenGL, OpenAL, GLFW, SQLite, protobuf, Harmony) bind through `libs/`: 136,487 of 136,498 with all of them, the rest returning a reference or a `Span`. SQLite has run inside the server; no OpenGL, OpenAL or GLFW call has ever run, only compiled.
+
+## Reference documentation
+
+Every generated item shows its C# declaration and, for the API assembly, links the official page. 38 generated items and the hand-written modules have compiled examples (`cargo test --doc -p vsferris`). Add an example as a file in `bindgen/examples`, named after the C# member.
+
 ## The shape of a mod
 
 - Names are Rust's, chosen by the generator, with the game's as search aliases (ADR 0033).
@@ -19,6 +25,7 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 
 - `vsferris test` runs `#[vsferris::test]` functions on a headless server; `check`, `serve`, `play` and `doctor` serve daily work (ADR 0027, 0037).
 - Tests are end to end (ADR 0030): they can wait, have a time limit, and bring in players who join over the network, chat, use items and blocks, hit creatures and send the mod's messages. `test NAME`, `--isolated`, `--standard-world`.
+- `vsferris api` and `vsferris guide` search the reference from a terminal; new mods get a `CLAUDE.md` that says so (ADR 0041).
 - Shortcuts for items, players, spawning, sounds, settings and simple screens (ADR 0028).
 - Examples with assets and tests, themed on Rust: `conch`, `borrowck`, `ferris`, `bugtracker`, `pincer` (ADR 0029, 0031).
 - A misspelled override names the class and the nearest method; a wrong signature shows the right one.

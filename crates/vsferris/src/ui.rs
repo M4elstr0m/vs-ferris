@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 M4elstr0m
 
-//! A plain panel of text and buttons, for screens that need nothing finer.
+//! A plain panel of text and buttons, for screens that need nothing finer. A
+//! [`#[vsferris::screen]`](macro@crate::screen) shows one.
+//!
+//! # Examples
+//!
+//! ```rust,no_run
+//! use vsferris::prelude::*;
+//!
+//! fn quest() -> Panel {
+//!     Panel::new()
+//!         .title("A task for you")
+//!         .text("Bring me five sticks.")
+//!         .button("Accept", || info!("accepted"))
+//! }
+//! ```
 
 use crate::api::client::{
     ButtonStyle, CairoFont, ClientApi, ElementBounds, ElementStdBounds, GuiComposer,
@@ -19,12 +33,6 @@ enum Row {
 /// Rows stacked in the game's usual dialog frame: what the `view` of a
 /// [`Screen`](crate::Screen) returns.
 ///
-/// ```ignore
-/// Panel::new()
-///     .title("A task for you")
-///     .text("Bring me five sticks.")
-///     .button("Accept", || info!("accepted"))
-/// ```
 ///
 /// A HUD or a dialog of your own composes it itself:
 /// `this.set_single_composer(&panel.compose(&api, "mymod:quest")?)`.

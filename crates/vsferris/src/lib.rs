@@ -3,23 +3,79 @@
 
 //! Write Vintage Story mods in Rust.
 //!
-//! The whole game API is here, generated from the installed game: [`api`] for the official modding
-//! API, and `game_content` and friends for what ships with it. A mod derives from C# classes with
-//! [`macro@class`]:
+//! A mod is an ordinary Rust library. `vsferris build` turns it into an ordinary mod zip, and the
+//! game loads it like any other mod.
 //!
-//! ```ignore
+//! # A whole mod
+//!
+//! ```rust,no_run,standalone_crate
 //! use vsferris::prelude::*;
 //!
-//! #[derive(Default)]
-//! struct Hello;
+//! #[vsferris::on(player_loaded)]
+//! fn greet(player: ServerPlayer) {
+//!     player.tell(&format!("Hello, {}!", player.name()));
+//! }
 //!
-//! #[vsferris::class(ModSystem)]
-//! impl Hello {
-//!     fn start_server_side(&self, api: ServerApi) {
-//!         api.logger().notification("Hello from Rust", &[]);
+//! #[vsferris::command("where", "Says where you stand")]
+//! fn whereabouts(player: ServerPlayer) -> String {
+//!     match player.entity() {
+//!         Some(entity) => format!("{:?}", entity.pos().xyz()),
+//!         None => "nowhere".into(),
 //!     }
 //! }
 //! ```
+//!
+//! There is nothing to register and no class to write: the build finds what the attributes mark.
+//!
+//! # How a mod is shaped
+//!
+//! | To | Write |
+//! |---|---|
+//! | react to something happening | [`#[on(event)]`](macro@on) on a function |
+//! | add a chat command | [`#[command]`](macro@command); its parameters are what the player types |
+//! | do something repeatedly | [`#[every(500ms)]`](macro@every) |
+//! | add an item, block, creature behavior or AI task | [`#[class(Base)]`](macro@class) on an `impl` |
+//! | implement a C# interface | [`#[implements(Interface)]`](macro@implements) |
+//! | talk between server and client | [`#[message]`](macro@message) and [`#[on_message]`](macro@on_message) |
+//! | show a dialog | [`#[screen]`](macro@screen), see [`screens`] |
+//! | keep state in the save | [`#[derive(Saved)]`](derive@Saved), see [`saved`] |
+//! | translate a text | [`t!`] |
+//! | test inside the game | [`#[test]`](macro@test), see [`testing`] |
+//!
+//! # Finding things
+//!
+//! The game's API is in [`api`], and what the game's own mods add is in `game_content` and its
+//! neighbours. Names are Rust's (`ServerApi`, not `ICoreServerAPI`; `entities_around`, not
+//! `GetEntitiesAround`), and the search box also takes the game's. Every item shows the C# it stands
+//! for, with a link to the official reference where that covers it.
+//!
+//! In a terminal, `vsferris api <words>` searches the same, and `vsferris guide` prints the guide.
+//!
+//! # Values and objects
+//!
+//! A game object is a handle: cloning it is cheap and both refer to the same C# object. There is no
+//! null; what may be missing is an [`Option`], and `x.cast::<T>()` asks whether an object is a `T`.
+//!
+//! [`Vec3d`](math::Vec3d), [`Vec3f`](math::Vec3f), [`Vec3i`](math::Vec3i) and
+//! [`BlockPos`](math::BlockPos) are plain values, so arithmetic on them never leaves the mod.
+//!
+//! ```rust
+//! use vsferris::prelude::*;
+//!
+//! let feet = BlockPos::new(10, 120, -4);
+//! assert_eq!(feet.down().up(), feet);
+//! assert_eq!(feet.manhattan_distance(feet.offset(2, 0, 1)), 3);
+//! ```
+//!
+//! # When something fails
+//!
+//! A panic, or an exception of the game's, ends the call that raised it and is logged; the mod and the
+//! server go on. [`try_call`] catches it where the mod wants to carry on itself.
+//!
+//! # What leaves the mod
+//!
+//! Calling the game has a cost, from nothing for a property read to some 150 ns for a string. Keep
+//! what a hot loop needs in Rust values, and give long computations to [`background`].
 
 #![allow(
     clippy::all,

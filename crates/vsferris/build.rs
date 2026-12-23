@@ -42,7 +42,8 @@ fn main() {
         Command::new("dotnet")
             .arg(generator.join("bin/Bindgen/release/Bindgen.dll"))
             .arg(&game)
-            .arg(&out),
+            .arg(&out)
+            .arg("bindgen/examples"),
     );
 }
 

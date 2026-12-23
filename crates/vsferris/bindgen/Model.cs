@@ -10,6 +10,8 @@ internal sealed class TypeDef
 {
     public Type Clr;
     public string Rust;
+    // The name without the number that keeps it apart from types in other modules.
+    public string Unnumbered;
     public string[] Module;
     public string Feature;
     public Docs Docs;
@@ -161,8 +163,9 @@ internal sealed class Model
             definition.Rust = Naming.Prefixed(definition.Clr);
             if (definition.Rust != wanted && taken.Add(definition.Rust)) continue;
             if (Rank(definition.Clr) == 2) definition.Rust = "Engine" + wanted;
-            wanted = definition.Rust;
+            var unnumbered = wanted = definition.Rust;
             for (var index = 2; !taken.Add(definition.Rust); index++) definition.Rust = wanted + index;
+            if (definition.Rust != unnumbered) definition.Unnumbered = unnumbered;
         }
 
         foreach (var definition in wrappers)

@@ -69,12 +69,15 @@ vsferris doctor          # is this machine ready?
 vsferris new mymod       # or, inside a folder of your own: vsferris init
 cd mymod
 vsferris check           # errors only, fast
+vsferris api set block   # search the API by Rust or C# name
 vsferris test            # run its tests inside a headless game server
 vsferris serve           # a throwaway server that restarts as you save
 vsferris play            # the game itself, with your mod
 vsferris install         # put it in the game
 vsferris upgrade         # install the latest release
 ```
+
+A new mod comes with a `CLAUDE.md` that tells an assistant how to write it: look names up with `vsferris api` and `vsferris guide`, then prove the feature with `vsferris test`.
 
 Once a day `vsferris` asks GitHub for the latest release, in the background, and says when there is a newer one. Set `VSFERRIS_NO_UPDATE_CHECK` to turn that off. While the repository is private, this needs a `gh` login.
 

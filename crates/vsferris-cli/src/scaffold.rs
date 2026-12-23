@@ -7,8 +7,10 @@ use std::fs;
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::Path;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use clap::ValueEnum;
+
+use crate::picker::{self, Choice};
 
 const TOOL_DIR: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -71,6 +73,28 @@ pub enum Template {
 }
 
 impl Template {
+    fn name(self) -> String {
+        format!("{self:?}").to_lowercase()
+    }
+
+    fn choice(self, id: &str) -> Choice {
+        let code = self
+            .files()
+            .iter()
+            .find(|(path, _)| *path == "src/lib.rs")
+            .map_or("", |(_, contents)| contents);
+        // The imports would take the room of what tells the templates apart.
+        let preview: Vec<&str> = code
+            .lines()
+            .skip_while(|line| line.is_empty() || line.starts_with("use "))
+            .collect();
+        Choice {
+            name: self.name(),
+            about: self.about(),
+            preview: preview.join("\n").replace("$id", id),
+        }
+    }
+
     fn about(self) -> String {
         self.to_possible_value()
             .and_then(|value| value.get_help().map(ToString::to_string))
@@ -113,7 +137,7 @@ impl Template {
 }
 
 // The one asked for, or a question when someone is there to answer it.
-fn choose(template: Option<Template>) -> Result<Template> {
+fn choose(template: Option<Template>, id: &str) -> Result<Template> {
     if let Some(template) = template {
         return Ok(template);
     }
@@ -121,16 +145,22 @@ fn choose(template: Option<Template>) -> Result<Template> {
     if !input.is_terminal() || !io::stdout().is_terminal() {
         return Ok(Template::Hello);
     }
-    ask(&mut input.lock(), &mut io::stdout().lock())
+    let templates = Template::value_variants();
+    let choices: Vec<Choice> = templates.iter().map(|one| one.choice(id)).collect();
+    match picker::pick(id, &choices) {
+        Ok(Some(chosen)) => Ok(templates[chosen]),
+        Ok(None) => bail!("cancelled; no project was written"),
+        // A terminal that cannot be drawn on can still be asked.
+        Err(_) => ask(&mut input.lock(), &mut io::stdout().lock()),
+    }
 }
 
 fn ask(input: &mut impl BufRead, output: &mut impl Write) -> Result<Template> {
     let templates = Template::value_variants();
-    let name = |template: Template| format!("{template:?}").to_lowercase();
     writeln!(output, "What should the mod start with?")?;
     for (number, template) in templates.iter().enumerate() {
         let about = template.about();
-        writeln!(output, "  {}) {:<9} {about}", number + 1, name(*template))?;
+        writeln!(output, "  {}) {:<9} {about}", number + 1, template.name())?;
     }
     loop {
         write!(output, "Choice [1]: ")?;
@@ -144,7 +174,7 @@ fn ask(input: &mut impl BufRead, output: &mut impl Write) -> Result<Template> {
             return Ok(Template::Hello);
         }
         let chosen = templates.iter().enumerate().find(|(number, template)| {
-            answer == (number + 1).to_string() || answer == name(**template)
+            answer == (number + 1).to_string() || answer == template.name()
         });
         if let Some((_, template)) = chosen {
             return Ok(*template);
@@ -160,7 +190,7 @@ pub fn new(path: &Path, template: Option<Template>) -> Result<()> {
         "a mod id must be lowercase letters and digits, starting with a letter"
     );
     ensure!(!path.exists(), "{} already exists", path.display());
-    write_project(path, &id, choose(template)?)?;
+    write_project(path, &id, choose(template, &id)?)?;
     println!(
         "Created {}. Next: cd {} && vsferris test",
         path.display(),
@@ -196,7 +226,7 @@ pub fn init(path: &Path, id: Option<&str>, template: Option<Template>) -> Result
             folder.join(file).display()
         );
     }
-    write_project(&folder, &id, choose(template)?)?;
+    write_project(&folder, &id, choose(template, &id)?)?;
     println!("Created the mod \"{id}\". Next: vsferris test");
     Ok(())
 }
@@ -230,6 +260,8 @@ fn write_project(folder: &Path, id: &str, template: Template) -> Result<()> {
         ("Cargo.toml", MANIFEST),
         ("modinfo.json", MODINFO),
         (".gitignore", "/target/\n/dist/\n"),
+        // What an assistant needs to know to write mods with this API.
+        ("CLAUDE.md", include_str!("../templates/CLAUDE.md")),
     ];
     for (file, contents) in common.iter().chain(template.files()) {
         let path = folder.join(fill(file));
@@ -310,6 +342,8 @@ mod tests {
             "mine"
         );
         assert!(folder.join("assets/ferris/lang/en.json").is_file());
+        let notes = fs::read_to_string(folder.join("CLAUDE.md")).unwrap();
+        assert!(notes.starts_with("# ferris\n") && !notes.contains("$id"));
         assert!(init(&folder, Some("ferris"), None).is_err());
         fs::remove_dir_all(&folder).unwrap();
     }

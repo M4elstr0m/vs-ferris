@@ -2,6 +2,27 @@
 // Copyright (c) 2026 M4elstr0m
 
 //! Typed messages between server and clients, without declaring C# packet types.
+//!
+//! [`#[vsferris::message]`](macro@crate::message) does all of this for a struct; a [`Channel`] by hand
+//! is for what it does not cover, such as one type on two channels or a name another mod expects.
+//!
+//! # Examples
+//!
+//! ```rust,no_run
+//! use vsferris::prelude::*;
+//!
+//! const SCORES: Channel<u32> = Channel::new("mymod:scores");
+//!
+//! // Call once on each side, when it starts.
+//! fn start(api: Api) {
+//!     SCORES.register(&api);
+//!     if let Some(server) = api.as_server() {
+//!         SCORES.on_client_message(&server, |player, score| {
+//!             player.tell(&format!("{score} points"));
+//!         });
+//!     }
+//! }
+//! ```
 
 use std::marker::PhantomData;
 

@@ -4,6 +4,21 @@
 //! Reaching anything by name: private members, other mods, and whatever the bindings leave out.
 //!
 //! This is slower than the typed bindings and is only checked when it runs.
+//!
+//! # Examples
+//!
+//! ```rust,no_run
+//! use vsferris::prelude::*;
+//!
+//! fn peek(world: World) {
+//!     // A member of an object, private or not.
+//!     let calendar = world.get_dynamic("Calendar");
+//!
+//!     // A static method of a type the mod only knows by name.
+//!     let guid = Type::named("System.Guid")
+//!         .and_then(|guid| guid.call_static("NewGuid", &[]));
+//! }
+//! ```
 
 use crate::rt::{
     Arg, ArgValue, Object, ObjectType, OptionSlot, Type, boxed, object, raw, rt_import, str_parts,

@@ -214,7 +214,7 @@ internal static partial class Vsf
                 il.Emit(OpCodes.Castclass, array);
                 il.Emit(OpCodes.Call, wanted.GetMethod("op_Implicit", new[] { array }));
             }
-            else il.Emit(OpCodes.Unbox_Any, wanted);
+            else il.Emit(OpCodes.Unbox_Any, wanted.IsPointer ? typeof(IntPtr) : wanted);
         }
         il.Emit(method.IsStatic ? OpCodes.Call : OpCodes.Callvirt, method);
         if (method.ReturnType == typeof(void)) il.Emit(OpCodes.Ldnull);

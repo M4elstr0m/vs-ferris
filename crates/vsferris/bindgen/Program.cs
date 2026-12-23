@@ -5,9 +5,9 @@ using System.Reflection;
 using System.Runtime.Loader;
 using Bindgen;
 
-if (args.Length != 2)
+if (args.Length != 3)
 {
-    Console.Error.WriteLine("usage: bindgen <game folder> <output folder>");
+    Console.Error.WriteLine("usage: bindgen <game folder> <output folder> <examples folder>");
     return 2;
 }
 
@@ -48,6 +48,7 @@ var defined = targets.Select(t => Path.Combine(game, t.Path)).Concat(libraries)
     .GroupBy(t => t.FullName);
 Names.Ambiguous.UnionWith(defined.Where(g => g.Count() > 1).Select(g => g.Key));
 
+Docs.LoadExamples(Path.GetFullPath(args[2]));
 var model = new Model();
 foreach (var (relative, feature) in targets)
 {
@@ -66,4 +67,11 @@ model.AddExternal();
 model.Resolve();
 
 new Emitter(model, output) { Libraries = libraries }.Run();
+// A renamed or removed member would otherwise lose its example without a word.
+var unused = Docs.Examples.Keys.Except(Docs.Shown).ToList();
+if (unused.Count > 0)
+{
+    Console.Error.WriteLine($"examples that document nothing: {string.Join(", ", unused)}");
+    return 1;
+}
 return 0;

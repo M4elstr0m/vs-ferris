@@ -9,7 +9,7 @@ game DLLs + XML docs ──crates/vsferris/bindgen (.NET, run by build.rs)──
     coverage.md   what is bound and what is not, with reasons
 ```
 
-`build.rs` finds the game (`locate.rs`, shared with the tool) and reruns the generator when the game or the generator changes.
+`build.rs` finds the game (`locate.rs`, shared with the tool) and reruns the generator when the game or the generator changes. `Docs.cs` writes each item's documentation from the game's XML, its declaration (`CSharpSyntax.cs`) and the examples in `bindgen/examples`.
 
 ## Building a mod
 

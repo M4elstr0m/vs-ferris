@@ -13,6 +13,11 @@ use syn::{Expr, ExprLit, Fields, GenericArgument, ItemStruct, Lit, PathArguments
 pub fn mod_id() -> syn::Result<(String, String)> {
     let fail = |why: &str| syn::Error::new(Span::call_site(), why);
     let folder = std::env::var("CARGO_MANIFEST_DIR").map_err(|_| fail("not built by cargo"))?;
+    // The API's own documentation examples stand in no mod.
+    if std::env::var("CARGO_PKG_NAME").is_ok_and(|name| name == "vsferris") {
+        let manifest = std::path::Path::new(&folder).join("Cargo.toml");
+        return Ok(("vsferris".into(), manifest.display().to_string()));
+    }
     let path = std::path::Path::new(&folder).join("modinfo.json");
     let text = std::fs::read_to_string(&path)
         .map_err(|_| fail("this needs the mod's modinfo.json, next to its Cargo.toml"))?;

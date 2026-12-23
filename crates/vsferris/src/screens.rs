@@ -2,6 +2,41 @@
 // Copyright (c) 2026 M4elstr0m
 
 //! Dialogs described by what they show: see [`Screen`].
+//!
+//! # Usage
+//!
+//! A screen is a type with a `view` method returning a [`Panel`](crate::ui::Panel).
+//! [`#[vsferris::screen]`](macro@crate::screen) on its `impl` gives the type `open`, `close`,
+//! `toggle`, `is_open`, `update` (which draws it again) and `refresh`. With `key = J` the game binds a
+//! hot key. Screens only exist on the client.
+//!
+//! For anything finer than text and buttons, derive from `GuiDialog`.
+//!
+//! # Examples
+//!
+//! ```rust,no_run,standalone_crate
+//! use std::cell::Cell;
+//! use vsferris::prelude::*;
+//!
+//! #[derive(Default)]
+//! struct Tracker {
+//!     squashed: Cell<u32>,
+//! }
+//!
+//! #[vsferris::screen(key = J, name = "Bug tracker")]
+//! impl Tracker {
+//!     fn view(&self) -> Panel {
+//!         Panel::new()
+//!             .title("Bug tracker")
+//!             .text(format!("{} squashed", self.squashed.get()))
+//!             .button("Close", Self::close)
+//!     }
+//! }
+//!
+//! fn a_bug_was_squashed() {
+//!     Tracker::update(|screen| screen.squashed.set(screen.squashed.get() + 1));
+//! }
+//! ```
 
 use std::any::TypeId;
 use std::cell::RefCell;
@@ -18,12 +53,6 @@ use crate::ui::Panel;
 /// What the screen knows lives in the type's `Cell` and `RefCell` fields, and [`view`] turns it
 /// into a [`Panel`]. Change the fields through [`update`], which also redraws.
 ///
-/// ```ignore
-/// #[vsferris::on_message]
-/// fn show(tally: Tally) {
-///     Tracker::update(|screen| screen.squashed.set(tally.squashed));
-/// }
-/// ```
 ///
 /// [`view`]: Screen::view
 /// [`update`]: Screen::update
