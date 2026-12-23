@@ -127,8 +127,38 @@ pub fn upgrade() -> Result<()> {
     if !installed?.success() {
         bail!("cargo could not install {tag}");
     }
-    println!("Done. In each of your mods, `cargo update -p vsferris` moves it to the new API.");
+    println!(
+        "Done. Your mods stay on the API they have; `vsferris check` in one says how to move it."
+    );
     Ok(())
+}
+
+/// The commit a new mod is pinned to, when cargo installed this tool from git.
+pub fn revision_of(built_from: &str) -> Option<&str> {
+    // Cargo keeps a checkout under `git/checkouts/<repository>/<commit>/`.
+    let (_, checkout) = built_from.split_once("/git/checkouts/")?;
+    checkout.split('/').nth(1)
+}
+
+/// What to tell someone whose mod is pinned to another commit than this tool was built from.
+pub fn pin_warning(manifest: &str) -> Option<String> {
+    let built_from = BUILT_FROM.replace('\\', "/");
+    other_pin(manifest, revision_of(&built_from)?)
+}
+
+fn other_pin(manifest: &str, ours: &str) -> Option<String> {
+    let line = manifest.lines().find(|line| {
+        line.split('=')
+            .next()
+            .is_some_and(|key| key.trim() == "vsferris")
+    })?;
+    let theirs = line.split_once("rev = \"")?.1.split('"').next()?;
+    (!theirs.starts_with(ours) && !ours.starts_with(theirs)).then(|| {
+        format!(
+            "warning: this mod uses the API of vs-ferris {theirs}, and this vsferris was built \
+             from {ours}; to move the mod, set `rev = \"{ours}\"` for vsferris in its Cargo.toml"
+        )
+    })
 }
 
 // Windows does not let a running program be overwritten, only renamed.
@@ -243,6 +273,18 @@ mod tests {
         assert!(known.stale(1000 + BETWEEN_CHECKS.as_secs()));
         assert!(known.stale(999));
         assert_eq!(Known::parse("garbage"), Known::default());
+    }
+
+    #[test]
+    fn a_mod_pinned_elsewhere_is_told() {
+        let manifest = "[dependencies]\nvsferris = { git = \"https://x\", rev = \"abc1234\" }\n";
+        assert!(other_pin(manifest, "abc1234").is_none());
+        assert!(
+            other_pin(manifest, "def5678")
+                .unwrap()
+                .contains("rev = \"def5678\"")
+        );
+        assert!(other_pin("vsferris = { path = \"../vsferris\" }", "def5678").is_none());
     }
 
     #[test]

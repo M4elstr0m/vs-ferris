@@ -24,6 +24,8 @@ vsferris install
 
 Each comes with its assets and a test that passes, and a `CLAUDE.md` with what an assistant such as Claude Code needs to write the mod.
 
+A new mod is pinned to the API your `vsferris` was built with, so it keeps building while vs-ferris changes. After `vsferris upgrade`, `vsferris check` in an older mod prints the line to change in its `Cargo.toml` to move it.
+
 A project is laid out like any Vintage Story mod:
 
 ```

@@ -14,7 +14,7 @@ use vsferris_translate::{Options, interface, translate};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-use crate::{assets, game, glue};
+use crate::{assets, game, glue, update};
 
 /// Where a mod project keeps the DLLs or zips of other mods it wants bindings for.
 pub const LIBRARIES_FOLDER: &str = "libs";
@@ -205,6 +205,9 @@ fn compile_rust(
     purpose: Purpose,
 ) -> Result<(PathBuf, PathBuf)> {
     let manifest = project.join("Cargo.toml").canonicalize()?;
+    if let Some(warning) = update::pin_warning(&fs::read_to_string(&manifest)?) {
+        eprintln!("{warning}");
+    }
     let mut command = Command::new("cargo");
     if let Some(shared) = shared {
         command.env("CARGO_TARGET_DIR", shared);
