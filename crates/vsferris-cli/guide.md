@@ -12,7 +12,7 @@ vsferris test
 vsferris install
 ```
 
-`vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one (or the one given), keeps the files already there, and takes `--id` when the folder's name should not be the mod id. As `cargo new` does, both start a git repository unless the folder is already in one. Both ask what to start with, showing each template's code (arrows or a number, then Enter), or take `--template`:
+`vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one, or the one given, creating it if needed, keeps the files already there, and takes `--id` when the folder's name should not be the mod id. As `cargo new` does, both start a git repository unless the folder is already in one. Both ask what to start with, showing each template's code (arrows or a number, then Enter), or take `--template`:
 
 | Template | What it writes |
 |---|---|

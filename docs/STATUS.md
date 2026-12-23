@@ -82,7 +82,7 @@ What a person checks at the game, step by step: [client-test.md](client-test.md)
 - Some overload names are long.
 - The first build of the API takes about a minute; `engine` adds more and is off by default.
 - A mod made by a tool installed from this checkout depends on it by path; by `cargo install --git`, on the repository at the commit the tool was built from.
-- A daily update check and `vsferris upgrade` follow GitHub releases tagged `vX.Y.Z` (ADR 0038). v0.1.0 was released on 2026-12-23 with `just release` (docs/release.md, ADR 0048); a fresh `cargo install --git --tag v0.1.0`, `new` and `test` were tried from it, on Linux only. Rehearsed on 2026-12-23 with two throwaway releases, since deleted: install from a tag, the notice, `upgrade` into a `--root` install and the pin warning all worked, on Linux only.
+- A daily update check and `vsferris upgrade` follow GitHub releases tagged `vX.Y.Z` (ADR 0038). v0.1.0 and v0.1.1 were released on 2026-12-23 with `just release` (docs/release.md, ADR 0048); a fresh `cargo install --git --tag`, `new` and `test` were tried from each, on Linux only. Rehearsed on 2026-12-23 with two throwaway releases, since deleted: install from a tag, the notice, `upgrade` into a `--root` install and the pin warning all worked, on Linux only.
 - Test players send no movement or mining progress, run no client code, and depend on the game's protocol.
 - Licensed MPL 2.0 (ADR 0024). Nothing is published to crates.io.
 

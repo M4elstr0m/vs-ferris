@@ -44,7 +44,7 @@ enum Action {
     },
     /// Make the current folder, or another one, a mod project.
     Init {
-        /// The folder; other files in it are left alone.
+        /// The folder, created if missing; other files in it are left alone.
         #[arg(default_value = ".")]
         path: PathBuf,
         /// The mod id, if the folder's name should not be it.

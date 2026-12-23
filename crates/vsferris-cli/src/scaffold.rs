@@ -338,7 +338,11 @@ mod tests {
     #[test]
     fn mods_depend_on_the_api_the_way_the_tool_was_installed() {
         let registry = Path::new("/home/a/.cargo/registry/src/index/vsferris-cli-0.1.0");
-        assert_eq!(sdk_dependency(None, registry).unwrap(), "\"=0.1.0\"");
+        let version = env!("CARGO_PKG_VERSION");
+        assert_eq!(
+            sdk_dependency(None, registry).unwrap(),
+            format!("\"={version}\"")
+        );
         let git = Path::new("/home/a/.cargo/git/checkouts/vs-ferris/abc/crates/vsferris-cli");
         let pinned = sdk_dependency(None, git).unwrap();
         assert!(
