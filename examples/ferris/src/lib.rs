@@ -27,8 +27,7 @@ struct HuntBugs {
 #[vsferris::class(AiTaskBase)]
 impl HuntBugs {
     fn should_execute(&self, this: &AiTaskBase) -> bool {
-        this.entity()
-            .is_some_and(|crab| nearest_bug(&crab).is_some())
+        nearest_bug(&this.entity()).is_some()
     }
 
     fn start_execute(&self, this: &AiTaskBase) {
@@ -37,9 +36,7 @@ impl HuntBugs {
     }
 
     fn continue_execute(&self, this: &AiTaskBase, delta_time: f32) -> bool {
-        let Some(crab) = this.entity() else {
-            return false;
-        };
+        let crab = this.entity();
         let (Some(bug), Some(path)) = (nearest_bug(&crab), this.path_traverser()) else {
             return false;
         };
@@ -66,11 +63,7 @@ fn nearest_bug(crab: &EntityAgent) -> Option<Entity> {
         .entities_around(here, SIGHT, 8.0)
         .iter()
         .filter(|other| other.alive())
-        .filter(|other| {
-            other
-                .code()
-                .is_some_and(|code| code.to_string().starts_with("game:drifter-"))
-        })
+        .filter(|other| other.matches("game:drifter-*"))
         .min_by(|a, b| {
             let distance = |entity: &Entity| entity.pos().xyz().distance_to(here);
             distance(a).total_cmp(&distance(b))

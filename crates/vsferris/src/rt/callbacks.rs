@@ -68,6 +68,15 @@ thread_local! {
 /// A Rust type that is a C# class; implemented by `#[vsferris::class]`.
 pub trait RustClass: 'static {
     const ID: &'static str;
+
+    /// Your value behind one of the game's objects, if it was made from this class:
+    /// `Limbs::of(&entity.behavior("limbs")?)`.
+    fn of(object: &super::Object) -> Option<Rc<Self>>
+    where
+        Self: Sized,
+    {
+        object.rust_state()
+    }
 }
 
 /// The C# `Type` of a class written in Rust, for the game's registration methods.

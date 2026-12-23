@@ -726,7 +726,7 @@ impl Patrol {
     fn start_execute(&self, this: &AiTaskBase) {
         self.started.set(true);
         check("AI task starts", true);
-        let (Some(entity), Some(path)) = (this.entity(), this.path_traverser()) else {
+        let (entity, Some(path)) = (this.entity(), this.path_traverser()) else {
             return check("AI task sees its entity", false);
         };
         let goal = entity.pos().xyz() + Vec3d::new(3.0, 0.0, 0.0);

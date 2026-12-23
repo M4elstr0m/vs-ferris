@@ -21,6 +21,170 @@ struct Class {
     required: Vec<Required>,
     stubs: BTreeSet<String>,
     overrides: Vec<Override>,
+    registered: Option<String>,
+}
+
+impl Class {
+    fn derives(&self, kind: &str) -> bool {
+        self.base
+            .iter()
+            .chain(&self.ancestors)
+            .any(|level| level.trim_start_matches("global::") == kind)
+    }
+
+    fn name_in_game<'a>(&'a self, id: &'a str) -> &'a str {
+        self.registered.as_deref().unwrap_or(id)
+    }
+
+    // An entity behavior names itself unless the mod says otherwise.
+    fn named_by_default(&self, required: &Required) -> bool {
+        required.member == "PropertyName" && self.derives(ENTITY_BEHAVIOR)
+    }
+}
+
+const ENTITY_BEHAVIOR: &str = "Vintagestory.API.Common.Entities.EntityBehavior";
+
+// What the game looks up by name, and how it is told. A block behavior is also a collectible
+// behavior, so it comes first.
+const REGISTRIES: &[(&str, &str)] = &[
+    ("Vintagestory.API.Common.Item", "api.RegisterItemClass"),
+    ("Vintagestory.API.Common.Block", "api.RegisterBlockClass"),
+    (
+        "Vintagestory.API.Common.BlockEntity",
+        "api.RegisterBlockEntityClass",
+    ),
+    (
+        "Vintagestory.API.Common.Entities.Entity",
+        "api.RegisterEntity",
+    ),
+    (
+        "Vintagestory.API.Common.BlockBehavior",
+        "api.RegisterBlockBehaviorClass",
+    ),
+    (
+        "Vintagestory.API.Common.BlockEntityBehavior",
+        "api.RegisterBlockEntityBehaviorClass",
+    ),
+    (
+        "Vintagestory.API.Common.CollectibleBehavior",
+        "api.RegisterCollectibleBehaviorClass",
+    ),
+    (ENTITY_BEHAVIOR, "api.RegisterEntityBehaviorClass"),
+    (
+        "Vintagestory.API.Common.CropBehavior",
+        "api.RegisterCropBehavior",
+    ),
+];
+
+const AI_TASK: &str = "Vintagestory.API.Common.AiTaskBase";
+
+/// An `#[vsferris::on]` handler: the side that subscribes, its class if it is a method, and the
+/// export that does it.
+struct Handler {
+    side: String,
+    class: String,
+    export: String,
+    name: String,
+}
+
+fn handlers(exports: &[(String, &str)]) -> Result<Vec<Handler>> {
+    exports
+        .iter()
+        .filter_map(|(export, name)| name.strip_prefix("e|").map(|rest| (export, rest)))
+        .map(|(export, rest)| {
+            let mut fields = rest.splitn(3, '|');
+            let (Some(side), Some(class), Some(name)) =
+                (fields.next(), fields.next(), fields.next())
+            else {
+                bail!("malformed event export {rest}");
+            };
+            Ok(Handler {
+                side: side.to_owned(),
+                class: class.to_owned(),
+                export: export.clone(),
+                name: name.to_owned(),
+            })
+        })
+        .collect()
+}
+
+/// The mod system that registers the mod's classes and subscribes its handlers, if it has any.
+fn automatic_system(classes: &BTreeMap<String, Class>, handlers: &[Handler]) -> String {
+    let mut registrations = String::new();
+    for (id, class) in classes {
+        let name = class.name_in_game(id);
+        let call = REGISTRIES
+            .iter()
+            .find(|(kind, _)| class.derives(kind))
+            .map(|(_, call)| format!("{call}(\"{name}\", typeof(Rs_{id}))"))
+            .or_else(|| {
+                class.derives(AI_TASK).then(|| {
+                    format!(
+                        "global::Vintagestory.GameContent.AiTaskRegistry.Register<Rs_{id}>(\"{name}\")"
+                    )
+                })
+            });
+        if let Some(call) = call {
+            let _ = writeln!(registrations, "        {call};");
+        }
+    }
+
+    let mut methods = String::new();
+    if !registrations.is_empty() {
+        let _ = write!(
+            methods,
+            "    public override void Start(global::Vintagestory.API.Common.ICoreAPI api)\n    \
+             {{\n{registrations}    }}\n\n"
+        );
+    }
+    for (side, method, api) in [
+        (
+            "server",
+            "StartServerSide",
+            "global::Vintagestory.API.Server.ICoreServerAPI",
+        ),
+        (
+            "client",
+            "StartClientSide",
+            "global::Vintagestory.API.Client.ICoreClientAPI",
+        ),
+    ] {
+        let calls: String = handlers
+            .iter()
+            .filter(|handler| handler.side == side)
+            .map(|handler| {
+                let Handler {
+                    class,
+                    export,
+                    name,
+                    ..
+                } = handler;
+                if class.is_empty() {
+                    format!("        Vsf.Run(\"{name}\", () => Vsf.Guest.{export}());\n")
+                } else {
+                    format!(
+                        "        if (api.ModLoader.GetModSystem<Rs_{class}>() is IVsfObject {{ Instance: not 0 }} {export})\n            \
+                         Vsf.Run(\"{class}.{name}\", () => Vsf.Guest.{export}({export}.Instance));\n"
+                    )
+                }
+            })
+            .collect();
+        if !calls.is_empty() {
+            let _ = write!(
+                methods,
+                "    public override void {method}({api} api)\n    {{\n{calls}    }}\n\n"
+            );
+        }
+    }
+
+    if methods.is_empty() {
+        return String::new();
+    }
+    // Before the mod's own systems (0.1), so that a name they register themselves wins.
+    format!(
+        "public sealed class VsfAuto : global::Vintagestory.API.Common.ModSystem\n{{\n    \
+         public override double ExecuteOrder() => 0;\n\n{methods}}}\n\n"
+    )
 }
 
 struct Required {
@@ -92,7 +256,7 @@ pub fn test_export(export: &str) -> Option<(u32, &str)> {
 fn parse(exports: &[(String, &str)]) -> Result<BTreeMap<String, Class>> {
     let mut classes: BTreeMap<String, Class> = BTreeMap::new();
     for (export, name) in exports {
-        if !name.contains('|') || name.starts_with(TEST_PREFIX) {
+        if !name.contains('|') || name.starts_with(TEST_PREFIX) || name.starts_with("e|") {
             continue;
         }
         // Stubs are C# and may contain anything but the separators, so split from the ends.
@@ -102,6 +266,7 @@ fn parse(exports: &[(String, &str)]) -> Result<BTreeMap<String, Class>> {
         };
         let class = classes.entry(id.to_owned()).or_default();
         match tag {
+            "g" => class.registered = Some(rest.to_owned()),
             "n" => {
                 let (base, rest) = rest.split_once('|').context("malformed class export")?;
                 let (constructor, rest) = rest.split_once('|').context("malformed class export")?;
@@ -153,7 +318,9 @@ fn check(classes: &BTreeMap<String, Class>) -> Result<()> {
             );
         }
         for required in &class.required {
-            if !class.overrides.iter().any(|o| o.satisfies(required)) {
+            if !class.overrides.iter().any(|o| o.satisfies(required))
+                && !class.named_by_default(required)
+            {
                 let _ = writeln!(
                     problems,
                     "`{id}` must define `fn {}(&self, ..)`: {} requires it",
@@ -546,6 +713,17 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
         for accessors in properties.values() {
             members.push_str(&property(id, class, accessors));
         }
+        if class
+            .required
+            .iter()
+            .any(|r| class.named_by_default(r) && !class.overrides.iter().any(|o| o.satisfies(r)))
+        {
+            let _ = writeln!(
+                members,
+                "    public override string PropertyName() => \"{}\";\n",
+                class.name_in_game(id)
+            );
+        }
         for stub in &class.stubs {
             let _ = writeln!(members, "    {stub}\n");
         }
@@ -571,5 +749,6 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
          public static object Construct(string id, int state, int slots) => id switch\n    {{\n{constructions}        \
          _ => throw new ArgumentException($\"no class {{id}}\"),\n    }};\n}}\n"
     );
+    source.push_str(&automatic_system(&classes, &handlers(exports)?));
     Ok(source)
 }

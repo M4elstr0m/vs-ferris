@@ -740,6 +740,7 @@ internal sealed partial class Emitter
         var index = 1;
         var passed = new StringBuilder();
         var writeback = new StringBuilder();
+        var signature = new List<string>();
         for (var i = 0; i < member.Parameters.Count; i++)
         {
             var param = member.Parameters[i];
@@ -747,6 +748,7 @@ internal sealed partial class Emitter
             arms.Append("                        let ").Append(byReference ? "mut " : "").Append('a').Append(i).Append(" = <")
                 .Append(Macro(CallbackArgument(param))).Append(" as $crate::rt::Slot>::load(slots.add(").Append(index).Append("));\n");
             passed.Append(byReference ? ", &mut a" : ", a").Append(i);
+            signature.Add((byReference ? "&mut " : "") + Macro(CallbackArgument(param)));
             if (byReference) writeback.Append("                        $crate::rt::Slot::store(a").Append(i).Append(", slots.add(").Append(index).Append("));\n");
             index += param.Kind.Width;
         }
@@ -755,6 +757,9 @@ internal sealed partial class Emitter
         arms.Append(writeback);
         if (member.Result.Shape != Shape.Void)
             arms.Append("                        $crate::rt::Slot::store(result, slots.add(").Append(index).Append("));\n");
-        arms.Append("                    })\n                }\n            }\n        };\n    };\n");
+        arms.Append("                    })\n                }\n            }\n");
+        // Says what the method should look like when it does not.
+        arms.Append("            #[allow(dead_code)]\n            fn signature() {\n                $crate::__vs_signature!($mode, $t, $at, (")
+            .Append(string.Join(", ", signature)).Append("));\n            }\n        };\n    };\n");
     }
 }

@@ -3,12 +3,17 @@
 
 //! What C# gets from implicit conversions and operators.
 
+use std::rc::Rc;
+
+use crate::api::client::ClientApi;
 use crate::api::common::entities::Entity;
-use crate::api::common::{AssetLocation, ChatType, ItemStack, Player, TextCommandResult, World};
+use crate::api::common::{
+    Api, AssetLocation, ChatType, ItemStack, Player, TextCommandResult, World,
+};
 use crate::api::config::GlobalConstants;
-use crate::api::server::ServerPlayer;
-use crate::math::Vec3d;
-use crate::rt::null;
+use crate::api::server::{ServerApi, ServerPlayer};
+use crate::math::{BlockPos, Vec3d};
+use crate::rt::{RustClass, class_of, null};
 
 /// As in C#, a string without a domain is one of the game's own.
 impl PartialEq<str> for AssetLocation {
@@ -82,6 +87,11 @@ impl World {
 }
 
 impl Player {
+    /// The name the player goes by.
+    pub fn name(&self) -> String {
+        self.player_name()
+    }
+
     /// What the player holds in the selected hotbar slot.
     pub fn held_stack(&self) -> Option<ItemStack> {
         self.inventory_manager().active_hotbar_slot()?.itemstack()
@@ -101,5 +111,78 @@ impl ServerPlayer {
             message,
             ChatType::Notification,
         );
+    }
+}
+
+impl Api {
+    /// The server's API, when this code runs on the server:
+    /// `if let Some(server) = api.as_server()`.
+    pub fn as_server(&self) -> Option<ServerApi> {
+        self.cast()
+    }
+
+    /// The client's API, when this code runs on the client.
+    pub fn as_client(&self) -> Option<ClientApi> {
+        self.cast()
+    }
+
+    /// The mod system of this type, if it is loaded on this side.
+    pub fn system<T: RustClass>(&self) -> Option<Rc<T>> {
+        let name = class_of::<T>().to_string();
+        let system = self.mod_loader().mod_system(&name)?;
+        T::of(&system)
+    }
+}
+
+impl World {
+    /// Your block entity at this position, if the one there is a `T`.
+    pub fn block_entity<T: RustClass>(&self, at: BlockPos) -> Option<Rc<T>> {
+        let entity = self.block_accessor().block_entity(at)?;
+        T::of(&entity)
+    }
+}
+
+impl Entity {
+    /// Whether the entity's code fits a pattern such as `"game:drifter-*"`.
+    pub fn matches(&self, pattern: &str) -> bool {
+        self.code()
+            .is_some_and(|code| wildcard(pattern, &code.to_string()))
+    }
+}
+
+fn wildcard(pattern: &str, text: &str) -> bool {
+    let mut parts = pattern.split('*');
+    let Some(mut rest) = parts.next().and_then(|first| text.strip_prefix(first)) else {
+        return false;
+    };
+    let mut parts = parts.peekable();
+    if parts.peek().is_none() {
+        return rest.is_empty();
+    }
+    while let Some(part) = parts.next() {
+        if parts.peek().is_none() {
+            return rest.ends_with(part);
+        }
+        match rest.find(part) {
+            Some(at) => rest = &rest[at + part.len()..],
+            None => return false,
+        }
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::wildcard;
+
+    #[test]
+    fn patterns_fit_as_the_game_writes_them() {
+        assert!(wildcard("game:drifter-*", "game:drifter-normal"));
+        assert!(wildcard("game:*-granite", "game:rock-granite"));
+        assert!(wildcard("*:stick", "game:stick"));
+        assert!(wildcard("game:stick", "game:stick"));
+        assert!(!wildcard("game:stick", "game:sticks"));
+        assert!(!wildcard("game:drifter-*", "game:bowtorn-surface"));
+        assert!(!wildcard("game:a*a", "game:a"));
     }
 }

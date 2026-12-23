@@ -60,9 +60,7 @@ impl Watch {
         let bugs = world
             .entities_around(from, REACH, REACH)
             .iter()
-            .filter(|entity| entity.alive())
-            .filter_map(|entity| entity.code())
-            .filter(|code| code.to_string().starts_with("game:drifter-"))
+            .filter(|entity| entity.alive() && entity.matches("game:drifter-*"))
             .count();
         self.most.set(self.most.get().max(bugs as i32));
     }

@@ -79,9 +79,7 @@ impl BugTracker {
 }
 
 fn is_bug(entity: &Entity) -> bool {
-    entity
-        .code()
-        .is_some_and(|code| code.to_string().starts_with("game:drifter-"))
+    entity.matches("game:drifter-*")
 }
 
 fn record(tally: Tally) -> Tally {

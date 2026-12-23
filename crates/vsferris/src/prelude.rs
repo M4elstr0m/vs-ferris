@@ -11,7 +11,10 @@ pub use crate::ui::Panel;
 pub use crate::{GameError, background, try_call};
 pub use log::{debug, error, info, warn};
 
-pub use crate::rt::{Arg, Object, ObjectType, Type, class_of, client_api, null, on, server_api};
+pub use crate::on;
+pub use crate::rt::{
+    Arg, Object, ObjectType, RustClass, Type, class_of, client_api, null, server_api,
+};
 
 pub use crate::api::client::{CairoFont, ClientApi, GuiDialog, HudElement};
 pub use crate::api::common::entities::Entity;

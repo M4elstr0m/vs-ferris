@@ -238,7 +238,7 @@ impl Stalk {
 }
 
 fn prey(task: &AiTaskBase) -> Option<Entity> {
-    let hunter = task.entity()?;
+    let hunter = task.entity();
     let here = hunter.pos().xyz();
     task.world()
         .entities_around(here, 24.0, 6.0)

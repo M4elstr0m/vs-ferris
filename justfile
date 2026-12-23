@@ -10,7 +10,7 @@ default:
 # Everything that must pass before merging (there is no CI)
 check: fmt-check lint test bindings
 
-examples := "examples/conch examples/borrowck examples/ferris examples/bugtracker examples/pincer examples/clientcheck"
+examples := "examples/conch examples/borrowck examples/ferris examples/bugtracker examples/pincer examples/clientcheck crates/vsferris-cli/tests/features"
 
 # Format the code
 fmt:
@@ -23,7 +23,7 @@ fmt-check:
 # Lint for this machine and for the mod target
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
-    cargo clippy --target wasm32-wasip1 --package vsferris --package pincer --package smoke --package bench --package tour --package conch --package borrowck --package ferris --package bugtracker --package clientcheck -- -D warnings
+    cargo clippy --target wasm32-wasip1 --package vsferris --package pincer --package smoke --package bench --package tour --package conch --package borrowck --package ferris --package bugtracker --package clientcheck --package features -- -D warnings
 
 # Type check the tool for Windows and macOS (needs `rustup target add` for both)
 cross:

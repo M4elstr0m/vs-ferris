@@ -78,6 +78,27 @@ internal static partial class Vsf
         depth--;
     }
 
+    /// <summary>A call into Rust that the game did not ask for by name.</summary>
+    public static void Run(string what, Action call)
+    {
+        lock (Gate)
+        {
+            var started = Begin(1);
+            try
+            {
+                call();
+            }
+            catch (Exception exception)
+            {
+                Fail(started, what, exception);
+            }
+            finally
+            {
+                End(started);
+            }
+        }
+    }
+
     // A panic or an exception leaves the module mid-call: put its stack back and carry on.
     public static void Fail(Call call, string what, Exception exception)
     {

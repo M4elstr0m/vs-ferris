@@ -1,0 +1,12 @@
+{
+  "code": "lever",
+  "class": "FeaturesLever",
+  "entityClass": "Counter",
+  "blockmaterial": "Stone",
+  "resistance": 1,
+  "textures": {
+    "all": {
+      "base": "game:block/stone/rock/granite1"
+    }
+  }
+}
