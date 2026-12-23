@@ -64,3 +64,4 @@ Each record has: status, date, context, decision, consequences.
 | [0056](0056-text-keys-are-left-to-the-compiler-in-editors.md) | Text keys are left to the compiler in editors |
 | [0057](0057-event-names-are-listed-for-editors.md) | Event names are listed for editors |
 | [0058](0058-new-and-init-start-a-repository.md) | New and init start a repository |
+| [0059](0059-the-generated-api-is-written-as-many-files.md) | The generated API is written as many files |

@@ -285,7 +285,7 @@ fn load(project: &Path) -> Result<Vec<Item>> {
     );
     let generated = newest_bindings(&target)
         .context("the API has not been generated for this mod yet; run `vsferris check` first")?;
-    declarations(&fs::read_to_string(generated)?, &mut items);
+    declarations(&with_includes(&generated)?, &mut items);
     mark_common(&mut items, &prelude);
     Ok(items)
 }
@@ -314,6 +314,26 @@ fn rust_files(folder: &Path) -> Result<Vec<PathBuf>> {
     }
     files.sort();
     Ok(files)
+}
+
+// The generated code is in several files, included where they belong among the modules.
+fn with_includes(file: &Path) -> Result<String> {
+    let text =
+        fs::read_to_string(file).with_context(|| format!("cannot read {}", file.display()))?;
+    let mut whole = String::new();
+    for line in text.lines() {
+        match line
+            .strip_prefix("include!(\"")
+            .and_then(|rest| rest.strip_suffix("\");"))
+        {
+            Some(part) => whole.push_str(&with_includes(&file.with_file_name(part))?),
+            None => {
+                whole.push_str(line);
+                whole.push('\n');
+            }
+        }
+    }
+    Ok(whole)
 }
 
 // Cargo keeps a build script's output a few folders down, under names that change.
