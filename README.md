@@ -12,9 +12,7 @@
 
 ![Stars Badge](https://img.shields.io/github/stars/M4elstr0m/vs-ferris?style=flat&color=yellow&label=Stars)
 ![License Badge](https://img.shields.io/badge/License-MPL--2.0-lightgrey)
-![Rust Badge](https://img.shields.io/badge/Rust-2024_edition-blue)
 ![Vintage Story Badge](https://img.shields.io/badge/Vintage_Story-1.22.7-green)
-![Platform Badge](https://img.shields.io/badge/Platform-Linux_first-red)
 
 </div>
 
