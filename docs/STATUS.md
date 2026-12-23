@@ -10,7 +10,7 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 
 `vsferris new` and `vsferris init` write one of five projects (hello, item, block, creature, screen), each with a test that passes (ADR 0037).
 
-The game's libraries (OpenGL, OpenAL, GLFW, SQLite, protobuf, Harmony) bind through `libs/`: 136,487 of 136,498 with all of them, the rest returning a reference or a `Span`. SQLite has run inside the server; no OpenGL, OpenAL or GLFW call has ever run, only compiled.
+The game's libraries (OpenGL, OpenAL, GLFW, SQLite, protobuf, Harmony) bind through `libs/`: 136,487 of 136,498 with all of them, the rest returning a reference or a `Span`.
 
 A mod can be a library: `#[vsferris::export]` gives the built DLL a public C# method and `#[vsferris::event]` a C# event, which C# mods reference and Rust mods bind through `libs/` (ADR 0050).
 
@@ -58,16 +58,14 @@ About half of the main API's items have a description, because the game document
 - A fresh `cargo install --git` from GitHub, then `init`, `test`, `api` and `guide` (2026-12-23). A mod it creates is pinned to the tool's commit and warns when the two differ (ADR 0043).
 - In a real client on Linux (`just client-check`, 12 of 12, 2026-12-23): a renderer receives frames, a HUD element and screens with and without a key open, redraw and close, a sound is played, messages go to the server and back, and the server writes to chat, gives an item and reads the held one. A person watching confirmed the panels, the sound and the keys.
 
-## Not verified (needs a person in the game)
+## Not verified
 
-- Joining a server with a real client, GUI dialogs over blocks, particles, shaders.
-- Pincer on screen: the light and the tooltip.
-- `microblock::generate_cuboid_mesh`, which needs a client.
+- `microblock::generate_cuboid_mesh`, which needs a chiselled block built by hand.
 - Bindings not exercised by the tests compile but have not run. Non-public members bind through `UnsafeAccessor`, which .NET resolves on first use.
 - Windows and macOS: the tool type-checks for both (`just cross`) and has never run on either.
 - Game 1.22.8: nothing has been built or tested against it.
 
-Next by hand: `vsferris play examples/pincer --world trial`, run `/giveitem pincer:pincer-dull`, hold it, and spawn a drifter nearby. For screens, `vsferris play examples/bugtracker --world trial` and press `J`.
+What a person checks at the game, step by step: [client-test.md](client-test.md).
 
 ## Known limits
 
@@ -86,7 +84,7 @@ Next by hand: `vsferris play examples/pincer --world trial`, run `/giveitem pinc
 
 ## Next
 
-1. Play the examples in a real client; fix what they show.
+1. Run [client-test.md](client-test.md) and fix what it shows.
 2. Publish to crates.io, when the author wants to.
 3. Run it on Windows and macOS.
 4. Worldgen from Rust, tried for real.

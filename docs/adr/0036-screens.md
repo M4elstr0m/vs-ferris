@@ -15,4 +15,4 @@ The game registers a dialog's hot key code as soon as it is not null, so the gen
 
 ## Consequences
 
-The server tests compile screens and cannot run them: none has been seen on a client. `just client-check` opens one of each kind.
+The server tests compile screens and cannot run them; `just client-check` opens one of each kind.

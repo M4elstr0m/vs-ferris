@@ -7,3 +7,5 @@ target/
 examples/*/dist/
 examples/*/vsferris.lock
 crates/vsferris-cli/tests/*/vsferris.lock
+# Copied from the game by `just client-check`.
+crates/vsferris-cli/tests/enginecheck/libs/

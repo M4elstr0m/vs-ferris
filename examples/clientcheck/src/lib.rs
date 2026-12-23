@@ -6,12 +6,14 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
-use vsferris::api::client::{GlKeys, RenderStage, Renderer};
+use vsferris::api::client::{GlKeys, RenderStage, Renderer, ShaderType};
+use vsferris::game_content::{GuiDialogBlockEntityTextInput, TextAreaConfig};
 use vsferris::prelude::*;
 
 const PING: Channel<Ping> = Channel::new("clientcheck:ping");
 const PONG: Channel<Pong> = Channel::new("clientcheck:pong");
 const KEY: &str = "clientcheck";
+const SHOW: &str = "clientcheck-show";
 
 #[derive(Serialize, Deserialize)]
 struct Ping;
@@ -78,6 +80,12 @@ impl ClientCheck {
             true
         });
 
+        api.input()
+            .register_hot_key(SHOW, &t!("show-key-name"), GlKeys::O);
+        let show_api = api.clone();
+        api.input()
+            .set_hot_key_handler(SHOW, move |_| show(&show_api));
+
         let world_api = api.clone();
         api.event().on_level_finalize(move || {
             let results = Rc::clone(&results);
@@ -98,6 +106,14 @@ impl ClientCheck {
                         });
                         note(&results, "a sound at the player", played.is_ok());
                     }
+                    let compiled = try_call(|| shader_compiles(&api));
+                    note(
+                        &results,
+                        "a shader of the mod's compiles",
+                        compiled == Ok(true),
+                    );
+                    let dialog = try_call(|| opens_and_closes(&api));
+                    note(&results, "a dialog over a block opens", dialog == Ok(true));
                     let drawn = try_call(|| check_screens(&results));
                     note(&results, "the screens raise no error", drawn.is_ok());
                     PING.send_to_server(&Ping);
@@ -117,6 +133,61 @@ impl ClientCheck {
             );
         });
     }
+}
+
+fn shader_compiles(api: &ClientApi) -> bool {
+    let shaders = api.shader();
+    let (Some(program), Some(vertex), Some(fragment)) = (
+        shaders.new_shader_program(),
+        shaders.new_shader(ShaderType::VertexShader),
+        shaders.new_shader(ShaderType::FragmentShader),
+    ) else {
+        return false;
+    };
+    program.set_asset_domain(Some("clientcheck"));
+    program.set_vertex_shader(&vertex);
+    program.set_fragment_shader(&fragment);
+    shaders.register_file_shader_program("clientcheck", &program);
+    program.compile()
+}
+
+// The game's own dialog of a sign, over the block the player stands on.
+fn block_dialog(api: &ClientApi) -> Option<GuiDialogBlockEntityTextInput> {
+    let feet = api.world().player()?.entity()?.pos().xyz();
+    Some(GuiDialogBlockEntityTextInput::new(
+        "Client check: dialog over a block",
+        feet.block_pos(),
+        "Esc closes me.",
+        api,
+        &TextAreaConfig::new(),
+    ))
+}
+
+fn opens_and_closes(api: &ClientApi) -> bool {
+    block_dialog(api).is_some_and(|dialog| {
+        let opened = dialog.try_open() && dialog.is_opened();
+        dialog.try_close();
+        opened
+    })
+}
+
+// What only eyes can judge: particles around the player, and the dialog left open.
+fn show(api: &ClientApi) -> bool {
+    let Some(player) = api.world().player().and_then(|player| player.entity()) else {
+        return false;
+    };
+    let feet = player.pos().xyz();
+    api.world().spawn_particles_with_quantity_color(
+        400.0,
+        -1,
+        feet + Vec3d::new(-2.0, 0.0, -2.0),
+        feet + Vec3d::new(2.0, 2.5, 2.0),
+        Vec3f::new(-0.2, 0.0, -0.2),
+        Vec3f::new(0.2, 0.4, 0.2),
+        5.0,
+        0.05,
+    );
+    block_dialog(api).is_some_and(|dialog| dialog.try_open())
 }
 
 // The server's half of what needs a player.

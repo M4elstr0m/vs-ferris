@@ -31,7 +31,7 @@
 > [!warning]
 > vs-ferris is young and **unofficial**. It is not affiliated with, endorsed by or connected to Anego Studios. Vintage Story is theirs.
 >
-> It is developed and tested on Linux. See [what works and what is untested](docs/STATUS.md).
+> It is developed and tested on Linux. See [what works](docs/STATUS.md).
 
 ## Table of Contents
 

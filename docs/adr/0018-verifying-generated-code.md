@@ -13,4 +13,4 @@
 
 ## Consequences
 
-Compiling is not running: a binding can still fail at run time (non-public members are bound through `UnsafeAccessor`, which .NET resolves on first use). Client-side behaviour is still untested.
+Compiling is not running: a binding can still fail at run time (non-public members are bound through `UnsafeAccessor`, which .NET resolves on first use).

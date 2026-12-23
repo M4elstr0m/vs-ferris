@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "enginecheck",
+  "name": "enginecheck",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "Calls the game's graphics, sound and window libraries",
+  "dependencies": { "game": "1.22.0" }
+}

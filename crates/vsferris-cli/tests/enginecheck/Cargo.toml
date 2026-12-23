@@ -1,0 +1,18 @@
+# OpenGL, OpenAL and GLFW through `libs/`, which only a client can run: `just client-check` fills
+# that folder from the game and runs this.
+[package]
+name = "enginecheck"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+vsferris = { path = "../../../vsferris" }
+
+[profile.release]
+panic = "abort"
+
+[workspace]
