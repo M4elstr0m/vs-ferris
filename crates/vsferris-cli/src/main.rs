@@ -26,7 +26,7 @@ use crate::build::Purpose;
 use crate::scaffold::Template;
 
 #[derive(Parser)]
-#[command(version, about)]
+#[command(name = "vsferris", version, about)]
 struct Cli {
     #[command(subcommand)]
     action: Action,
