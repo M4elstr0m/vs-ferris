@@ -2,6 +2,25 @@
 // Copyright (c) 2026 M4elstr0m
 
 //! Work on other CPU cores, so that a slow computation does not stall the game.
+//!
+//! The game runs a mod on one thread. [`background`](crate::background) runs a plain function on
+//! another, with its input copied over, and hands the result back on the game's thread. The function
+//! cannot use the game: read what it needs first.
+//!
+//! # Examples
+//!
+//! ```rust,no_run
+//! use vsferris::prelude::*;
+//!
+//! fn longest(words: Vec<String>) -> usize {
+//!     words.iter().map(String::len).max().unwrap_or(0)
+//! }
+//!
+//! fn count(api: Api) {
+//!     let words = vec!["ferris".to_string(), "crab".to_string()];
+//!     vsferris::background(&api, words, longest, |length| info!("longest: {length}"));
+//! }
+//! ```
 
 use std::cell::RefCell;
 use std::mem::ManuallyDrop;
@@ -21,13 +40,6 @@ use crate::rt::{Arg, Slot, closure, rt_import};
 ///
 /// Several jobs run at once, on up to half of the machine's cores. A job that panics is logged and
 /// its `done` never runs.
-///
-/// ```ignore
-/// let grid = read_the_terrain(&api, start);
-/// vsferris::background(&api, (grid, goal), |(grid, goal)| a_star(&grid, goal), move |path| {
-///     walk(&creature, path);
-/// });
-/// ```
 pub fn background<I, O>(
     api: impl Arg<Api>,
     input: I,

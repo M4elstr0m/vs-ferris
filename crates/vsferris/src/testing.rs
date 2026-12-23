@@ -8,7 +8,8 @@
 //! update and creatures think. It can bring in players of its own with [`Test::join`]: each one
 //! connects to the server and speaks the game's protocol, as a person's game does.
 //!
-//! ```ignore
+//! ```rust,no_run,standalone_crate
+//! # use vsferris::prelude::*;
 //! #[vsferris::test]
 //! async fn a_player_is_greeted(test: Test) {
 //!     let ferris = test.join("Ferris").await;

@@ -96,8 +96,10 @@ internal sealed partial class Emitter
     {
         foreach (var line in (summary ?? fallback).Split('\n'))
         {
-            var trimmed = line.Trim();
-            if (trimmed.Length > 0) text.Append(indent).Append("/// ").Append(trimmed).Append('\n');
+            var trimmed = line.TrimEnd();
+            text.Append(indent).Append("///");
+            if (trimmed.Length > 0) text.Append(' ').Append(trimmed);
+            text.Append('\n');
         }
     }
 

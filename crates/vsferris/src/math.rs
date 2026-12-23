@@ -5,6 +5,20 @@
 //!
 //! Where C# holds the same thing as an object, `...Ref` types in [`crate::api::math_tools`]
 //! reach that object and its remaining members.
+//!
+//! # Examples
+//!
+//! ```rust
+//! use vsferris::math::{BlockPos, Vec3d};
+//!
+//! let from = Vec3d::new(0.0, 0.0, 0.0);
+//! let to = Vec3d::new(3.0, 4.0, 0.0);
+//! assert_eq!(from.distance_to(to), 5.0);
+//! assert_eq!((to - from).normalized() * 10.0, Vec3d::new(6.0, 8.0, 0.0));
+//!
+//! let block: BlockPos = to.block_pos();
+//! assert_eq!(block.neighbours().len(), 6);
+//! ```
 
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 

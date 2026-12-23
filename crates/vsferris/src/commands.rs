@@ -1,7 +1,41 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 M4elstr0m
 
-//! What `#[vsferris::command]` and `t!` are made of.
+//! Chat commands, written as functions.
+//!
+//! # Usage
+//!
+//! The parameters of a [`#[command]`](macro@crate::command) function are what the player types, chosen
+//! by their type. A `ServerPlayer` is whoever typed it, and an `Option` may be left out.
+//!
+//! | Parameter | The player types |
+//! |---|---|
+//! | `i32`, `i64`, `f32`, `f64` | a number |
+//! | `bool` | `on` or `off` |
+//! | `String` | one word; a parameter named `rest` takes the rest of the line |
+//! | `Option<T>` | `T`, or nothing |
+//! | `ServerPlayer` | nothing: it is the caller |
+//! | `TextCommandCallingArgs` | nothing: it is the whole call |
+//!
+//! What the function returns is the answer: a `String`, nothing, a `Result` whose error is shown as
+//! one, or a `TextCommandResult` built by hand.
+//!
+//! # Examples
+//!
+//! ```rust,no_run,standalone_crate
+//! use vsferris::prelude::*;
+//!
+//! #[vsferris::command("heal", "Heals you", privilege = "controlserver")]
+//! fn heal(player: ServerPlayer, amount: Option<i32>) -> Result<String, String> {
+//!     let entity = player.entity().ok_or("you have no body")?;
+//!     let health = entity
+//!         .behavior_as::<EntityBehaviorHealth>()
+//!         .ok_or("you cannot be healed")?;
+//!     let amount = amount.unwrap_or(5);
+//!     health.set_health((health.health() + amount as f32).min(health.max_health()));
+//!     Ok(format!("healed {amount}"))
+//! }
+//! ```
 
 use crate::api::common::{ChatCommandApi, IChatCommand};
 use crate::api::common::{TextCommandCallingArgs, TextCommandResult};

@@ -3,6 +3,35 @@
 
 //! Keeping `serde` values in the save game and in mod configuration files, and reading them from
 //! JSON assets.
+//!
+//! # Usage
+//!
+//! | Kept | Read | Written |
+//! |---|---|---|
+//! | with the world (server side) | [`load`] | [`save`] |
+//! | in the mod's configuration folder | [`load_config`], [`config_or_default`] | [`save_config`] |
+//! | as a JSON asset of a mod | [`load_asset`], [`load_assets`] | |
+//!
+//! For the fields of a block entity, a behavior or a mod system, [`Saved`](crate::saved) is shorter.
+//!
+//! # Examples
+//!
+//! ```rust,no_run
+//! use vsferris::storage;
+//!
+//! #[derive(Default, serde::Serialize, serde::Deserialize)]
+//! struct Settings {
+//!     greeting: String,
+//! }
+//!
+//! fn start() {
+//!     // Read, or written with its defaults for the player to edit.
+//!     let settings: Settings = storage::config_or_default("mymod.json");
+//!
+//!     let visits: u32 = storage::load("mymod:visits").unwrap_or(0);
+//!     storage::save("mymod:visits", &(visits + 1));
+//! }
+//! ```
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;

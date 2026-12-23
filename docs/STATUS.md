@@ -10,6 +10,12 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 
 `vsferris new` and `vsferris init` write one of five projects (hello, item, block, creature, screen), each with a test that passes (ADR 0037).
 
+The game's libraries (OpenGL, OpenAL, GLFW, SQLite, protobuf, Harmony) bind through `libs/`: 136,487 of 136,498 with all of them, the rest returning a reference or a `Span`. SQLite has run inside the server; no OpenGL, OpenAL or GLFW call has ever run, only compiled.
+
+## Reference documentation
+
+Every generated item shows its C# declaration and, for the API assembly, links the official page. 38 generated items and the hand-written modules have compiled examples (`cargo test --doc -p vsferris`). Add an example as a file in `bindgen/examples`, named after the C# member.
+
 ## The shape of a mod
 
 - Names are Rust's, chosen by the generator, with the game's as search aliases (ADR 0033).

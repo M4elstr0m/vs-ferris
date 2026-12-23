@@ -44,4 +44,5 @@ Each record has: status, date, context, decision, consequences.
 | [0036](0036-screens.md) | A screen is what it shows |
 | [0037](0037-commands-and-templates.md) | Commands for daily work, renamed, and project templates |
 | [0038](0038-updates-from-github-releases.md) | Updates come from GitHub releases |
+| [0039](0039-the-reference-reads-like-std.md) | The reference reads like the standard library's |
 | [0040](0040-the-games-libraries-bind-as-mods-do.md) | The game's libraries bind as mods do |

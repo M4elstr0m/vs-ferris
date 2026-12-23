@@ -2,6 +2,34 @@
 // Copyright (c) 2026 M4elstr0m
 
 //! State that outlives the server: see [`Saved`].
+//!
+//! # Usage
+//!
+//! Derive [`Saved`](derive@crate::Saved) on the type of a block entity, an entity behavior or a mod
+//! system. Its `Cell` and `RefCell` fields are kept: with the block, with the entity, or with the
+//! world. Numbers, `bool` and `String` are the game's own attributes; other types are stored as JSON
+//! and need `serde`.
+//!
+//! # Examples
+//!
+//! ```rust,no_run,standalone_crate
+//! use std::cell::Cell;
+//! use vsferris::prelude::*;
+//!
+//! #[derive(Default, vsferris::Saved)]
+//! struct Counter {
+//!     visits: Cell<u32>,
+//! }
+//!
+//! #[vsferris::class(BlockEntity, name = "Counter")]
+//! impl Counter {
+//!     #[every(1s)]
+//!     fn count(&self, this: &BlockEntity) {
+//!         self.visits.set(self.visits.get() + 1);
+//!         this.mark_dirty();
+//!     }
+//! }
+//! ```
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;

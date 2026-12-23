@@ -3,6 +3,24 @@
 
 //! Changing what existing C# methods do, with Harmony: the last resort when there is nothing to
 //! override and no event.
+//!
+//! # Usage
+//!
+//! Name a method with [`method`], or a constructor with [`constructor`], then add a `prefix` (returning
+//! `false` skips the original), a `postfix`, a `finalizer` or a `transpiler`. Types are named as C#
+//! does, with their namespace. A wrong name is reported when the patch is added.
+//!
+//! A patch stays for as long as the mod is loaded, and costs a little every time the method runs.
+//!
+//! # Examples
+//!
+//! ```rust,no_run
+//! use vsferris::patch;
+//!
+//! // Nothing made of glass breaks by itself any more.
+//! patch::method("Vintagestory.GameContent.BlockGlassPane", "OnNeighbourBlockChange")
+//!     .prefix(|_call| false);
+//! ```
 
 use std::marker::PhantomData;
 

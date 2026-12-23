@@ -126,6 +126,8 @@ impl Tour {
 
 The API is the game's own, so the [official API docs](https://apidocs.vintagestory.at/) and C# tutorials apply. `just docs-open` builds the Rust reference, with the game's documentation on every item.
 
+Each item shows the C# it stands for and, for the API assembly, links its page in the official docs.
+
 Names are Rust's: no `I` or `Enum` prefix, no `get_` on a getter, words written out. Every renamed item can still be searched by the game's name.
 
 | C# | Rust |
@@ -367,6 +369,19 @@ Also name the mod under `dependencies` in your `modinfo.json`, so that the game 
 [env]
 VSFERRIS_BIND = { value = "libs", relative = true }
 ```
+
+### The game's own libraries
+
+`libs/` takes any DLL, so what the game ships in its `Lib` folder is bound the same way: copy in `OpenTK.Graphics.dll` (OpenGL), `OpenTK.Audio.OpenAL.dll`, `OpenTK.Windowing.GraphicsLibraryFramework.dll` (GLFW), `Microsoft.Data.Sqlite.dll`, `protobuf-net.dll` or `0Harmony.dll`. Nothing goes under `dependencies`, since the game already loads them. Copy only what you use: binding all six takes the first build to about a minute and a half.
+
+```rust,ignore
+use vsferris::mods::microsoft_data_sqlite::microsoft::data::sqlite::SqliteConnection;
+
+let database = SqliteConnection::new_with_connection_string("Data Source=:memory:");
+database.open();
+```
+
+A colour, a rectangle or another struct that is not a position or a vector is an object here, so the overload that takes numbers is often the handy one (`Gl::clear_color_with_red_green(r, g, b, a)`). OpenGL only answers on the client's main thread, as in C#.
 
 ## Arrays
 
