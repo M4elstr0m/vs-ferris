@@ -57,3 +57,4 @@ Each record has: status, date, context, decision, consequences.
 | [0049](0049-descriptions-are-always-keys.md) | A command description and a hot key name are always text keys |
 | [0050](0050-a-mod-exports-functions.md) | A mod offers ordinary C# methods and events |
 | [0051](0051-the-client-check-is-one-written-list.md) | The client check is one session and a written list |
+| [0052](0052-the-benchmark-has-a-csharp-twin.md) | The benchmark has a C# twin |

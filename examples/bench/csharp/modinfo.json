@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "benchcs",
+  "name": "benchcs",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "The C# half of the benchmark, which times both halves",
+  "dependencies": { "game": "1.22.0", "bench": "0.1.0" }
+}

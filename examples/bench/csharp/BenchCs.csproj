@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(VintageStory)/VintagestoryAPI.dll">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="$(VintageStory)/Mods/VSEssentials.dll">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="$(VintageStory)/Mods/VSSurvivalMod.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

@@ -60,10 +60,9 @@ client-check *options:
 doctor:
     {{ vsferris }} doctor
 
-# The variable makes .NET optimise hot code at once, as a server that has settled has done.
-# Time calls between Rust and the game on a local server, which then stops (needs the game)
-bench $DOTNET_TC_CallCountingDelayMs="0":
-    {{ vsferris }} serve --once examples/bench --port 42498 --data-path target/vsferris-bench
+# Time the same operations in C# and in Rust on a local server, which then stops (needs the game)
+bench:
+    python3 scripts/bench.py
 
 # Generate the API reference in target/doc
 docs:
