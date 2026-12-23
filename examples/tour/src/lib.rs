@@ -56,8 +56,8 @@ impl Tour {
         t!("broken", self.broken.get())
     }
 
-    #[command("announce", "Tells everyone", privilege = "announce")]
-    fn announce(&self, times: Option<i32>, rest: String) -> Result<String, String> {
+    #[command("shout", "Tells everyone", privilege = "announce")]
+    fn shout(&self, times: Option<i32>, rest: String) -> Result<String, String> {
         let Some(api) = server_api() else {
             return Err("no server".into());
         };
@@ -68,7 +68,7 @@ impl Tour {
                 }
             }
         }
-        Ok("announced".into())
+        Ok("shouted".into())
     }
 
     fn start(&self, api: Api) {

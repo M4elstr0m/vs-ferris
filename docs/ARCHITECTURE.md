@@ -42,7 +42,7 @@ Values cross as WebAssembly values or as 8-byte slots: a vector takes five, a nu
 
 ## What no mod writes by hand
 
-The glue adds one `ModSystem`, `VsfAuto`, ahead of the mod's own. It registers every class with the game under its name, registers message channels, runs the `e|` exports on their side and starts the `r|` timers. A block entity starts its own timers when it is initialised. Saved fields are written and read by wrapping the game's `ToTreeAttributes` and `FromTreeAttributes`, `Initialize` and `ToBytes`, or the save game's events, around whatever the mod overrides (ADR 0034, 0035).
+The glue adds one `ModSystem`, `VsfAuto`, ahead of the mod's own, so that what a mod registers by hand replaces what it did. Entity behaviors are the exception: the game keeps the first name a behavior class gets, so `VsfAuto` registers those later, in `AssetsFinalize`. It registers every class with the game under its name, registers message channels, runs the `e|` exports on their side and starts the `r|` timers. A block entity starts its own timers when it is initialised. Saved fields are written and read by wrapping the game's `ToTreeAttributes` and `FromTreeAttributes`, `Initialize` and `ToBytes`, or the save game's events, around whatever the mod overrides (ADR 0034, 0035).
 
 ## Run time
 

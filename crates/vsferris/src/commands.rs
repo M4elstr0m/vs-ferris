@@ -3,6 +3,7 @@
 
 //! What `#[vsferris::command]` and `t!` are made of.
 
+use crate::api::common::{ChatCommandApi, IChatCommand};
 use crate::api::common::{TextCommandCallingArgs, TextCommandResult};
 use crate::api::config::Lang;
 use crate::api::server::ServerPlayer;
@@ -45,6 +46,15 @@ impl<T: Reply, E: std::fmt::Display> Reply for Result<T, E> {
             Err(error) => TextCommandResult::error(&error.to_string()),
         }
     }
+}
+
+#[doc(hidden)]
+pub fn create(commands: &ChatCommandApi, name: &str) -> IChatCommand {
+    assert!(
+        commands.get(name).is_none(),
+        "a command named /{name} already exists, so this one needs another name"
+    );
+    commands.create_with_name(name)
 }
 
 #[doc(hidden)]

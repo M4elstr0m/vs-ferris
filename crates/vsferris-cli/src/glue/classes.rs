@@ -170,6 +170,7 @@ fn automatic_system(
     repeated: &[Hook],
 ) -> String {
     let mut registrations = String::new();
+    let mut behaviors = String::new();
     for (id, class) in classes {
         let name = class.name_in_game(id);
         let call = REGISTRIES
@@ -184,7 +185,14 @@ fn automatic_system(
                 })
             });
         if let Some(call) = call {
-            let _ = writeln!(registrations, "        {call};");
+            // The game keeps one name per entity behavior and ignores a second one, so this
+            // waits until the mod has had its own say.
+            let into = if class.derives(ENTITY_BEHAVIOR) {
+                &mut behaviors
+            } else {
+                &mut registrations
+            };
+            let _ = writeln!(into, "        {call};");
         }
     }
 
@@ -236,6 +244,10 @@ fn automatic_system(
             registrations,
         ),
         (
+            "AssetsFinalize(global::Vintagestory.API.Common.ICoreAPI api)",
+            behaviors,
+        ),
+        (
             "StartServerSide(global::Vintagestory.API.Server.ICoreServerAPI api)",
             server,
         ),
@@ -255,7 +267,7 @@ fn automatic_system(
     if methods.is_empty() {
         return String::new();
     }
-    // Before the mod's own systems (0.1), so that a name they register themselves wins.
+    // Before the mod's own systems (0.1), so that what they register themselves replaces this.
     format!(
         "public sealed class VsfAuto : global::Vintagestory.API.Common.ModSystem\n{{\n    \
          public override double ExecuteOrder() => 0;\n\n{methods}}}\n\n"

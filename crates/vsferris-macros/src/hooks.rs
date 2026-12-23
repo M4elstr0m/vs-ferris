@@ -423,8 +423,7 @@ fn command(
     let requires_player = needs_player.then(|| quote! { command.requires_player(); });
     let body = quote! {
         let commands = ::vsferris::server_api().expect("the server API").chat_commands();
-        let command = commands
-            .create_with_name(#name)
+        let command = ::vsferris::commands::create(&commands, #name)
             .with_description(&::vsferris::commands::described(#description))
             .requires_privilege(#privilege);
         #requires_player
