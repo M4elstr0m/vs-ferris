@@ -10,7 +10,9 @@ categories.workspace = true
 description = "Write Vintage Story mods in Rust"
 
 [features]
-default = ["essentials", "survival", "creative"]
+default = ["essentials", "survival", "creative", "allocator"]
+# A faster allocator for small blocks. Turn it off to set a `#[global_allocator]` of your own.
+allocator = []
 essentials = []
 survival = ["essentials"]
 creative = ["survival"]

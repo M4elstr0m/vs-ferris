@@ -15,13 +15,17 @@ namespace VsFerrisMod;
 internal static partial class Vsf
 {
     // The module is single threaded and the game is not: all entry goes through this lock.
-    public static readonly object Gate = new();
+    public static readonly System.Threading.Lock Gate = new();
 
     private static GuestModule guest;
     private static int slotBase;
     private static int slotTop;
     private static int depth;
     private static readonly ConcurrentQueue<(bool Closure, int Id)> Released = new();
+    // Asked on every call, where looking into the queue would cost more than the call.
+    private static volatile bool releasing;
+    // Where the module keeps the object whose method is running.
+    private static int current;
 
     public static string ModId = "vsferris";
     public static ICoreServerAPI Server;
@@ -29,28 +33,25 @@ internal static partial class Vsf
 
     public static ICoreAPI Any => (ICoreAPI)Server ?? Client;
 
-    public static GuestModule Guest
+    public static GuestModule Guest => guest ?? Start();
+
+    private static GuestModule Start()
     {
-        get
-        {
-            if (guest == null)
-            {
-                guest = new GuestModule();
-                guest.export_vsf_init();
-                slotBase = guest.export_vsf_slots();
-            }
-            return guest;
-        }
+        guest = new GuestModule();
+        guest.export_vsf_init();
+        slotBase = guest.export_vsf_slots();
+        current = guest.export_vsf_current();
+        return guest;
     }
 
     public readonly struct Call
     {
         public readonly GuestModule.Checkpoint Checkpoint;
-        public readonly int Mark;
+        public readonly long Mark;
         public readonly int Top;
         public readonly int Slots;
 
-        public Call(GuestModule.Checkpoint checkpoint, int mark, int top, int slots)
+        public Call(GuestModule.Checkpoint checkpoint, long mark, int top, int slots)
         {
             Checkpoint = checkpoint;
             Mark = mark;
@@ -63,9 +64,9 @@ internal static partial class Vsf
     public static Call Begin(int slots)
     {
         var module = Guest;
-        if (depth == 0) Release();
+        if (releasing && depth == 0) Release();
         var checkpoint = module.Save();
-        var mark = module.export_vsf_mark();
+        var mark = Slot(current);
         var top = slotTop;
         if (top + slots > 16 * 1024) throw new InvalidOperationException("calls between C# and Rust are nested too deeply");
         slotTop += slots;
@@ -130,7 +131,7 @@ internal static partial class Vsf
     public static void Fail(Call call, string what, Exception exception)
     {
         guest.Restore(call.Checkpoint);
-        guest.export_vsf_recover(call.Mark);
+        Put(current, call.Mark);
         Any?.Logger.Error("{0}", $"[{ModId}] {what} failed: {exception}");
     }
 
@@ -170,10 +171,15 @@ internal static partial class Vsf
     }
 
     // Finalizers run on their own thread, so what they free waits for the next call.
-    public static void QueueRelease(bool closure, int id) => Released.Enqueue((closure, id));
+    public static void QueueRelease(bool closure, int id)
+    {
+        Released.Enqueue((closure, id));
+        releasing = true;
+    }
 
     private static void Release()
     {
+        releasing = false;
         while (Released.TryDequeue(out var released))
         {
             if (released.Closure) guest.export_vsf_release_closure(released.Id);

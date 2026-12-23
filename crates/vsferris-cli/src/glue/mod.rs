@@ -140,6 +140,12 @@ fn guard(member: &str, name: &str, signature: &Signature) -> String {
     } else {
         "Together();\n        "
     };
+    // Freeing a handle cannot fail, and without a `try` .NET can inline it.
+    if name == "free" {
+        return format!(
+            "    private void {member}(int a0)\n    {{\n        {together}rt_free(a0);\n    }}\n"
+        );
+    }
     let (give, fallback) = match signature.result {
         Some(_) => ("return ", " return default;"),
         None => ("", ""),

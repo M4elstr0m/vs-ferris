@@ -75,22 +75,24 @@ game ◀── Glue.g.cs method or host/*.cs  ◀────── import ─�
 | Operation | C# | Rust |
 |---|--:|--:|
 | One turn of an arithmetic loop | 1 ns | 1 ns |
+| `sin` and `cos` | 10 ns | 10 ns |
 | Reading a game property | 4 ns | 4 ns |
-| Block id at a position | 35 ns | 40 ns |
-| An object returned and dropped | 3 ns | 7 ns |
-| A position returned | 5 ns | 17 ns |
-| 8 characters read from the game | 35 ns | 90 ns |
-| 8 characters passed to the game | 5 ns | 35 ns |
-| `format!` of a short string | 17 ns | 100 ns |
-| `HashMap` insert and look up | 5 ns | 20 ns |
-| The game calling an override | 2 ns | 40 ns |
-| A list element read | 2 ns | 40 ns |
-| A method of a generic type | 2 ns | 90 ns |
-| A generic method, such as `behavior_as` | 10 ns | 330 ns |
+| Block id at a position | 27 ns | 33 ns |
+| An object returned and dropped | 3 ns | 6 ns |
+| A position returned | 6 ns | 14 ns |
+| 8 characters read from the game | 40 ns | 60 ns |
+| 8 characters passed to the game | 5 ns | 15 ns |
+| `format!` of a short string | 20 ns | 75 ns |
+| `HashMap` insert and look up | 5 ns | 19 ns |
+| The game calling an override | 2 ns | 25 ns |
+| One element of a game list | 2 ns | 27 ns |
+| Ten entities found and looped over | 180 ns | 370 ns |
+| A generic method, such as `behavior_as` | 12 ns | 50 ns |
+| A method of a generic type | 2 ns | 80 ns |
 
-Text and arrays cost more the longer they are, since they are copied, and C# often passes a reference. A very large function runs several times slower than the same code split up: .NET optimises a huge method less, and a Rust function with much inlined into it translates to one. In the first seconds of a server, before .NET has recompiled hot code, the same calls cost up to ten times more.
+Text and arrays cost more the longer they are, since they are copied, and C# often passes a reference. A very large function runs several times slower than the same code split up: .NET optimises a huge method less, and a Rust function with much inlined into it translates to one. In the first seconds of a server, before .NET has recompiled hot code, the same calls cost up to ten times more. What was done to get here is in ADR 0053.
 
-A saved number, `bool` or `String` costs about 15 ns; a saved field of another type travels as JSON, 300 ns for ten short strings.
+A saved number, `bool` or `String` costs about 10 ns; a saved field of another type travels as JSON, 230 ns for ten short strings.
 
 ## Debugging
 

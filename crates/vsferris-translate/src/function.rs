@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use anyhow::{Context, Result, bail};
-use wasmparser::{BlockType, FunctionBody, Operator, ValType};
+use wasmparser::{BlockType, FuncType, FunctionBody, Operator, ValType};
 
 use crate::module::Module;
 use crate::names::{cs_type, delegate_name, function_name, return_type, suffix};
@@ -47,8 +47,57 @@ macro_rules! line {
     }};
 }
 
+// A module carries a math library of its own, translated instruction by instruction. .NET has
+// these built in, and they are what a C# mod calls.
+fn built_in_math(name: &str, signature: &FuncType) -> Option<(&'static str, usize)> {
+    let (method, arguments) = match name {
+        "sin" | "sinf" => ("Sin", 1),
+        "cos" | "cosf" => ("Cos", 1),
+        "tan" | "tanf" => ("Tan", 1),
+        "asin" | "asinf" => ("Asin", 1),
+        "acos" | "acosf" => ("Acos", 1),
+        "atan" | "atanf" => ("Atan", 1),
+        "atan2" | "atan2f" => ("Atan2", 2),
+        "exp" | "expf" => ("Exp", 1),
+        "log" | "logf" => ("Log", 1),
+        "log2" | "log2f" => ("Log2", 1),
+        "log10" | "log10f" => ("Log10", 1),
+        "pow" | "powf" => ("Pow", 2),
+        _ => return None,
+    };
+    let number = if name.ends_with('f') {
+        ValType::F32
+    } else {
+        ValType::F64
+    };
+    let fits = signature.params().len() == arguments
+        && signature.params().iter().all(|ty| *ty == number)
+        && signature.results() == [number];
+    fits.then_some((method, arguments))
+}
+
 pub fn translate(module: &Module<'_>, index: u32, body: &FunctionBody<'_>) -> Result<String> {
     let signature = module.function_type(index);
+    let built_in = module
+        .names
+        .get(&index)
+        .and_then(|name| built_in_math(name, signature));
+    if let Some((method, arguments)) = built_in {
+        let single = signature.results() == [ValType::F32];
+        let (ty, class) = if single {
+            ("float", "MathF")
+        } else {
+            ("double", "Math")
+        };
+        let parameters: Vec<String> = (0..arguments).map(|i| format!("{ty} l{i}")).collect();
+        let passed: Vec<String> = (0..arguments).map(|i| format!("l{i}")).collect();
+        return Ok(format!(
+            "    private {ty} {}({}) => {class}.{method}({});\n\n",
+            function_name(module, index),
+            parameters.join(", "),
+            passed.join(", ")
+        ));
+    }
     let mut locals = signature.params().to_vec();
     let param_count = locals.len();
     for local in body.get_locals_reader()? {

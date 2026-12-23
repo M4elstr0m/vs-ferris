@@ -13,8 +13,6 @@ use vsferris::api::datastructures::{ITreeAttribute, SyncedTreeAttribute};
 use vsferris::game_content::{EntityBehaviorHealth, RefList};
 use vsferris::prelude::*;
 
-const PASSES: u32 = 15;
-
 #[derive(Default)]
 struct Bench;
 
@@ -49,9 +47,9 @@ fn listen(tree: &SyncedTreeAttribute) {
 // Never inlined, so that each loop is a method of its own, as each C# lambda is: .NET optimises a
 // method as large as the whole of `run` far less.
 #[inline(never)]
-fn measure(count: u32, work: impl Fn(u32)) -> f64 {
+fn measure(passes: i32, count: u32, work: impl Fn(u32)) -> f64 {
     let mut best = f64::MAX;
-    for _ in 0..PASSES {
+    for _ in 0..passes {
         let start = Instant::now();
         work(count);
         best = best.min(start.elapsed().as_nanos() as f64);
@@ -62,6 +60,7 @@ fn measure(count: u32, work: impl Fn(u32)) -> f64 {
 fn run(request: &ITreeAttribute) {
     let name = request.get_string("name");
     let count = request.get_int("count") as u32;
+    let passes = request.get_int("passes");
     let api = server_api().expect("the server API");
     let world = api.world();
     let blocks = world.block_accessor();
@@ -83,7 +82,7 @@ fn run(request: &ITreeAttribute) {
     tree.set_bytes("bytes", &bytes);
 
     let ns = match name.as_str() {
-        "integer arithmetic on an array" => measure(count, |count| {
+        "integer arithmetic on an array" => measure(passes, count, |count| {
             let mut values = vec![0u32; 4096];
             let mut total = 0.0f64;
             for i in 0..count {
@@ -93,14 +92,14 @@ fn run(request: &ITreeAttribute) {
             }
             black_box(total);
         }),
-        "sin and cos" => measure(count, |count| {
+        "sin and cos" => measure(passes, count, |count| {
             let mut total = 0.0f64;
             for i in 0..count {
                 total += (f64::from(i) * 0.001).sin() + (f64::from(i) * 0.002).cos();
             }
             black_box(total);
         }),
-        "distance between two points" => measure(count, |count| {
+        "distance between two points" => measure(passes, count, |count| {
             let mut total = 0.0f64;
             let origin = black_box(Vec3d::new(1.0, 2.0, 3.0));
             for i in 0..count {
@@ -108,14 +107,14 @@ fn run(request: &ITreeAttribute) {
             }
             black_box(total);
         }),
-        "hash map insert and look up" => measure(count, |count| {
+        "hash map insert and look up" => measure(passes, count, |count| {
             let mut map = HashMap::new();
             for i in 0..count {
                 map.insert(i % 1000, i);
                 black_box(map[&((i * 7) % 1000 % (i + 1))]);
             }
         }),
-        "sort, per number" => measure(count, |count| {
+        "sort, per number" => measure(passes, count, |count| {
             let mut values = vec![0i32; 1000];
             for round in 0..(count / 1000) as i32 {
                 for (i, value) in values.iter_mut().enumerate() {
@@ -125,28 +124,28 @@ fn run(request: &ITreeAttribute) {
                 black_box(values[0]);
             }
         }),
-        "build a short string" => measure(count, |count| {
+        "build a short string" => measure(passes, count, |count| {
             for i in 0..count {
                 black_box(format!("crab {i} of {count}"));
             }
         }),
 
-        "read text, 8 characters" => measure(count, |count| {
+        "read text, 8 characters" => measure(passes, count, |count| {
             for _ in 0..count {
                 black_box(tree.get_string("short"));
             }
         }),
-        "read text, 1000 characters" => measure(count, |count| {
+        "read text, 1000 characters" => measure(passes, count, |count| {
             for _ in 0..count {
                 black_box(tree.get_string("long"));
             }
         }),
-        "write text, 8 characters" => measure(count, |count| {
+        "write text, 8 characters" => measure(passes, count, |count| {
             for _ in 0..count {
                 tree.set_string("written", short_text);
             }
         }),
-        "write text, 1000 characters" => measure(count, |count| {
+        "write text, 1000 characters" => measure(passes, count, |count| {
             for _ in 0..count {
                 tree.set_string("written", &long_text);
             }
@@ -154,18 +153,18 @@ fn run(request: &ITreeAttribute) {
         "name of an item stack" => {
             let stack =
                 ItemStack::new_with_block(&world.block("game:rock-granite").expect("granite"));
-            measure(count, |count| {
+            measure(passes, count, |count| {
                 for _ in 0..count {
                     black_box(stack.name());
                 }
             })
         }
-        "read 1 kB of bytes" => measure(count, |count| {
+        "read 1 kB of bytes" => measure(passes, count, |count| {
             for _ in 0..count {
                 black_box(tree.get_bytes("bytes"));
             }
         }),
-        "write 1 kB of bytes" => measure(count, |count| {
+        "write 1 kB of bytes" => measure(passes, count, |count| {
             for _ in 0..count {
                 tree.set_bytes("written", &bytes);
             }
@@ -173,50 +172,50 @@ fn run(request: &ITreeAttribute) {
 
         "read a property" => {
             let calendar = world.calendar();
-            measure(count, |count| {
+            measure(passes, count, |count| {
                 for _ in 0..count {
                     black_box(calendar.hour_of_day());
                 }
             })
         }
-        "read through two objects" => measure(count, |count| {
+        "read through two objects" => measure(passes, count, |count| {
             for _ in 0..count {
                 black_box(entity.pos().x());
             }
         }),
-        "get an object" => measure(count, |count| {
+        "get an object" => measure(passes, count, |count| {
             for _ in 0..count {
                 black_box(world.calendar());
             }
         }),
-        "read a position" => measure(count, |count| {
+        "read a position" => measure(passes, count, |count| {
             for _ in 0..count {
                 black_box(entity.pos().xyz().y);
             }
         }),
-        "write a field" => measure(count, |count| {
+        "write a field" => measure(passes, count, |count| {
             let y = entity.pos().y();
             for _ in 0..count {
                 entity.pos().set_y(y);
             }
         }),
-        "block id at a position" => measure(count, |count| {
+        "block id at a position" => measure(passes, count, |count| {
             for _ in 0..count {
                 black_box(blocks.block_id(spot));
             }
         }),
-        "block at a position" => measure(count, |count| {
+        "block at a position" => measure(passes, count, |count| {
             for _ in 0..count {
                 black_box(blocks.block_by_pos(spot).block_id());
             }
         }),
-        "set a block" => measure(count, |count| {
+        "set a block" => measure(passes, count, |count| {
             for _ in 0..count {
                 blocks.set_block(0, spot);
             }
         }),
 
-        "generic method, GetBehavior<T>" => measure(count, |count| {
+        "generic method, GetBehavior<T>" => measure(passes, count, |count| {
             for _ in 0..count {
                 black_box(entity.behavior_as::<EntityBehaviorHealth>());
             }
@@ -224,7 +223,7 @@ fn run(request: &ITreeAttribute) {
         "method of a generic class" => {
             let numbers = RefList::<i32>::new(4);
             numbers.add(&1);
-            measure(count, |count| {
+            measure(passes, count, |count| {
                 for _ in 0..count {
                     black_box(numbers.get_at(0));
                 }
@@ -232,20 +231,20 @@ fn run(request: &ITreeAttribute) {
         }
         "element of a game list" => {
             let names: List<String> = ["a", "b", "c", "d"].into_iter().map(String::from).collect();
-            measure(count, |count| {
+            measure(passes, count, |count| {
                 for i in 0..count {
                     black_box(names.get((i % 4) as usize));
                 }
             })
         }
-        "10 entities around a point" => measure(count, |count| {
+        "10 entities around a point" => measure(passes, count, |count| {
             for _ in 0..count {
                 for found in world.entities_around(around, 8.0, 8.0).iter() {
                     black_box(found.entity_id());
                 }
             }
         }),
-        "the same, with a filter" => measure(count, |count| {
+        "the same, with a filter" => measure(passes, count, |count| {
             for _ in 0..count {
                 let alive = world.entities_around_with(around, 8.0, 8.0, |e| e.alive());
                 for found in alive.iter() {
@@ -254,7 +253,7 @@ fn run(request: &ITreeAttribute) {
             }
         }),
 
-        "save a number" => measure(count, |count| {
+        "save a number" => measure(passes, count, |count| {
             for i in 0..count {
                 tree.set_int("most", i as i32);
             }
@@ -262,7 +261,7 @@ fn run(request: &ITreeAttribute) {
         "save a list of 10 strings" => {
             let crabs: Vec<String> = (0..10).map(|i| format!("crab number {i}")).collect();
             let attributes = tree.cast::<ITreeAttribute>().expect("a tree");
-            measure(count, |count| {
+            measure(passes, count, |count| {
                 for _ in 0..count {
                     vsferris::saved::put(&attributes, "names", &crabs);
                 }

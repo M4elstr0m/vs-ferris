@@ -91,6 +91,21 @@ internal static partial class Vsf
 
     public static readonly ConcurrentDictionary<SiteKey, Site> Sites = new();
 
+    private sealed record Seen(SiteKey Key, Site Site);
+
+    private static readonly Seen[] RecentSites = new Seen[256];
+
+    // Hashing the whole key on every call would cost more than the call it finds.
+    public static Site Known(in SiteKey key)
+    {
+        ref var recent = ref RecentSites[(uint)((key.Member >> 32) * 31 + key.First) % 256];
+        var seen = recent;
+        if (seen != null && seen.Key.Equals(key)) return seen.Site;
+        if (!Sites.TryGetValue(key, out var site)) return null;
+        recent = new Seen(key, site);
+        return site;
+    }
+
     public static Site Resolve(Operation operation, string typeName, string member, string signature, string[] typeNames)
     {
         var definition = Named(typeName);
@@ -254,7 +269,8 @@ internal sealed partial class GuestModule
             long Chosen(int i) => i < typeCount ? BinaryPrimitives.ReadInt64LittleEndian(memory.AsSpan(types + i * 8, 8)) : 0;
             var key = new Vsf.SiteKey((long)type << 32 | (uint)typeLength, (long)member << 32 | (uint)memberLength,
                 (long)signature << 32 | (uint)signatureLength, Chosen(0), Chosen(1), Chosen(2));
-            if (typeCount > 3 || !Vsf.Sites.TryGetValue(key, out site))
+            site = typeCount > 3 ? null : Vsf.Known(key);
+            if (site == null)
             {
                 site = Vsf.Resolve((Vsf.Operation)operation, Vsf.Literal(type, typeLength), Vsf.Literal(member, memberLength),
                     Vsf.Literal(signature, signatureLength), Vsf.LiteralList(types, typeCount));

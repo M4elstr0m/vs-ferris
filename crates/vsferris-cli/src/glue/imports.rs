@@ -452,7 +452,8 @@ impl Imports {
         let type_names: Vec<String> = (0..binding.generics)
             .map(|_| {
                 let (pointer, length) = (signature.add("int"), signature.add("int"));
-                format!("Vsf.Str({pointer}, {length})")
+                // A type argument's name is a constant of the module.
+                format!("Vsf.Literal({pointer}, {length})")
             })
             .collect();
 
@@ -466,7 +467,7 @@ impl Imports {
             .collect::<Result<Vec<_>>>()?;
 
         let call = if generic {
-            self.generic(&binding, &type_names, &arguments, &mut before)
+            self.generic(method, &binding, &type_names, &arguments, &mut before)
         } else if binding.kind == "BX" {
             base_generic(&binding, &arguments)
         } else if binding.is_base() {
@@ -550,6 +551,7 @@ impl Imports {
 
     fn generic(
         &mut self,
+        method: &str,
         binding: &Binding,
         type_names: &[String],
         arguments: &[Argument],
@@ -575,12 +577,14 @@ impl Imports {
         } else {
             "null"
         };
+        let _ = writeln!(
+            self.methods,
+            "    private static readonly Vsf.OpenMethod generic_{method} = new(typeof({}), \"{}\", \"{}\");",
+            binding.type_name, binding.member, binding.overload
+        );
         let call = format!(
-            "Vsf.Generic(typeof({}), {target}, \"{}\", new[] {{ {} }}, \"{}\", ref values)",
-            binding.type_name,
-            binding.member,
-            type_names.join(", "),
-            binding.overload
+            "generic_{method}.Call({target}, new[] {{ {} }}, ref values)",
+            type_names.join(", ")
         );
         match &binding.result {
             Code::Object(_) | Code::Generic(_) | Code::Void => call,

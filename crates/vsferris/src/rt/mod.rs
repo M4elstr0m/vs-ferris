@@ -4,6 +4,12 @@
 //! The machinery under the generated bindings: object handles, value marshalling, and the way
 //! calls travel between the mod and the game.
 
+#[cfg(all(
+    feature = "allocator",
+    target_arch = "wasm32",
+    not(target_feature = "atomics")
+))]
+mod alloc;
 mod callbacks;
 mod dynamic;
 mod host;

@@ -335,6 +335,33 @@ fn check_collections() {
     let ages: Map<String, i32> = Map::new();
     ages.insert(&"Ferris".to_owned(), &50);
     check("map", ages.get(&"Ferris".to_owned()) == Some(50));
+
+    // Longer than what an iterator reads at once, with gaps to skip.
+    let crabs: List<String> = (0..21).map(|i| format!("crab {i}")).collect();
+    crabs.set_null(1);
+    crabs.set_null(9);
+    let expected: Vec<String> = (0..21)
+        .filter(|i| ![1, 9].contains(i))
+        .map(|i| format!("crab {i}"))
+        .collect();
+    check("a long list in order", crabs.to_vec() == expected);
+    check(
+        "a list left early",
+        crabs.iter().nth(3) == Some("crab 4".to_owned()),
+    );
+
+    // The same memory, passed again with other letters in it.
+    let mut name = String::from("Ferris");
+    let kept: List<String> = List::new();
+    kept.push(&name);
+    name.replace_range(.., "Corros");
+    kept.push(&name);
+    name.replace_range(.., "Cr\u{e9}pe");
+    kept.push(&name);
+    check(
+        "text changed in place",
+        kept.to_vec() == ["Ferris", "Corros", "Cr\u{e9}pe"],
+    );
 }
 
 // What a C# mod does with .NET, a Rust mod does with its standard library.

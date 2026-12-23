@@ -58,3 +58,4 @@ Each record has: status, date, context, decision, consequences.
 | [0050](0050-a-mod-exports-functions.md) | A mod offers ordinary C# methods and events |
 | [0051](0051-the-client-check-is-one-written-list.md) | The client check is one session and a written list |
 | [0052](0052-the-benchmark-has-a-csharp-twin.md) | The benchmark has a C# twin |
+| [0053](0053-the-runtime-is-tuned-to-the-benchmark.md) | The runtime is tuned to the benchmark |

@@ -47,17 +47,42 @@ internal static partial class Vsf
 
     // ---- Strings ----
 
-    /// <summary>Reads a string Rust keeps ownership of.</summary>
-    public static string Str(int pointer, int length) =>
-        length == Null ? null : length == 0 ? "" : Encoding.UTF8.GetString(At(pointer, length));
+    // Strings cannot change in C#, and a mod often passes the same text again, so the last one
+    // made at an address is handed out again while the bytes there still spell it.
+    private static readonly string[] Recent = new string[1024];
+    private const int LongestKept = 4096;
 
+    /// <summary>Reads a string Rust keeps ownership of.</summary>
+    public static string Str(int pointer, int length)
+    {
+        if (length == Null) return null;
+        if (length == 0) return "";
+        var bytes = At(pointer, length);
+        ref var recent = ref Recent[(uint)(pointer * 31 + length) % 1024];
+        var held = recent;
+        // True only when the bytes are ASCII and equal, so anything else is decoded.
+        if (held != null && held.Length == length && Ascii.Equals(bytes, held)) return held;
+        var made = Encoding.UTF8.GetString(bytes);
+        if (length <= LongestKept) recent = made;
+        return made;
+    }
+
+    private sealed record Decoded(long Key, string Value);
+
+    private static readonly Decoded[] RecentLiterals = new Decoded[512];
     private static readonly ConcurrentDictionary<long, string> Literals = new();
 
     // For what Rust declares `&'static str`: it never moves or changes, so it is decoded once.
-    public static string Literal(int pointer, int length) =>
-        Literals.TryGetValue((long)pointer << 32 | (uint)length, out var known)
-            ? known
-            : Literals.GetOrAdd((long)pointer << 32 | (uint)length, Str(pointer, length));
+    public static string Literal(int pointer, int length)
+    {
+        var key = (long)pointer << 32 | (uint)length;
+        ref var recent = ref RecentLiterals[(uint)(pointer ^ length) % 512];
+        var held = recent;
+        if (held != null && held.Key == key) return held.Value;
+        var value = Literals.GetOrAdd(key, _ => Str(pointer, length));
+        recent = new Decoded(key, value);
+        return value;
+    }
 
     public static string[] LiteralList(int pointer, int length)
     {
@@ -355,12 +380,12 @@ internal static partial class Vsf
         {
             case 'z': PutBool(slot, value is true); return;
             case 'b': case 'B': case 'h': case 'H': case 'i': case 'l':
-                Put(slot, System.Convert.ToInt64(value)); return;
+                Put(slot, value is int small ? small : System.Convert.ToInt64(value)); return;
             case 'I': Put(slot, System.Convert.ToUInt32(value)); return;
             case 'L': Put(slot, unchecked((long)System.Convert.ToUInt64(value))); return;
             case 'c': Put(slot, System.Convert.ToChar(value)); return;
-            case 'f': PutFloat(slot, System.Convert.ToSingle(value)); return;
-            case 'd': PutDouble(slot, System.Convert.ToDouble(value)); return;
+            case 'f': PutFloat(slot, value is float single ? single : System.Convert.ToSingle(value)); return;
+            case 'd': PutDouble(slot, value is double number ? number : System.Convert.ToDouble(value)); return;
             case '$': PutString(slot, value?.ToString()); return;
             case 'e': case 'E': Put(slot, value == null ? 0 : System.Convert.ToInt64(value)); return;
             case 'p': Put(slot, value is UIntPtr unsigned ? unchecked((long)(ulong)unsigned) : value is IntPtr address ? (long)address : 0); return;
