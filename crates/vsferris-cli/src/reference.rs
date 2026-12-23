@@ -41,8 +41,14 @@ impl Item {
     }
 
     fn csharp(&self) -> Option<&str> {
-        let at = self.docs.iter().position(|line| line == "# C# equivalent")?;
-        let mut block = self.docs[at..].iter().skip_while(|line| *line != "```csharp").skip(1);
+        let at = self
+            .docs
+            .iter()
+            .position(|line| line == "# C# equivalent")?;
+        let mut block = self.docs[at..]
+            .iter()
+            .skip_while(|line| *line != "```csharp")
+            .skip(1);
         let first = block.next()?;
         // A type says its namespace first.
         if first.starts_with("namespace ") {
@@ -82,7 +88,11 @@ impl Item {
         let mut score = 0;
         for word in words {
             let joined = word.replace('_', "");
-            score += if self.aliases.iter().any(|alias| alias.to_lowercase() == joined) {
+            score += if self
+                .aliases
+                .iter()
+                .any(|alias| alias.to_lowercase() == joined)
+            {
                 8
             } else if path.contains(&joined) {
                 5
@@ -165,7 +175,8 @@ fn declared(line: &str, in_trait: bool) -> Option<Item> {
         body
     };
     let (kind, rest) = body.split_once(' ')?;
-    if !["fn", "struct", "trait", "enum", "const"].contains(&kind) || (public.is_none() && kind != "fn")
+    if !["fn", "struct", "trait", "enum", "const"].contains(&kind)
+        || (public.is_none() && kind != "fn")
     {
         return None;
     }
@@ -198,7 +209,10 @@ fn block(line: &str) -> (bool, String) {
         if let Some(of) = target.strip_prefix("Base<") {
             return (false, format!("base {}", of.trim_end_matches('>')));
         }
-        return (false, target.split('<').next().unwrap_or_default().to_string());
+        return (
+            false,
+            target.split('<').next().unwrap_or_default().to_string(),
+        );
     }
     (false, String::new())
 }
@@ -264,10 +278,12 @@ fn load(project: &Path) -> Result<Vec<Item>> {
             declarations(&fs::read_to_string(file)?, &mut items);
         }
     }
-    ensure!(!items.is_empty(), "this project does not depend on vsferris");
-    let generated = newest_bindings(&target).context(
-        "the API has not been generated for this mod yet; run `vsferris check` first",
-    )?;
+    ensure!(
+        !items.is_empty(),
+        "this project does not depend on vsferris"
+    );
+    let generated = newest_bindings(&target)
+        .context("the API has not been generated for this mod yet; run `vsferris check` first")?;
     declarations(&fs::read_to_string(generated)?, &mut items);
     mark_common(&mut items, &prelude);
     Ok(items)
@@ -310,7 +326,13 @@ fn newest_bindings(target: &Path) -> Option<PathBuf> {
             let name = entry.file_name();
             let name = name.to_string_lossy();
             if path.is_dir() {
-                let skipped = ["deps", "incremental", "examples", ".fingerprint", "generator"];
+                let skipped = [
+                    "deps",
+                    "incremental",
+                    "examples",
+                    ".fingerprint",
+                    "generator",
+                ];
                 if depth > 0 && !skipped.contains(&name.as_ref()) {
                     search(&path, depth - 1, found);
                 }
@@ -368,7 +390,11 @@ fn search(items: &[Item], words: &[String], limit: usize) -> Result<String> {
     });
     for (_, item) in found.iter().take(limit) {
         if item.base {
-            writeln!(out, "{}  [called as this.base() in an override]", item.path())?;
+            writeln!(
+                out,
+                "{}  [called as this.base() in an override]",
+                item.path()
+            )?;
         } else {
             writeln!(out, "{}  [{}]", item.path(), item.module)?;
         }
@@ -436,7 +462,10 @@ fn sections(guide: &str, words: &[String]) -> Result<String> {
     let words: Vec<String> = words.iter().map(|word| word.to_lowercase()).collect();
     let has = |text: &str| words.iter().all(|word| text.to_lowercase().contains(word));
     let headings = |parts: &[(&str, String)]| -> String {
-        parts.iter().map(|(heading, _)| format!("{heading}\n")).collect()
+        parts
+            .iter()
+            .map(|(heading, _)| format!("{heading}\n"))
+            .collect()
     };
     if words.is_empty() {
         return Ok(headings(&parts));
@@ -451,7 +480,10 @@ fn sections(guide: &str, words: &[String]) -> Result<String> {
     }
     parts.retain(|(_, text)| has(text));
     ensure!(!parts.is_empty(), "the guide says nothing about that");
-    Ok(format!("No section is called that. These mention it:\n{}", headings(&parts)))
+    Ok(format!(
+        "No section is called that. These mention it:\n{}",
+        headings(&parts)
+    ))
 }
 
 #[cfg(test)]
@@ -523,15 +555,27 @@ pub trait Screen: Sized {
         declarations(source, &mut items);
         let found = search(&items, &words("set block"), 5).unwrap();
         assert!(found.starts_with("BlockAccessor::set_block"), "{found}");
-        assert!(found.contains("Item::set_block  [called as this.base() in an override]"), "{found}");
+        assert!(
+            found.contains("Item::set_block  [called as this.base() in an override]"),
+            "{found}"
+        );
     }
 
     #[test]
     fn the_guide_is_read_by_section() {
-        let guide = "# G\n\n## Events\n\ntext\n\n```rust\n## not a heading\n```\n\n## Screens\n\nkeys\n";
+        let guide =
+            "# G\n\n## Events\n\ntext\n\n```rust\n## not a heading\n```\n\n## Screens\n\nkeys\n";
         assert_eq!(sections(guide, &[]).unwrap(), "## Events\n## Screens\n");
-        assert!(sections(guide, &words("events")).unwrap().contains("not a heading"));
-        assert!(sections(guide, &words("keys")).unwrap().contains("## Screens"));
+        assert!(
+            sections(guide, &words("events"))
+                .unwrap()
+                .contains("not a heading")
+        );
+        assert!(
+            sections(guide, &words("keys"))
+                .unwrap()
+                .contains("## Screens")
+        );
         assert!(!sections(GUIDE, &words("events")).unwrap().is_empty());
     }
 }
