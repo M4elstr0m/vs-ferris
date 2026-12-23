@@ -61,8 +61,8 @@ doctor:
     {{ vsferris }} doctor
 
 # Time the same operations in C# and in Rust on a local server, which then stops (needs the game)
-bench:
-    python3 scripts/bench.py
+bench *only:
+    python3 scripts/bench.py {{ if only == "" { "" } else { quote(only) } }}
 
 # Generate the API reference in target/doc
 docs:

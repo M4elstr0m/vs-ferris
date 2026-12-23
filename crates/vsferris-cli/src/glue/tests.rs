@@ -22,8 +22,7 @@ fn stand_in(exports: &[String], namespace: &str) -> String {
          private void Initialize() {{ }}\n    \
          internal void export_vsf_init() {{ }}\n    \
          internal int export_vsf_slots() => 0;\n    \
-         internal int export_vsf_mark() => 0;\n    \
-         internal void export_vsf_recover(int mark) {{ }}\n    \
+         internal int export_vsf_current() => 0;\n    \
          internal void export_vsf_release_closure(int id) {{ }}\n    \
          internal void export_vsf_release_instance(int id) {{ }}\n    \
          internal void export_vsf_closure(int id, int slots) {{ }}\n    \

@@ -228,29 +228,57 @@ internal static partial class Vsf
 
     // ---- Generic methods the bindings call with a type chosen in Rust ----
 
-    private static readonly ConcurrentDictionary<(Type, string, string, int), MethodInfo> Generics = new();
-
-    public static object Generic(Type type, object target, string name, string[] typeArguments, string parameters, ref object[] values)
+    // One place in Rust that calls a generic method. The method closed over its type arguments is
+    // kept, so that only the first call with each pays for finding and building it.
+    public sealed class OpenMethod
     {
-        var method = Generics.GetOrAdd((type, name, parameters, typeArguments.Length), key =>
-            type.GetMethods(Everything)
+        private sealed record Closed(string[] Types, MethodInvoker Invoker, ParameterInfo[] Expected);
+
+        private readonly Type type;
+        private readonly string name, parameters;
+        private Closed[] known = System.Array.Empty<Closed>();
+
+        public OpenMethod(Type type, string name, string parameters)
+        {
+            this.type = type;
+            this.name = name;
+            this.parameters = parameters;
+        }
+
+        public object Call(object target, string[] typeArguments, ref object[] values)
+        {
+            var closed = Find(typeArguments);
+            var expected = closed.Expected;
+            for (var i = 0; i < values.Length; i++)
+            {
+                var wanted = expected[i].ParameterType;
+                values[i] = Convert(values[i], wanted.IsByRef ? wanted.GetElementType() : wanted);
+            }
+            if (values.Length < expected.Length)
+            {
+                var all = new object[expected.Length];
+                values.CopyTo(all, 0);
+                for (var i = values.Length; i < all.Length; i++) all[i] = expected[i].DefaultValue;
+                values = all;
+            }
+            return closed.Invoker.Invoke(target, values.AsSpan());
+        }
+
+        private Closed Find(string[] typeArguments)
+        {
+            foreach (var closed in known)
+            {
+                if (closed.Types.AsSpan().SequenceEqual(typeArguments)) return closed;
+            }
+            var method = type.GetMethods(Everything)
                 .Where(m => m.Name == name && m.IsGenericMethodDefinition && m.GetGenericArguments().Length == typeArguments.Length)
-                .First(m => Describe(m) == parameters));
-        var closed = method.MakeGenericMethod(typeArguments.Select(Named).ToArray());
-        var expected = closed.GetParameters();
-        for (var i = 0; i < values.Length; i++)
-        {
-            var wanted = expected[i].ParameterType;
-            values[i] = Convert(values[i], wanted.IsByRef ? wanted.GetElementType() : wanted);
+                .First(m => Describe(m) == parameters)
+                .MakeGenericMethod(typeArguments.Select(Named).ToArray());
+            var made = new Closed(typeArguments, MethodInvoker.Create(method), method.GetParameters());
+            // Two threads may both add it, which costs a repeat and nothing else.
+            known = known.Append(made).ToArray();
+            return made;
         }
-        if (values.Length < expected.Length)
-        {
-            var all = new object[expected.Length];
-            values.CopyTo(all, 0);
-            for (var i = values.Length; i < all.Length; i++) all[i] = expected[i].DefaultValue;
-            values = all;
-        }
-        return closed.Invoke(target, BindingFlags.DoNotWrapExceptions, null, values, null);
     }
 
     public static Type CodeType(string name) => name switch

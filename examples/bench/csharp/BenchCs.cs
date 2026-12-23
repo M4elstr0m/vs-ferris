@@ -15,7 +15,10 @@ using Vintagestory.GameContent;
 
 public sealed class BenchCs : ModSystem
 {
-    private const int Passes = 15;
+    // `just bench <part of a name>` times only those rows, and BENCH_PASSES gives a profiler longer.
+    private static readonly string Only = Environment.GetEnvironmentVariable("BENCH_ONLY") ?? "";
+    private static readonly int Passes =
+        int.TryParse(Environment.GetEnvironmentVariable("BENCH_PASSES"), out var passes) ? passes : 15;
 
     private ICoreServerAPI api;
     private Entity entity;
@@ -76,8 +79,10 @@ public sealed class BenchCs : ModSystem
     // Times `work` here, then asks the Rust half to time its twin.
     private void Both(bool report, string group, string name, int count, Action<int> work)
     {
+        if (!name.Contains(Only)) return;
         var csharp = Measure(count, work);
         var request = new TreeAttribute();
+        request.SetInt("passes", Passes);
         request.SetString("name", name);
         request.SetInt("count", count);
         api.Event.PushEvent("bench:run", request);
@@ -265,10 +270,13 @@ public sealed class BenchCs : ModSystem
         var mine = api.World.ClassRegistry.CreateEntityBehavior(entity, "BenchCounterCs");
         var theirs = api.World.ClassRegistry.CreateEntityBehavior(entity, "BenchCounter");
 
-        void Override(string name, int count, Action<EntityBehavior, int> call) =>
+        void Override(string name, int count, Action<EntityBehavior, int> call)
+        {
+            if (!name.Contains(Only)) return;
             Report(report, group, name,
                 Measure(count, n => call(mine, n)),
                 Measure(count, n => call(theirs, n)));
+        }
 
         Override("override taking a number", 200_000, (behavior, count) =>
         {
@@ -289,6 +297,7 @@ public sealed class BenchCs : ModSystem
             for (var i = 0; i < count; i++) sink += behavior.PropertyName().Length;
         });
 
+        if (!"event listener".Contains(Only)) return;
         var here = new SyncedTreeAttribute();
         var heard = 0;
         here.RegisterModifiedListener("bench", () => heard++);

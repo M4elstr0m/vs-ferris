@@ -78,10 +78,13 @@ internal sealed partial class GuestModule
         return module;
     }
 
+    // The throw is apart so that the check itself is small enough to inline.
     private void Together()
     {
-        if (apart) throw new InvalidOperationException("a background job cannot use the game");
+        if (apart) Refuse();
     }
+
+    private static void Refuse() => throw new InvalidOperationException("a background job cannot use the game");
 
     internal byte[] RunJob(int trampoline, int work, byte[] input)
     {

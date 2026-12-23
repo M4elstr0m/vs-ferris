@@ -77,12 +77,15 @@ def table(rows: list[list[str]]) -> str:
 
 
 def main() -> None:
+    if len(sys.argv) > 1:
+        os.environ["BENCH_ONLY"] = sys.argv[1]
     game = Path(os.environ.get("VINTAGE_STORY") or Path.home() / "Games/VintageStory/installed")
     # A fresh world, so that what an earlier run spawned is not counted.
     shutil.rmtree(DATA / "Saves", ignore_errors=True)
     build_csharp(game)
     result = table(serve())
-    (ROOT / "target/bench.md").write_text(result)
+    if len(sys.argv) == 1:
+        (ROOT / "target/bench.md").write_text(result)
     print(result)
 
 
