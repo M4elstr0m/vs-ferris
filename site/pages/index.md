@@ -56,6 +56,6 @@ Your JSON assets, textures, shapes, sounds and recipes are exactly what they are
 
 ## State of the project
 
-vs-ferris works with Vintage Story 1.22.7. It is developed and tested on Linux; **Windows and macOS are untested**. It is young: there is no numbered release yet. [Questions and limits](faq.md) lists what it cannot do.
+vs-ferris works with Vintage Story 1.22.7. It is developed and tested on Linux; **Windows and macOS are untested**. It is young: 0.1.0 is its first release. [Questions and limits](faq.md) lists what it cannot do.
 
 vs-ferris is free software under the Mozilla Public License 2.0. It is not affiliated with Anego Studios; Vintage Story is theirs.

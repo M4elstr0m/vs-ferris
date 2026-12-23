@@ -39,7 +39,7 @@ internal sealed class NameBook
 
     public void Save(string path)
     {
-        var text = new StringBuilder("# The Rust name of each C# signature. Written by `just names`; do not edit (ADR 0044).\n");
+        var text = new StringBuilder("# The Rust name of each C# signature. Written by `just names`; edit only to choose a better name (ADR 0055).\n");
         foreach (var (scope, names) in scopes)
         {
             text.Append('[').Append(scope).Append("]\n");

@@ -294,6 +294,22 @@ A handler with a `ServerPlayer` receives what clients send the server; one with 
 
 In single player both sides run in the same Rust instance; on a server they do not.
 
+## Sounds and music
+
+A sound is an `.ogg` file in your assets, named without the folder's `assets/<modid>/` part or the extension. Play it where it happens:
+
+| Where | Method of `World` |
+|---|---|
+| at a point | `play_sound_at_xyz(sound, x, y, z)` |
+| at a block | `play_sound_at_block(sound, &pos, 0.0)` |
+| from an entity | `play_sound_at_entity(sound, &entity)` |
+| where a player is | `play_sound_at_player(sound, &player)` |
+| for one player only | `play_sound_for(sound, &player)` |
+
+The forms ending in `_with` or `_pitched` also take the pitch, range and volume.
+
+Music is for the client. A track lives in `assets/<modid>/music/`, and `play_track("mymod:battle", priority, SoundType::Music)` starts it. It replaces a track of a lower priority, the game's own included, and answers `None` while a higher one plays. A track plays once: to loop it, start it again when it is no longer active. It is loaded in the background, so give it a few seconds before judging that.
+
 ## Screens and keys
 
 A screen is a type and what it shows. `#[vsferris::screen]` writes the dialog.

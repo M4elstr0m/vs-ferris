@@ -177,7 +177,7 @@ fn show(api: &ClientApi) -> bool {
         return false;
     };
     let feet = player.pos().xyz();
-    api.world().spawn_particles_with_quantity_color(
+    api.world().spawn_simple_particles(
         400.0,
         -1,
         feet + Vec3d::new(-2.0, 0.0, -2.0),
