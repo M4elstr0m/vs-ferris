@@ -62,7 +62,7 @@ Set `VINTAGE_STORY` to the game's install folder if it is not found automaticall
 cargo install --git https://github.com/M4elstr0m/vs-ferris vsferris-cli
 ```
 
-From a checkout, `just install-cli` does the same, and new mods then use that checkout. While the repository is private, the first command needs your GitHub credentials (`CARGO_NET_GIT_FETCH_WITH_CLI=true`).
+From a checkout, `just install-cli` does the same, and new mods then use that checkout.
 
 ## Use
 
@@ -81,7 +81,7 @@ vsferris upgrade         # install the latest release
 
 A new mod comes with a `CLAUDE.md` that tells an assistant how to write it: look names up with `vsferris api` and `vsferris guide`, then prove the feature with `vsferris test`.
 
-Once a day `vsferris` asks GitHub for the latest release, in the background, and says when there is a newer one. Set `VSFERRIS_NO_UPDATE_CHECK` to turn that off. While the repository is private, this needs a `gh` login.
+Once a day `vsferris` asks GitHub for the latest release, in the background, and says when there is a newer one. Set `VSFERRIS_NO_UPDATE_CHECK` to turn that off.
 
 ## Examples
 

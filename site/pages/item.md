@@ -47,7 +47,7 @@ const CALL: &str = "game:sounds/creature/drifter-aggro";
 ```
 
 - `#[vsferris::class(Item)]` makes `Conch` a subclass of the game's `Item`, registered under its name.
-- `on_held_interact_start` has the name of a method of `Item`, so it **overrides** it. It takes all the parameters the game passes; the ones you do not use start with `_`.
+- `on_held_interact_start` has the name of a method of `Item`, so it **overrides** it. It names the parameters it uses; the game passes more, which the [reference](reference.md) lists.
 - The game calls it on the client and on the server. The effect belongs to the server, hence the `side()` check.
 - `HandHandling::PreventDefault` tells the game the click has been dealt with.
 

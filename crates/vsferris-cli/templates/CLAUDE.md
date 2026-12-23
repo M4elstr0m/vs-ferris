@@ -36,36 +36,29 @@ fn greet(player: ServerPlayer) {
     player.tell(&t!("greeting", player.name()));
 }
 
-#[vsferris::command("heal", "$id:command-heal")]
+#[vsferris::command("heal", "command-heal")]
 fn heal(player: ServerPlayer, amount: Option<i32>) -> String {
     t!("healed", player.name(), amount.unwrap_or(1))
 }
 
-// A game class written in Rust, overriding a method by writing it with all of C#'s parameters.
+// A game class written in Rust. An override names the parameters it uses, as the game names them.
 #[derive(Default)]
 struct Horn;
 
 #[vsferris::class(Item)]
 impl Horn {
-    fn on_held_interact_start(
-        &self,
-        _slot: Option<ItemSlot>,
-        _by_entity: Option<EntityAgent>,
-        _block: Option<BlockSelection>,
-        _entity: Option<EntitySelection>,
-        _first: bool,
-        handling: &mut HandHandling,
-    ) {
+    fn on_held_interact_start(&self, handling: &mut HandHandling) {
         *handling = HandHandling::PreventDefault;
     }
 }
 ```
 
+- In a `#[class]` block, every `&self` method overrides one of the game's; your own are marked `#[helper]` or go in a plain `impl`. A type that overrides nothing is `#[vsferris::class(BlockEntity)] struct Name { .. }`.
 - Nothing is registered by hand: classes go by their type's name (`"class": "Horn"` in the JSON), and `#[on]`, `#[command]`, `#[every]`, `#[on_message]` and `#[screen]` are found by the build.
 - Names are Rust's: `Api`, `ServerApi`, `World`, `ServerPlayer`, no `I` or `Enum` prefix, no `get_`.
 - There is no null. What may be missing is an `Option`.
 - State of a class goes in `Cell` or `RefCell` fields; `#[derive(Saved)]` keeps them in the save.
-- Assets are in `assets/$id/`. Texts go in `assets/$id/lang/en.json` and are read with `t!("key", values)`.
+- Assets are in `assets/$id/`. Texts go in `assets/$id/lang/en.json` and are read with `t!("key", values)`; a key that is not there does not compile. A command description or hot key name without spaces is a key too.
 - The standard library works, except threads and sockets; use `vsferris::background` for heavy work.
 
 ## Working method

@@ -5,7 +5,7 @@ fn greet(player: ServerPlayer) {
     player.tell(&t!("greeting", player.name()));
 }
 
-#[vsferris::command("hello", "$id:command-hello")]
+#[vsferris::command("hello", "command-hello")]
 fn hello() -> String {
     t!("hello-world")
 }

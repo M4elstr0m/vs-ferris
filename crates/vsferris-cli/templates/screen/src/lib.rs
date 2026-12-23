@@ -32,7 +32,7 @@ struct Counter {
     total: Cell<u32>,
 }
 
-#[vsferris::screen(key = K, name = "$id:hotkey")]
+#[vsferris::screen(key = K, name = "hotkey")]
 impl Counter {
     fn view(&self) -> Panel {
         Panel::new()

@@ -29,7 +29,8 @@ Every generated item shows its C# declaration and, for the API assembly, links t
 - `vsferris api` and `vsferris guide` search the reference from a terminal; new mods get a `CLAUDE.md` that says so (ADR 0041).
 - Shortcuts for items, players, spawning, sounds, settings and simple screens (ADR 0028).
 - Examples with assets and tests, themed on Rust: `conch`, `borrowck`, `ferris`, `bugtracker`, `pincer` (ADR 0029, 0031).
-- A misspelled override names the class and the nearest method; a wrong signature shows the right one.
+- A `&self` method of a `#[class]` block that the class does not have is an error, naming the nearest one if it looks misspelled. Overrides name only the parameters they use (ADR 0047).
+- `check` catches unknown own-domain text keys (at compile time) and class names in asset types that match nothing.
 - `vsferris check` and builds say what a game update removed, changed or deprecated, from the `vsferris.lock` a release build keeps (ADR 0045). Tried with `otherlib` as the updated game (`tests/update.rs`), not across two real game versions.
 - Mods share one compiled API (ADR 0025): the first mod's first build takes about a minute, the next a few seconds.
 - MPL 2.0, and the four crates package for crates.io. Nothing is published there (ADR 0024).
@@ -63,14 +64,6 @@ About half of the main API's items have a description, because the game document
 - Game 1.22.8: nothing has been built or tested against it.
 
 Next by hand: `vsferris play examples/pincer --world trial`, run `/giveitem pincer:pincer-dull`, hold it, and spawn a drifter nearby. For screens, `vsferris play examples/bugtracker --world trial` and press `J`.
-
-## First-use traps (found by trying them, 2026-12-23)
-
-- An override with a parameter left out gives two compiler errors that do not show the right signature clearly.
-- Without `#[vsferris::class(..)]`, or with an override name far from any of the game's, there are only unused warnings and `check` says the mod is fine; a test then times out.
-- `check` does not compare the class names in JSON with the mod's classes, or `t!` keys with the language file.
-- `vsferris test <folder>` takes the folder for a test name; `check` and `build` take a folder there.
-- "modinfo.json is required" does not say to run `init` or change folder; `new My-Mod` does not suggest `mymod`.
 
 ## Known limits
 

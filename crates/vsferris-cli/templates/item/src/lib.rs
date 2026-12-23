@@ -7,17 +7,10 @@ struct Gadget;
 #[vsferris::class(Item)]
 impl Gadget {
     fn on_held_interact_start(
-        &self,
-        _slot: Option<ItemSlot>,
-        by_entity: Option<EntityAgent>,
-        _block: Option<BlockSelection>,
-        _entity: Option<EntitySelection>,
-        first: bool,
-        handling: &mut HandHandling,
-    ) {
+        &self, by_entity: Option<EntityAgent>, first_event: bool, handling: &mut HandHandling) {
         *handling = HandHandling::PreventDefault;
         if let Some(player) = by_entity.and_then(|entity| entity.server_player())
-            && first
+            && first_event
         {
             player.tell(&t!("used", player.name()));
         }

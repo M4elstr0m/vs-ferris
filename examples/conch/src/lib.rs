@@ -15,15 +15,12 @@ struct Conch;
 impl Conch {
     fn on_held_interact_start(
         &self,
-        _slot: Option<ItemSlot>,
         by_entity: Option<EntityAgent>,
-        _block: Option<BlockSelection>,
-        _entity: Option<EntitySelection>,
-        first: bool,
+        first_event: bool,
         handling: &mut HandHandling,
     ) {
         let Some(blower) = by_entity else { return };
-        if first && blower.world().side() == AppSide::Server {
+        if first_event && blower.world().side() == AppSide::Server {
             blow(&blower.world(), blower.pos().xyz());
         }
         *handling = HandHandling::PreventDefault;
