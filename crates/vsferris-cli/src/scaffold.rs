@@ -66,6 +66,8 @@ pub enum Template {
     Block,
     /// A creature with a behavior of its own
     Creature,
+    /// A screen with a button, and the server behind it
+    Screen,
 }
 
 impl Template {
@@ -100,6 +102,11 @@ impl Template {
                 "src/lib.rs" => "src/lib.rs",
                 "assets/lang/en.json" => "assets/$id/lang/en.json",
                 "assets/entities/critter.json" => "assets/$id/entities/critter.json"
+            ),
+            Self::Screen => template_files!(
+                "screen",
+                "src/lib.rs" => "src/lib.rs",
+                "assets/lang/en.json" => "assets/$id/lang/en.json"
             ),
         }
     }

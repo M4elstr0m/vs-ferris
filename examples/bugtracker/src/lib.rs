@@ -1,12 +1,9 @@
 //! A screen, a hot key, messages and saved state: the server counts the bugs players
 //! squash, and `J` asks it for the tally. The game's drifters stand in for bugs.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 
-use vsferris::api::client::GlKeys;
 use vsferris::prelude::*;
-
-const KEY: &str = "bugtracker";
 
 #[vsferris::message]
 struct Ask {}
@@ -19,8 +16,6 @@ struct Tally {
 #[derive(Default, Saved)]
 struct BugTracker {
     squashed: Cell<u32>,
-    #[saved(skip)]
-    dialog: RefCell<Option<GuiDialog>>,
 }
 
 #[vsferris::class(ModSystem)]
@@ -40,29 +35,6 @@ impl BugTracker {
         let squashed = self.squashed.get();
         Tally { squashed }.send_to(&player);
     }
-
-    #[on_message]
-    fn show(&self, tally: Tally) {
-        if let Some(dialog) = &*self.dialog.borrow()
-            && let Some(screen) = dialog.rust_state::<Screen>()
-        {
-            screen.tally.set(Some(tally.squashed));
-            screen.draw(dialog);
-        }
-    }
-
-    fn start_client_side(&self, api: ClientApi) {
-        let dialog = Screen::default().instantiate(api.clone());
-        *self.dialog.borrow_mut() = Some(dialog.clone());
-
-        api.input().register_hot_key(KEY, &t!("hotkey"), GlKeys::J);
-        api.input().set_hot_key_handler(KEY, move |_| {
-            if !dialog.try_close() {
-                dialog.try_open();
-            }
-            true
-        });
-    }
 }
 
 fn is_bug(entity: &Entity) -> bool {
@@ -70,46 +42,31 @@ fn is_bug(entity: &Entity) -> bool {
 }
 
 #[derive(Default)]
-struct Screen {
-    tally: Cell<Option<u32>>,
+struct Tracker {
+    squashed: Cell<Option<u32>>,
 }
 
-impl Screen {
-    fn draw(&self, this: &GuiDialog) {
-        let Some(api) = client_api() else { return };
-        let line = match self.tally.get() {
+#[vsferris::screen(key = J, name = "bugtracker:hotkey")]
+impl Tracker {
+    fn view(&self) -> Panel {
+        let line = match self.squashed.get() {
             Some(squashed) => t!("squashed", squashed),
             None => t!("waiting"),
         };
-        let close = this.clone();
-        let panel = Panel::new("bugtracker:screen")
-            .title(&t!("title"))
-            .text(&line)
-            .button(&t!("close"), move || {
-                close.try_close();
-            })
-            .compose(&api);
-        if let Some(panel) = panel {
-            this.set_single_composer(&panel);
-        }
+        Panel::new()
+            .title(t!("title"))
+            .text(line)
+            .button(t!("close"), Self::close)
+    }
+
+    fn opened(&self) {
+        Ask {}.send_to_server();
     }
 }
 
-#[vsferris::class(GuiDialog)]
-impl Screen {
-    fn new(_api: ClientApi) -> Self {
-        Self::default()
-    }
-
-    fn toggle_key_combination_code(&self) -> String {
-        KEY.to_owned()
-    }
-
-    fn on_gui_opened(&self, this: &GuiDialog) {
-        this.base().on_gui_opened();
-        self.draw(this);
-        Ask {}.send_to_server();
-    }
+#[vsferris::on_message]
+fn show(tally: Tally) {
+    Tracker::update(|screen| screen.squashed.set(Some(tally.squashed)));
 }
 
 // The whole way round but the screen itself: a player squashes a bug, then asks as `J` does.

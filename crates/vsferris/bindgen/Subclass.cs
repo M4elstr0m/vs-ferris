@@ -670,8 +670,13 @@ internal sealed partial class Emitter
     private static string ParameterType(Param param) =>
         (param.ByRef || param.Out || param.Kind.WritableSpan ? "&mut " : "") + CallbackArgument(param);
 
+    // The game takes null here to mean that no key toggles the dialog.
+    private static string Returned(Member member) => member.Name == "ToggleKeyCombinationCode"
+        ? "Option<String>"
+        : Types.Owned(member.Result, Types.IsService(member.Result.Clr));
+
     private static string ResultType(Member member) =>
-        member.Result.Shape == Shape.Void ? "" : " -> " + Types.Owned(member.Result, Types.IsService(member.Result.Clr));
+        member.Result.Shape == Shape.Void ? "" : " -> " + Returned(member);
 
     private static string Tail(Member member)
     {
@@ -725,7 +730,7 @@ internal sealed partial class Emitter
         Import(spec);
         Doc(text, member.Doc, $"`base.{member.Name}`.", "    ");
         text.Append("    #[inline]\n    pub fn ").Append(member.Rust).Append('(').Append(string.Join(", ", arguments)).Append(')')
-            .Append(ResultType(member)).Append(" {\n");
+            .Append(member.Result.Shape == Shape.Void ? "" : " -> " + resultType).Append(" {\n");
         text.Append(lowering.Build(spec, member.Result, resultType, Array.Empty<(string, string)>(), $"{type.Rust}::{member.Rust}"));
         text.Append("    }\n\n");
     }

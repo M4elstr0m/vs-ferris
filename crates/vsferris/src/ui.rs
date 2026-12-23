@@ -16,49 +16,56 @@ enum Row {
     Button(String, Box<dyn Fn()>),
 }
 
-/// Rows stacked in the game's usual dialog frame. Give the result to a dialog or HUD of yours:
+/// Rows stacked in the game's usual dialog frame: what the `view` of a
+/// [`Screen`](crate::Screen) returns.
 ///
 /// ```ignore
-/// let panel = Panel::new("mymod:quest")
+/// Panel::new()
 ///     .title("A task for you")
 ///     .text("Bring me five sticks.")
 ///     .button("Accept", || info!("accepted"))
-///     .compose(&api);
-/// if let Some(panel) = panel {
-///     this.set_single_composer(&panel);
-/// }
 /// ```
+///
+/// A HUD or a dialog of your own composes it itself:
+/// `this.set_single_composer(&panel.compose(&api, "mymod:quest")?)`.
 pub struct Panel {
-    key: String,
     title: Option<String>,
     rows: Vec<Row>,
     width: f64,
 }
 
+impl Default for Panel {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Panel {
-    /// The key tells the game's composers apart: start it with your mod id.
-    pub fn new(key: &str) -> Self {
+    /// An empty panel.
+    pub fn new() -> Self {
         Self {
-            key: key.to_owned(),
             title: None,
             rows: Vec::new(),
             width: 300.0,
         }
     }
 
-    pub fn title(mut self, title: &str) -> Self {
-        self.title = Some(title.to_owned());
+    /// The text in the title bar.
+    pub fn title(mut self, title: impl Into<String>) -> Self {
+        self.title = Some(title.into());
         self
     }
 
-    pub fn text(mut self, line: &str) -> Self {
-        self.rows.push(Row::Text(line.to_owned()));
+    /// A line of text below what is there.
+    pub fn text(mut self, line: impl Into<String>) -> Self {
+        self.rows.push(Row::Text(line.into()));
         self
     }
 
-    pub fn button(mut self, label: &str, on_click: impl Fn() + 'static) -> Self {
+    /// A button below what is there.
+    pub fn button(mut self, label: impl Into<String>, on_click: impl Fn() + 'static) -> Self {
         self.rows
-            .push(Row::Button(label.to_owned(), Box::new(on_click)));
+            .push(Row::Button(label.into(), Box::new(on_click)));
         self
     }
 
@@ -68,8 +75,9 @@ impl Panel {
         self
     }
 
-    /// Builds the panel; `None` if the game cannot lay out a dialog yet.
-    pub fn compose(self, api: &ClientApi) -> Option<GuiComposer> {
+    /// Builds the panel; `None` if the game cannot lay out a dialog yet. The key tells the game's
+    /// composers apart: start it with your mod id.
+    pub fn compose(self, api: &ClientApi, key: &str) -> Option<GuiComposer> {
         let dialog = ElementStdBounds::autosized_main_dialog()?;
         let background = ElementStdBounds::dialog_background()?;
         // The title bar covers the first row.
@@ -89,7 +97,7 @@ impl Panel {
 
         let mut composer = api
             .gui()
-            .create_compo(&self.key, &dialog)
+            .create_compo(key, &dialog)
             .add_shaded_dialog_bg(&background);
         if let Some(title) = &self.title {
             composer = composer.add_dialog_title_bar(title);

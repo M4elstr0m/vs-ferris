@@ -49,6 +49,7 @@ pub mod prelude;
 pub mod reflect;
 pub mod rt;
 pub mod saved;
+pub mod screens;
 pub mod storage;
 mod task;
 pub mod testing;
@@ -64,9 +65,10 @@ pub use errors::{GameError, try_call};
 pub use messages::Message;
 pub use rt::{Null, Object, Subscription, Type, class_of, client_api, null, on, server_api};
 pub use saved::Saved;
+pub use screens::Screen;
 pub use task::background;
 pub use vsferris_macros::{
-    Saved, class, command, every, implements, message, on, on_message, t, test,
+    Saved, class, command, every, implements, message, on, on_message, screen, t, test,
 };
 
 // What the macros name, so that a mod depends on nothing else.

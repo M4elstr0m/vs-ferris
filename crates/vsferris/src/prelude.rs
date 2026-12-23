@@ -14,7 +14,7 @@ pub use log::{debug, error, info, warn};
 pub use crate::rt::{
     Arg, Object, ObjectType, RustClass, Type, class_of, client_api, null, server_api,
 };
-pub use crate::{Message, Saved, command, every, message, on, on_message, t};
+pub use crate::{Message, Saved, Screen, command, every, message, on, on_message, screen, t};
 
 pub use crate::api::client::{CairoFont, ClientApi, GuiDialog, HudElement};
 pub use crate::api::common::entities::Entity;

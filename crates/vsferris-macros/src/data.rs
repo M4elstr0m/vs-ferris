@@ -10,7 +10,7 @@ use syn::punctuated::Punctuated;
 use syn::{Expr, ExprLit, Fields, GenericArgument, ItemStruct, Lit, PathArguments, Token, Type};
 
 // The mod's id and the file that says it, which cargo must watch.
-fn mod_id() -> syn::Result<(String, String)> {
+pub fn mod_id() -> syn::Result<(String, String)> {
     let fail = |why: &str| syn::Error::new(Span::call_site(), why);
     let folder = std::env::var("CARGO_MANIFEST_DIR").map_err(|_| fail("not built by cargo"))?;
     let path = std::path::Path::new(&folder).join("modinfo.json");

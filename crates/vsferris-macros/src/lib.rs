@@ -6,6 +6,7 @@
 mod class;
 mod data;
 mod hooks;
+mod screen;
 
 use proc_macro::TokenStream;
 use quote::quote;
@@ -127,6 +128,37 @@ pub fn on_message(arguments: TokenStream, item: TokenStream) -> TokenStream {
 pub fn message(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     let item = parse_macro_input!(item as ItemStruct);
     data::message(&item)
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
+}
+
+/// A dialog of the client's, shown with what its `view` returns.
+///
+/// ```ignore
+/// #[derive(Default)]
+/// struct Tracker {
+///     squashed: Cell<u32>,
+/// }
+///
+/// #[vsferris::screen(key = J, name = "mymod:hotkey")]
+/// impl Tracker {
+///     fn view(&self) -> Panel {
+///         Panel::new()
+///             .title("Tracker")
+///             .text(t!("squashed", self.squashed.get()))
+///             .button("Close", Self::close)
+///     }
+/// }
+/// ```
+///
+/// `key` is the hot key that opens and closes it, and `name` what the controls settings call that
+/// key. Besides `view`, `opened` and `closed` may be written; the block may hold other methods.
+/// The type is `Default`, and gets the methods of `vsferris::Screen`.
+#[proc_macro_attribute]
+pub fn screen(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let arguments = parse_macro_input!(arguments as screen::Arguments);
+    let block = parse_macro_input!(item as ItemImpl);
+    screen::expand(arguments, block)
         .unwrap_or_else(|error| error.to_compile_error())
         .into()
 }

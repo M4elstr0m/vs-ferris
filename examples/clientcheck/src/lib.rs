@@ -185,10 +185,10 @@ impl Board {
     fn on_gui_opened(&self, this: &HudElement) {
         this.base().on_gui_opened();
         let Some(api) = client_api() else { return };
-        let panel = Panel::new("clientcheck:board")
+        let panel = Panel::new()
             .title("Client check")
             .text("If you can read this, screens work. K closes it.")
-            .compose(&api);
+            .compose(&api, "clientcheck:board");
         if let Some(panel) = panel {
             this.set_single_composer(&panel);
         }
