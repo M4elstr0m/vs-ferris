@@ -26,9 +26,12 @@
     <h1 class="small">Everything a mod does, in Rust</h1>
     <ul class="cards">
       <li><h3>Derive from game classes</h3><p>Items, blocks, block entities, entity behaviors, AI tasks, GUI dialogs and renderers. Override methods by writing methods.</p></li>
-      <li><h3>Events and commands</h3><p>Subscribe with closures or your own methods, and register chat commands with typed arguments.</p></li>
-      <li><h3>Saves, config and network</h3><p><code>serde</code> types go into the save game, into config files and over typed channels as they are.</p></li>
-      <li><h3>A tight loop</h3><p><code>vsferris server --watch</code> rebuilds and restarts as you save. A misspelled override is told what you meant.</p></li>
+      <li><h3>Nothing to register</h3><p>Mark a function <code>#[on]</code>, <code>#[command]</code> or <code>#[every]</code> and the game calls it. A command’s parameters are what the player types.</p></li>
+      <li><h3>State that stays</h3><p><code>#[derive(Saved)]</code> keeps a block’s, a creature’s or the world’s fields in the save.</p></li>
+      <li><h3>Typed messages</h3><p>Mark a struct <code>#[vsferris::message]</code> and send it between server and client.</p></li>
+      <li><h3>Screens</h3><p>Write what a screen shows; the dialog, its hot key and the redraw come with it.</p></li>
+      <li><h3>A tight loop</h3><p><code>vsferris serve</code> rebuilds and restarts as you save, and <code>check</code> finds errors in seconds. A misspelled override is told what you meant.</p></li>
+      <li><h3>Rust’s names</h3><p><code>ServerPlayer</code>, <code>entities_around</code>. The game’s own names still find them in the docs.</p></li>
       <li><h3>Rust’s own tools</h3><p>The standard library for files, time and printing, and crates such as <code>rand</code>.</p></li>
       <li><h3>Other mods, typed</h3><p>Put a C# mod in <code>libs/</code> and its public API appears as Rust, ready to call and derive from.</p></li>
       <li><h3>Harmony patches</h3><p>Run Rust before or after any method of the game when no event covers what you need.</p></li>

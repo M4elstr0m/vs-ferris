@@ -36,20 +36,14 @@
 <figcaption>src/lib.rs</figcaption>
 <pre><code><span class="k">use</span> vsferris::prelude::*;
 
-<span class="a">#[derive(Default)]</span>
-<span class="k">struct</span> <span class="t">Greeter</span>;
-
-<span class="a">#[vsferris::class(ModSystem)]</span>
-<span class="k">impl</span> <span class="t">Greeter</span> {
-    <span class="k">fn</span> <span class="f">start_server_side</span>(&amp;<span class="k">self</span>, api: <span class="t">ICoreServerAPI</span>) {
-        api.event().on_player_now_playing(on(<span class="k">Self</span>::greet));
-    }
+<span class="a">#[vsferris::on(player_loaded)]</span>
+<span class="k">fn</span> <span class="f">greet</span>(player: <span class="t">ServerPlayer</span>) {
+    player.tell(&amp;t!(<span class="s">"greeting"</span>, player.name()));
 }
 
-<span class="k">impl</span> <span class="t">Greeter</span> {
-    <span class="k">fn</span> <span class="f">greet</span>(&amp;<span class="k">self</span>, player: <span class="t">IServerPlayer</span>) {
-        player.tell(&amp;format!(<span class="s">"Hello, {}!"</span>, player.player_name()));
-    }
+<span class="a">#[vsferris::command(<span class="s">"hello"</span>, <span class="s">"Says hello"</span>)]</span>
+<span class="k">fn</span> <span class="f">hello</span>() -&gt; <span class="t">String</span> {
+    t!(<span class="s">"hello-world"</span>)
 }</code></pre>
 </figure>
   </section>
@@ -65,7 +59,7 @@
 
   <section>
     <ul class="cards links">
-      <li><h3><a href="features.html">Features</a></h3><p>Classes, events, storage, other mods and more, in plain Rust.</p></li>
+      <li><h3><a href="features.html">Features</a></h3><p>Events, commands, saved state, screens, other mods and more, in plain Rust.</p></li>
       <li><h3><a href="how.html">How it works</a></h3><p>From your crate to a zip the game loads.</p></li>
       <li><h3><a href="testing.html">Testing</a></h3><p>End to end tests with players of their own, on a headless server.</p></li>
       <li><h3><a href="examples.html">Examples</a></h3><p>Five small, complete mods about Ferris and friends.</p></li>

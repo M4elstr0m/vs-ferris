@@ -30,16 +30,15 @@
         <li><b><a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/ferris">ferris</a></b><span>A crab whose AI is written in Rust and goes after bugs</span></li>
         <li><b><a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/borrowck">borrowck</a></b><span>A borrow checker block that stands watch and reports what it saw</span></li>
         <li><b><a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/conch">conch</a></b><span>A conch item, its recipe, and creatures that hear it</span></li>
-        <li><b><a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/bugtracker">bugtracker</a></b><span>A screen, a hot key, the network and the save game</span></li>
+        <li><b><a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/bugtracker">bugtracker</a></b><span>A screen with a hot key, messages and saved state</span></li>
         <li><b><a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/pincer">pincer</a></b><span>A claw blade that glows rust orange near bugs</span></li>
       </ul>
       <figure class="code">
 <figcaption>examples/ferris/src/lib.rs</figcaption>
-<pre><code><span class="a">#[vsferris::class(AiTaskBase)]</span>
+<pre><code><span class="a">#[vsferris::class(AiTaskBase, name = <span class="s">"huntbugs"</span>)]</span>
 <span class="k">impl</span> <span class="t">HuntBugs</span> {
     <span class="k">fn</span> <span class="f">should_execute</span>(&amp;<span class="k">self</span>, this: &amp;<span class="t">AiTaskBase</span>) -&gt; bool {
-        this.entity()
-            .is_some_and(|crab| nearest_bug(&amp;crab).is_some())
+        nearest_bug(&amp;this.entity()).is_some()
     }
 
     <span class="k">fn</span> <span class="f">start_execute</span>(&amp;<span class="k">self</span>, this: &amp;<span class="t">AiTaskBase</span>) {
