@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"attr":["command","every","message","on","on_message","screen"],"derive":["Saved"],"macro":[["debug",1],["error",1],["info",1],"t",["warn",1]]};
+window.SIDEBAR_ITEMS = {"attr":["command","every","message","on","on_message","screen"],"constant":["null"],"derive":["Saved"],"fn":["class_of","client_api","server_api"],"macro":[["debug",1],["error",1],["info",1],"t",["warn",1]],"struct":["Object","Type"],"trait":["Arg","ObjectType","RustClass"]};

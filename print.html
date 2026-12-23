@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-e0bd7d00.js";
+            window.path_to_searchindex_js = "searchindex-59bc38fb.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-20425132.js"></script>
+        <script src="toc-f856ecfb.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -229,7 +229,7 @@ fn hello() -&gt; String {
 </table>
 </div>
 <h2 id="state-of-the-project"><a class="header" href="#state-of-the-project">State of the project</a></h2>
-<p>vs-ferris works with Vintage Story 1.22.7. It is developed and tested on Linux; <strong>Windows and macOS are untested</strong>. It is young: there is no numbered release yet. <a href="#questions-and-limits">Questions and limits</a> lists what it cannot do.</p>
+<p>vs-ferris works with Vintage Story 1.22.7. It is developed and tested on Linux; <strong>Windows and macOS are untested</strong>. It is young: 0.1.0 is its first release. <a href="#questions-and-limits">Questions and limits</a> lists what it cannot do.</p>
 <p>vs-ferris is free software under the Mozilla Public License 2.0. It is not affiliated with Anego Studios; Vintage Story is theirs.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="why-mod-in-rust"><a class="header" href="#why-mod-in-rust">Why mod in Rust?</a></h1>
@@ -248,7 +248,7 @@ fn hello() -&gt; String {
 <li><strong>One lock per mod.</strong> If the game calls your mod from several threads, the calls take turns.</li>
 <li><strong>No threads or sockets of your own.</strong> <code>std::thread::spawn</code> and <code>std::net</code> do not work; <a href="#heavy-work"><code>background</code></a> covers heavy computation.</li>
 <li><strong>A slow first build.</strong> The first build of the API takes about a minute. After that, rebuilding a small mod takes a few seconds.</li>
-<li><strong>It is young.</strong> One author, one platform tested, no release yet.</li>
+<li><strong>It is young.</strong> One author, one platform tested, a first release.</li>
 </ul>
 <h2 id="when-to-write-c-instead"><a class="header" href="#when-to-write-c-instead">When to write C# instead</a></h2>
 <p>Choose C# if you are adding to an existing C# mod, if your mod needs threads of its own, or if you want to follow the official tutorials line by line.</p>
@@ -307,7 +307,7 @@ fn hello() -&gt; String {
 </code></pre>
 <p><code>doctor</code> checks the game, .NET and the Rust target, and says what is missing. If the game is not found, set <code>VINTAGE_STORY</code> to its install folder.</p>
 <h2 id="updating"><a class="header" href="#updating">Updating</a></h2>
-<p>Run the <code>cargo install</code> command again. Once numbered releases exist, <code>vsferris upgrade</code> installs the latest one, and the tool tells you when there is a newer one.</p>
+<p><code>vsferris upgrade</code> installs the latest <a href="https://github.com/M4elstr0m/vs-ferris/releases">release</a>, and the tool tells you when there is a newer one.</p>
 <p>Each mod is pinned to the API your tool had when the mod was created, so updating the tool never breaks an existing mod. <code>vsferris check</code> in an older mod prints the line to change to move it forward.</p>
 <p>Next: <a href="#1-your-first-mod">your first mod</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -1332,6 +1332,25 @@ fn look_around(player: ServerPlayer, _request: LookAround) {
 <p>A handler with a <code>ServerPlayer</code> receives what clients send the server; one with the message alone, what the server sends a client. <code>send_to_server()</code>, <code>send_to(&amp;player)</code> and <code>broadcast()</code> send. <code>vsferris::network::Channel</code> declares a channel by hand when a name of your choosing matters.</p>
 <p>In single player both sides run in the same Rust instance; on a server they do not.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="sounds-and-music"><a class="header" href="#sounds-and-music">Sounds and music</a></h1>
+<p>A sound is an <code>.ogg</code> file in your assets, named without the folder’s <code>assets/&lt;modid&gt;/</code> part or the extension. Play it where it happens:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Where</th><th>Method of <code>World</code></th></tr>
+</thead>
+<tbody>
+<tr><td>at a point</td><td><code>play_sound_at_xyz(sound, x, y, z)</code></td></tr>
+<tr><td>at a block</td><td><code>play_sound_at_block(sound, &amp;pos, 0.0)</code></td></tr>
+<tr><td>from an entity</td><td><code>play_sound_at_entity(sound, &amp;entity)</code></td></tr>
+<tr><td>where a player is</td><td><code>play_sound_at_player(sound, &amp;player)</code></td></tr>
+<tr><td>for one player only</td><td><code>play_sound_for(sound, &amp;player)</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The forms ending in <code>_with</code> or <code>_pitched</code> also take the pitch, range and volume.</p>
+<p>Music is for the client. A track lives in <code>assets/&lt;modid&gt;/music/</code>, and <code>play_track("mymod:battle", priority, SoundType::Music)</code> starts it. It replaces a track of a lower priority, the game’s own included, and answers <code>None</code> while a higher one plays. A track plays once: to loop it, start it again when it is no longer active. It is loaded in the background, so give it a few seconds before judging that.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="screens-and-keys"><a class="header" href="#screens-and-keys">Screens and keys</a></h1>
 <p>A screen is a type and what it shows. <code>#[vsferris::screen]</code> writes the dialog.</p>
 <pre><code class="language-rust">#[derive(Default)]
@@ -1600,6 +1619,7 @@ async fn a_player_blows_it_and_creatures_hear(test: Test) {
 </table>
 </div>
 <p>The compiled API is shared by all your mods, in <code>~/.cache/vsferris</code> (safe to delete), so only the first one takes long.</p>
+<p>An editor with rust-analyzer (VS Code, VSCodium and others) needs no settings: open the mod’s folder. The first time, it takes about half a minute to build the API. Keys given to <code>t!</code> and <code>#[command]</code> are checked each time a Rust file is saved, not while typing.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="after-a-game-update"><a class="header" href="#after-a-game-update">After a game update</a></h1>
 <p>Update the game, then run:</p>

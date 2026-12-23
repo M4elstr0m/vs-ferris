@@ -7,15 +7,15 @@ public static class SurfaceDrawImage</code></pre></div>
 <h5 id="c-equivalent-1"><a class="doc-anchor" href="#c-equivalent-1">§</a>C# equivalent</h5><div class="example-wrap"><pre class="language-csharp"><code>public static uint ColorOverlay(uint rgbaBase, uint rgbaOver)</code></pre></div>
 <p>From <code>cairo-sharp.dll</code>, which the official reference does not cover.</p>
 </div></details><details class="toggle method-toggle" open><summary><section id="method.resize_image" class="method"><h4 class="code-header">pub fn <a href="#method.resize_image" class="fn">resize_image</a>(
-    image: impl <a class="trait" href="../rt/trait.Arg.html" title="trait vsferris::rt::Arg">Arg</a>&lt;<a class="struct" href="../skia_sharp/struct.SkBitmap.html" title="struct vsferris::skia_sharp::SkBitmap">SkBitmap</a>&gt;,
+    image: impl <a class="trait" href="../prelude/trait.Arg.html" title="trait vsferris::prelude::Arg">Arg</a>&lt;<a class="struct" href="../skia_sharp/struct.SkBitmap.html" title="struct vsferris::skia_sharp::SkBitmap">SkBitmap</a>&gt;,
     width: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.i32.html">i32</a>,
     height: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.i32.html">i32</a>,
 ) -&gt; <a class="enum" href="https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="../skia_sharp/struct.SkBitmap.html" title="struct vsferris::skia_sharp::SkBitmap">SkBitmap</a>&gt;</h4></section></summary><div class="docblock"><p><code>SurfaceDrawImage.ResizeImage</code>.</p>
 <h5 id="c-equivalent-2"><a class="doc-anchor" href="#c-equivalent-2">§</a>C# equivalent</h5><div class="example-wrap"><pre class="language-csharp"><code>public static SKBitmap ResizeImage(SKBitmap image, int width, int height)</code></pre></div>
 <p>From <code>cairo-sharp.dll</code>, which the official reference does not cover.</p>
 </div></details><details class="toggle method-toggle" open><summary><section id="method.image" class="method"><h4 class="code-header">pub fn <a href="#method.image" class="fn">image</a>(
-    surface: impl <a class="trait" href="../rt/trait.Arg.html" title="trait vsferris::rt::Arg">Arg</a>&lt;<a class="struct" href="struct.ImageSurface.html" title="struct vsferris::cairo::ImageSurface">ImageSurface</a>&gt;,
-    bmp: impl <a class="trait" href="../rt/trait.Arg.html" title="trait vsferris::rt::Arg">Arg</a>&lt;<a class="struct" href="../skia_sharp/struct.SkBitmap.html" title="struct vsferris::skia_sharp::SkBitmap">SkBitmap</a>&gt;,
+    surface: impl <a class="trait" href="../prelude/trait.Arg.html" title="trait vsferris::prelude::Arg">Arg</a>&lt;<a class="struct" href="struct.ImageSurface.html" title="struct vsferris::cairo::ImageSurface">ImageSurface</a>&gt;,
+    bmp: impl <a class="trait" href="../prelude/trait.Arg.html" title="trait vsferris::prelude::Arg">Arg</a>&lt;<a class="struct" href="../skia_sharp/struct.SkBitmap.html" title="struct vsferris::skia_sharp::SkBitmap">SkBitmap</a>&gt;,
     x_pos: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.i32.html">i32</a>,
     y_pos: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.i32.html">i32</a>,
     width: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.i32.html">i32</a>,
