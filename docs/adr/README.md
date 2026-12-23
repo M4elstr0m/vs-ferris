@@ -62,3 +62,5 @@ Each record has: status, date, context, decision, consequences.
 | [0054](0054-fast-maps-are-chosen-by-name.md) | Fast maps are chosen by name |
 | [0055](0055-common-methods-have-chosen-names.md) | Common methods have chosen names |
 | [0056](0056-text-keys-are-left-to-the-compiler-in-editors.md) | Text keys are left to the compiler in editors |
+| [0057](0057-event-names-are-listed-for-editors.md) | Event names are listed for editors |
+| [0058](0058-new-and-init-start-a-repository.md) | New and init start a repository |

@@ -201,7 +201,25 @@ fn event(path: Path, signature: &Signature, owner: Option<&Owner>) -> syn::Resul
     let body = quote_spanned! {event.span()=>
         ::vsferris::#api().expect("the game's API").event().#event(#handler);
     };
-    Ok(starting(side, &event.to_string(), owner, signature, body))
+    let shim = starting(side, &event.to_string(), owner, signature, body);
+    let names = format_ident!(
+        "{}",
+        if side == "server" {
+            "__ServerEvents"
+        } else {
+            "__ClientEvents"
+        }
+    );
+    // Only for editors: the name as written, where they can complete and explain it. It comes
+    // first, being where they look for what was typed.
+    Ok(quote! {
+        #[allow(unexpected_cfgs)]
+        const _: () = {
+            #[cfg(rust_analyzer)]
+            use ::vsferris::__private::#names::#written;
+        };
+        #shim
+    })
 }
 
 fn milliseconds(arguments: TokenStream) -> syn::Result<u32> {

@@ -6,6 +6,7 @@
 use std::fs;
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::Path;
+use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, bail, ensure};
 use clap::ValueEnum;
@@ -279,7 +280,24 @@ fn write_project(folder: &Path, id: &str, template: Template) -> Result<()> {
         fs::write(&path, fill(contents))
             .with_context(|| format!("cannot write {}", path.display()))?;
     }
+    start_repository(folder);
     Ok(())
+}
+
+// As `cargo new` does, unless the folder is already in a repository. A machine without git is fine.
+fn start_repository(folder: &Path) {
+    let git = |arguments: &[&str]| {
+        Command::new("git")
+            .args(arguments)
+            .current_dir(folder)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    };
+    if !git(&["rev-parse", "--is-inside-work-tree"]) {
+        git(&["init"]);
+    }
 }
 
 // How a new mod depends on the API follows from how this tool was installed.
@@ -320,7 +338,11 @@ mod tests {
     #[test]
     fn mods_depend_on_the_api_the_way_the_tool_was_installed() {
         let registry = Path::new("/home/a/.cargo/registry/src/index/vsferris-cli-0.1.0");
-        assert_eq!(sdk_dependency(None, registry).unwrap(), "\"=0.1.0\"");
+        let version = env!("CARGO_PKG_VERSION");
+        assert_eq!(
+            sdk_dependency(None, registry).unwrap(),
+            format!("\"={version}\"")
+        );
         let git = Path::new("/home/a/.cargo/git/checkouts/vs-ferris/abc/crates/vsferris-cli");
         let pinned = sdk_dependency(None, git).unwrap();
         assert!(
@@ -362,6 +384,7 @@ mod tests {
             "mine"
         );
         assert!(folder.join("assets/ferris/lang/en.json").is_file());
+        assert!(folder.join(".git").is_dir());
         let notes = fs::read_to_string(folder.join("CLAUDE.md")).unwrap();
         assert!(notes.starts_with("# ferris\n") && !notes.contains("$id"));
         assert!(init(&folder, Some("ferris"), None).is_err());

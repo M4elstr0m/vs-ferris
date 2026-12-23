@@ -144,6 +144,7 @@ pub use vsferris_macros::{
 // What the macros name, so that a mod depends on nothing else.
 #[doc(hidden)]
 pub mod __private {
+    pub use crate::{__ClientEvents, __ServerEvents};
     pub use serde;
     pub use serde_json;
     pub use vsferris_macros::__override_call;
