@@ -13,7 +13,8 @@ use anyhow::{Context, Result, bail, ensure};
 
 use crate::build;
 
-const GUIDE: &str = include_str!("../../../docs/guide.md");
+// A copy of `docs/guide.md`: a published crate holds nothing from outside its folder.
+const GUIDE: &str = include_str!("../guide.md");
 
 /// Something of the API that can be looked for.
 #[derive(Default)]
@@ -558,6 +559,16 @@ pub trait Screen: Sized {
         assert!(
             found.contains("Item::set_block  [called as this.base() in an override]"),
             "{found}"
+        );
+    }
+
+    #[test]
+    fn the_copy_of_the_guide_is_current() {
+        let original = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/guide.md");
+        assert_eq!(
+            fs::read_to_string(original).unwrap(),
+            GUIDE,
+            "copy docs/guide.md to crates/vsferris-cli/guide.md"
         );
     }
 
