@@ -83,7 +83,8 @@ game ◀── Glue.g.cs method or host/*.cs  ◀────── import ─�
 | 8 characters read from the game | 40 ns | 60 ns |
 | 8 characters passed to the game | 5 ns | 15 ns |
 | `format!` of a short string | 20 ns | 75 ns |
-| `HashMap` insert and look up | 5 ns | 19 ns |
+| `HashMap` insert and look up | 5 ns | 17 ns |
+| The same with `FastMap` (ADR 0054) | 5 ns | 8 ns |
 | The game calling an override | 2 ns | 25 ns |
 | One element of a game list | 2 ns | 27 ns |
 | Ten entities found and looped over | 180 ns | 370 ns |
