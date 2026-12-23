@@ -9,6 +9,7 @@ mod doctor;
 mod game;
 mod glue;
 mod locate;
+mod picker;
 mod reference;
 mod run;
 mod scaffold;
