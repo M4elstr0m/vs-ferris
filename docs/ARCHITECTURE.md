@@ -4,7 +4,7 @@
 
 ```
 game DLLs + XML docs ──crates/vsferris/bindgen (.NET, run by build.rs)──▶ OUT_DIR/
-    bindings.rs   the Rust API
+    bindings.rs   the Rust API (its code is in bindings/*.rs, ADR 0059)
     imports.txt, exports.txt, check.rs   everything that can be bound, for `just bindings`
     coverage.md   what is bound and what is not, with reasons
     members.txt   each import and export with its Rust name, and what is obsolete (ADR 0045)
