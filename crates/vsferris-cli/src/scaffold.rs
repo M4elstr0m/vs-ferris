@@ -11,6 +11,7 @@ use anyhow::{Context, Result, bail, ensure};
 use clap::ValueEnum;
 
 use crate::picker::{self, Choice};
+use crate::update;
 
 const TOOL_DIR: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -279,10 +280,14 @@ fn write_project(folder: &Path, id: &str, template: Template) -> Result<()> {
 fn sdk_dependency(tool: &Path) -> Result<String> {
     let installed_from = tool.display().to_string().replace('\\', "/");
     if installed_from.contains("/registry/src/") {
-        return Ok(format!("\"{}\"", env!("CARGO_PKG_VERSION")));
+        return Ok(format!("\"={}\"", env!("CARGO_PKG_VERSION")));
     }
     if installed_from.contains("/git/checkouts/") {
-        return Ok(format!("{{ git = \"{}\" }}", env!("CARGO_PKG_REPOSITORY")));
+        // The API has to be the one this tool was built with, not whatever is newest.
+        let pin = update::revision_of(&installed_from)
+            .map_or_else(String::new, |commit| format!(", rev = \"{commit}\""));
+        let repository = env!("CARGO_PKG_REPOSITORY");
+        return Ok(format!("{{ git = \"{repository}\"{pin} }}"));
     }
     let checkout = tool
         .join("../vsferris")
@@ -306,9 +311,13 @@ mod tests {
     #[test]
     fn mods_depend_on_the_api_the_way_the_tool_was_installed() {
         let registry = Path::new("/home/a/.cargo/registry/src/index/vsferris-cli-0.1.0");
-        assert_eq!(sdk_dependency(registry).unwrap(), "\"0.1.0\"");
+        assert_eq!(sdk_dependency(registry).unwrap(), "\"=0.1.0\"");
         let git = Path::new("/home/a/.cargo/git/checkouts/vs-ferris/abc/crates/vsferris-cli");
-        assert!(sdk_dependency(git).unwrap().starts_with("{ git = "));
+        let pinned = sdk_dependency(git).unwrap();
+        assert!(
+            pinned.starts_with("{ git = ") && pinned.ends_with(", rev = \"abc\" }"),
+            "{pinned}"
+        );
         let checkout = sdk_dependency(Path::new(TOOL_DIR)).unwrap();
         assert!(checkout.starts_with("{ path = "));
     }
