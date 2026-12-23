@@ -124,3 +124,48 @@ fn every_override_builds() {
     let game = game::install_dir().expect("the game");
     build::build(&work, &game, build::Purpose::Release).expect("every override builds into a mod");
 }
+
+// `cargo test` does not run the examples of the generated documentation.
+#[test]
+#[ignore = "needs a Vintage Story install and several minutes"]
+fn every_example_compiles() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let sdk = root.join("crates/vsferris").display().to_string();
+    let work = root.join("target/every-example");
+    fs::create_dir_all(work.join("src")).expect("the folder is made");
+    fs::write(
+        work.join("Cargo.toml"),
+        format!(
+            "[package]\nname = \"everyexample\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n\
+             [dependencies]\nvsferris = {{ path = \"{}\" }}\n\n[workspace]\n",
+            sdk.replace('\\', "/")
+        ),
+    )
+    .expect("the manifest is written");
+
+    let mut source = String::from("#![allow(dead_code, unused)]\n");
+    let examples = fs::read_dir(root.join("crates/vsferris/bindgen/examples"))
+        .expect("the examples are there");
+    for (number, example) in examples.enumerate() {
+        let path = example.expect("an example").path();
+        let _ = writeln!(source, "\n// {}\nmod example{number} {{", path.display());
+        for line in fs::read_to_string(&path).expect("readable").lines() {
+            // rustdoc hides these lines but compiles them.
+            let shown = line.strip_prefix("# ").unwrap_or(line);
+            let _ = writeln!(source, "{}", if shown == "#" { "" } else { shown });
+        }
+        source.push_str("}\n");
+    }
+    fs::write(work.join("src/lib.rs"), source).expect("the examples are written");
+
+    let status = std::process::Command::new("cargo")
+        .args(["check", "--target", "wasm32-wasip1"])
+        .current_dir(&work)
+        .env("CARGO_TARGET_DIR", work.join("target"))
+        .status()
+        .expect("cargo runs");
+    assert!(
+        status.success(),
+        "an example of the documentation does not compile"
+    );
+}

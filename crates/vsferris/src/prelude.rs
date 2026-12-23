@@ -26,7 +26,7 @@ pub use crate::api::common::{
     EntityPlayer, EntitySelection, Item, ItemSlot, ItemStack, ModSystem, Player,
     TextCommandCallingArgs, TextCommandResult, World,
 };
-pub use crate::api::common::{AppSide, ChatType, HandHandling};
+pub use crate::api::common::{AppSide, ChatType, HandHandling, SoundType};
 pub use crate::api::common::{
     BlockBehavior, BlockEntityBehavior, CollectibleBehavior, CollectibleObject, DamageSource,
     DamageType, DespawnReason, EnumDamageSource, Handling, InteractMode,
