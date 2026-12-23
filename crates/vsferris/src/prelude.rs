@@ -3,7 +3,7 @@
 
 //! What most mods use; `use vsferris::prelude::*;`.
 
-pub use crate::collections::{List, Map, Set};
+pub use crate::collections::{FastMap, FastSet, List, Map, Set};
 pub use crate::math::{BlockPos, Vec3d, Vec3f, Vec3i};
 pub use crate::network::Channel;
 pub use crate::testing::{Test, TestPlayer};

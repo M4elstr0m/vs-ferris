@@ -144,6 +144,15 @@ public sealed class BenchCs : ModSystem
                 sink += map[(i * 7) % 1000 % (i + 1)];
             }
         });
+        Both(report, computation, "the same with a FastMap", 100_000, count =>
+        {
+            var map = new Dictionary<int, int>();
+            for (var i = 0; i < count; i++)
+            {
+                map[i % 1000] = i;
+                sink += map[(i * 7) % 1000 % (i + 1)];
+            }
+        });
         Both(report, computation, "sort, per number", 100_000, count =>
         {
             var values = new int[1000];

@@ -61,6 +61,7 @@ impl Horn {
 - State of a class goes in `Cell` or `RefCell` fields; `#[derive(Saved)]` keeps them in the save.
 - Assets are in `assets/$id/`. Texts go in `assets/$id/lang/en.json` and are read with `t!("key", values)`; a key that is not there does not compile. A command description or hot key name without spaces is a key too.
 - The standard library works, except threads and sockets; use `vsferris::background` for heavy work.
+- `FastMap` and `FastSet` are `HashMap` and `HashSet` with a much faster hash, made with `::default()`. Use them for ids and positions; keep `HashMap` for keys a player can type.
 
 ## Working method
 

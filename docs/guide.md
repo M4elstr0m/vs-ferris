@@ -523,6 +523,26 @@ std::fs::write(folder.join("ledger.txt"), "opened\n")?;
 
 `std::thread::spawn` and `std::net` do not: use `background` for work on other cores, and reflection for .NET's networking.
 
+### Maps and sets
+
+`HashMap` and `HashSet` work as in any Rust program. Their hash is slow on purpose, so that someone choosing the keys cannot make them all land in the same place and stall your server. Where nobody can choose them, `FastMap` and `FastSet` are the same types with a cheap hash, at less than half the time per lookup:
+
+```rust
+let mut hits: FastMap<i64, u32> = FastMap::default();
+*hits.entry(entity.entity_id()).or_default() += 1;
+
+let mut visited: FastSet<BlockPos> = FastSet::default();
+visited.insert(BlockPos::new(1, 2, 3));
+```
+
+| Keys | Use |
+|---|---|
+| Entity ids, block positions, codes from your own files | `FastMap`, `FastSet` |
+| Chat words, command arguments, names players give things, anything a client sends | `HashMap`, `HashSet` |
+| A dictionary or set the game reads or writes | `Map`, `Set`, which are the C# ones |
+
+`FastMap` and `FastSet` are made with `default()`, not `new()`. Like any Rust map they do not keep an order; `BTreeMap` keeps keys sorted.
+
 ## Rules to know
 
 - One lock guards your mod: calls from the game's other threads wait their turn.

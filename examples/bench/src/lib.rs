@@ -114,6 +114,13 @@ fn run(request: &ITreeAttribute) {
                 black_box(map[&((i * 7) % 1000 % (i + 1))]);
             }
         }),
+        "the same with a FastMap" => measure(passes, count, |count| {
+            let mut map = FastMap::default();
+            for i in 0..count {
+                map.insert(i % 1000, i);
+                black_box(map[&((i * 7) % 1000 % (i + 1))]);
+            }
+        }),
         "sort, per number" => measure(passes, count, |count| {
             let mut values = vec![0i32; 1000];
             for round in 0..(count / 1000) as i32 {

@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 M4elstr0m
 
-//! C# collections, used in place: changes are seen by the game.
+//! C# collections, used in place: changes are seen by the game. Beside them, [`FastMap`] and
+//! [`FastSet`] are Rust's own map and set with a cheaper hash.
 
 use std::borrow::Borrow;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::marker::PhantomData;
 use std::ops::Deref;
+
+use rustc_hash::FxBuildHasher;
 
 use crate::rt::{Arg, ArgValue, Is, Object, ObjectType, OptionSlot, rt_import, str_parts};
 
@@ -102,6 +106,52 @@ fn create<T: ObjectType>(kind: i32, key: &'static str, value: &'static str) -> T
     let handle = unsafe { host(kind, key.0, key.1, value.0, value.1) };
     crate::rt::required(handle, "new collection")
 }
+
+/// A [`HashMap`] with a much cheaper hash, for keys a player cannot choose.
+///
+/// It has every method of `HashMap`, and is made with `FastMap::default()`. Rust's standard
+/// hash is slow on purpose, so that nobody can pick keys that all land in the same place and
+/// stall the server. This one gives that protection up: use it for ids, block positions and
+/// names your mod or the game's files define, and `HashMap` for text a player can type.
+///
+/// It stays in the mod. For a dictionary the game shares, use [`Map`].
+///
+/// # C# equivalent
+///
+/// ```csharp
+/// var hits = new Dictionary<long, int>();
+/// ```
+///
+/// # Examples
+///
+/// ```no_run
+/// use vsferris::prelude::*;
+///
+/// let mut hits: FastMap<i64, u32> = FastMap::default();
+/// *hits.entry(42).or_default() += 1;
+/// ```
+pub type FastMap<K, V> = HashMap<K, V, FxBuildHasher>;
+
+/// A [`HashSet`] with a much cheaper hash, for values a player cannot choose.
+///
+/// It has every method of `HashSet`, and is made with `FastSet::default()`. When to use it is
+/// as for [`FastMap`]. For a set the game shares, use [`Set`].
+///
+/// # C# equivalent
+///
+/// ```csharp
+/// var visited = new HashSet<BlockPos>();
+/// ```
+///
+/// # Examples
+///
+/// ```no_run
+/// use vsferris::prelude::*;
+///
+/// let mut visited: FastSet<BlockPos> = FastSet::default();
+/// let new = visited.insert(BlockPos::new(1, 2, 3));
+/// ```
+pub type FastSet<T> = HashSet<T, FxBuildHasher>;
 
 /// A C# list, array or other sequence.
 pub struct List<T>(Object, PhantomData<T>);

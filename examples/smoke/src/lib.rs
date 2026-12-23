@@ -94,6 +94,7 @@ impl Smoke {
         check_reflection();
         check_std(&api);
         check_idioms();
+        check_fast_collections();
         check_generics(&api);
         check_native_memory();
         check_patch_kinds();
@@ -362,6 +363,28 @@ fn check_collections() {
         "text changed in place",
         kept.to_vec() == ["Ferris", "Corros", "Cr\u{e9}pe"],
     );
+}
+
+fn check_fast_collections() {
+    let mut hits: FastMap<BlockPos, i32> = FastMap::default();
+    for x in 0..200 {
+        *hits.entry(BlockPos::new(x * 32, 0, 0)).or_default() += x;
+    }
+    check(
+        "a fast map",
+        hits.len() == 200 && hits[&BlockPos::new(64, 0, 0)] == 2,
+    );
+    let names: FastSet<String> = ["Ferris", "Corro", "Ferris"]
+        .into_iter()
+        .map(String::from)
+        .collect();
+    check("a fast set", names.len() == 2 && names.contains("Corro"));
+    let shared: Map<String, i32> = Map::new();
+    let ages: FastMap<String, i32> = [("Ferris".to_owned(), 50)].into_iter().collect();
+    for (name, age) in &ages {
+        shared.insert(name, age);
+    }
+    check("a fast map copied to the game", shared.len() == 1);
 }
 
 // What a C# mod does with .NET, a Rust mod does with its standard library.
