@@ -73,7 +73,9 @@ What a person checks at the game, step by step: [client-test.md](client-test.md)
 - What C# writes into an array passed to a Rust override is not copied back.
 - A renamed `Saved` field starts from its default.
 - `std::thread::spawn` and `std::net` do not work: WASI preview 1 has neither. `background` and reflection replace them.
-- A call to a generic method or type costs about 80 ns, and a type argument the game rejects is only reported when the call runs.
+- A call to a generic method or type goes through reflection: 40 to 330 ns, 20 to 50 times C#. A type argument the game rejects is only reported when the call runs.
+- A very large function, inlining included, runs up to 5 times slower than the same code split up.
+- Entering an override or listener costs about 40 ns, and passing text about 30 ns plus the copy (`just bench`, ADR 0052).
 - A handle held by Rust keeps its C# object alive; a C# object held by the state of its own Rust class is never collected.
 - Some overload names are long.
 - The first build of the API takes about a minute; `engine` adds more and is off by default.

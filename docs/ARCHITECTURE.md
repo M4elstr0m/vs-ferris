@@ -70,22 +70,27 @@ game ◀── Glue.g.cs method or host/*.cs  ◀────── import ─�
 
 ## Cost
 
-Measured with `just bench` on one Linux machine, after the runtime has optimised hot code:
+`just bench` times the same operations in a C# mod and a Rust mod on one server (ADR 0052). On one Linux machine, after the runtime has optimised hot code, one call costs about:
 
-| Call | About |
-|---|---|
-| Rust arithmetic and memory access, one loop turn | 1 ns |
-| Reading a game property | under 5 ns |
-| An object returned and dropped | 10 ns |
-| Block id at a position | 40 ns |
-| The game calling a Rust override | 30 ns |
-| A list element read | 30 ns |
-| A method of a generic type | 80 ns |
-| A string returned (`ItemStack.GetName`, including the game's lookup) | 150 ns |
-| A saved number, `bool` or `String` | 10 ns |
-| A saved field of another type, as JSON | from 40 ns (250 ns for ten short strings) |
+| Operation | C# | Rust |
+|---|--:|--:|
+| One turn of an arithmetic loop | 1 ns | 1 ns |
+| Reading a game property | 4 ns | 4 ns |
+| Block id at a position | 35 ns | 40 ns |
+| An object returned and dropped | 3 ns | 7 ns |
+| A position returned | 5 ns | 17 ns |
+| 8 characters read from the game | 35 ns | 90 ns |
+| 8 characters passed to the game | 5 ns | 35 ns |
+| `format!` of a short string | 17 ns | 100 ns |
+| `HashMap` insert and look up | 5 ns | 20 ns |
+| The game calling an override | 2 ns | 40 ns |
+| A list element read | 2 ns | 40 ns |
+| A method of a generic type | 2 ns | 90 ns |
+| A generic method, such as `behavior_as` | 10 ns | 330 ns |
 
-In the first seconds of a server, before .NET has recompiled hot code, the same calls cost up to ten times more.
+Text and arrays cost more the longer they are, since they are copied, and C# often passes a reference. A very large function runs several times slower than the same code split up: .NET optimises a huge method less, and a Rust function with much inlined into it translates to one. In the first seconds of a server, before .NET has recompiled hot code, the same calls cost up to ten times more.
+
+A saved number, `bool` or `String` costs about 15 ns; a saved field of another type travels as JSON, 300 ns for ten short strings.
 
 ## Debugging
 
