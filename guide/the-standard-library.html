@@ -34,7 +34,7 @@
             const path_to_root = "../";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-0ef50b06.js";
+            window.path_to_searchindex_js = "../searchindex-e0bd7d00.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-20425132.js"></script>
@@ -182,6 +182,26 @@
 std::fs::write(folder.join("ledger.txt"), "opened\n")?;</code></pre>
 <p><code>std::fs</code>, <code>std::time</code>, <code>std::thread::sleep</code>, <code>std::env::var</code>, <code>println!</code> and <code>eprintln!</code> (to the game’s log) behave as their .NET counterparts do, with the game’s own rights: a mod can touch any file the game can. Crates that stick to these work.</p>
 <p><code>std::thread::spawn</code> and <code>std::net</code> do not: use <code>background</code> for work on other cores, and reflection for .NET’s networking.</p>
+<h2 id="maps-and-sets"><a class="header" href="#maps-and-sets">Maps and sets</a></h2>
+<p><code>HashMap</code> and <code>HashSet</code> work as in any Rust program. Their hash is slow on purpose, so that someone choosing the keys cannot make them all land in the same place and stall your server. Where nobody can choose them, <code>FastMap</code> and <code>FastSet</code> are the same types with a cheap hash, at less than half the time per lookup:</p>
+<pre><code class="language-rust">let mut hits: FastMap&lt;i64, u32&gt; = FastMap::default();
+*hits.entry(entity.entity_id()).or_default() += 1;
+
+let mut visited: FastSet&lt;BlockPos&gt; = FastSet::default();
+visited.insert(BlockPos::new(1, 2, 3));</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Keys</th><th>Use</th></tr>
+</thead>
+<tbody>
+<tr><td>Entity ids, block positions, codes from your own files</td><td><code>FastMap</code>, <code>FastSet</code></td></tr>
+<tr><td>Chat words, command arguments, names players give things, anything a client sends</td><td><code>HashMap</code>, <code>HashSet</code></td></tr>
+<tr><td>A dictionary or set the game reads or writes</td><td><code>Map</code>, <code>Set</code>, which are the C# ones</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>FastMap</code> and <code>FastSet</code> are made with <code>default()</code>, not <code>new()</code>. Like any Rust map they do not keep an order; <code>BTreeMap</code> keeps keys sorted.</p>
 
                     </main>
 

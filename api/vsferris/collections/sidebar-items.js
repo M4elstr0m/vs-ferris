@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["Iter","List","Map","Set"]};
+window.SIDEBAR_ITEMS = {"struct":["Iter","List","Map","Set"],"type":["FastMap","FastSet"]};
