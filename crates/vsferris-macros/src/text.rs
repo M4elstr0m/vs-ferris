@@ -61,18 +61,21 @@ pub fn lookup(key: &str, given: usize, span: Span) -> syn::Result<Text> {
     Ok(Text { key: full, files })
 }
 
-/// What the game shows for `what`: text with a space in it is a sentence, and anything else is a
-/// key of the language files. Returns it with the files to watch.
-pub fn label(written: &LitStr, what: &str) -> syn::Result<(LitStr, Vec<String>)> {
+/// The key the game shows `what` from, with its domain and the files to watch. It is always a key
+/// of the language files, never the text itself.
+pub fn label(written: &LitStr, what: &str, like: &str) -> syn::Result<(LitStr, Vec<String>)> {
     let value = written.value();
+    let explain = |why: &str| {
+        syn::Error::new(
+            written.span(),
+            format!("{why}{what} is a key of assets/<modid>/lang/en.json, such as \"{like}\""),
+        )
+    };
     if value.is_empty() || value.contains(char::is_whitespace) {
-        return Ok((written.clone(), Vec::new()));
+        return Err(explain("this is the text itself: "));
     }
     let text = lookup(&value, 0, written.span()).map_err(|error| {
-        syn::Error::new(
-            error.span(),
-            format!("{error} ({what} without spaces is a key of the language file)"),
-        )
+        syn::Error::new(error.span(), format!("{error}: {}", explain("")))
     })?;
     Ok((LitStr::new(&text.key, written.span()), text.files))
 }

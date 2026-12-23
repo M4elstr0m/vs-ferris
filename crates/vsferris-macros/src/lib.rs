@@ -102,7 +102,7 @@ pub fn every(arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// A chat command, on a free function or a method of a `ModSystem`.
 ///
 /// ```ignore
-/// #[vsferris::command("give-conch", "Hands out conches", privilege = "give")]
+/// #[vsferris::command("give-conch", "give-conch-cmd-desc", privilege = "give")]
 /// fn conches(caller: ServerPlayer, count: Option<i32>) -> String {
 ///     format!("{} conches for {}", count.unwrap_or(1), caller.name())
 /// }
@@ -112,8 +112,10 @@ pub fn every(arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// `rest`), `i32`, `i64`, `f32`, `f64`, `bool`, or an `Option` of one for an argument that may be
 /// left out. A `ServerPlayer` is whoever typed the command, a `TextCommandCallingArgs` the whole
 /// call. It answers with a `String`, a `Result<String, String>`, a `TextCommandResult` or
-/// nothing. The privilege is `chat` unless said otherwise. A description without spaces, such as
-/// `"command-help"`, is a key of `assets/<modid>/lang/en.json` and is translated.
+/// nothing. The privilege is `chat` unless said otherwise.
+///
+/// The description is a key of `assets/<modid>/lang/en.json`, never the text itself, and a key
+/// that is not there is a compile error.
 #[proc_macro_attribute]
 pub fn command(arguments: TokenStream, item: TokenStream) -> TokenStream {
     hook(Kind::Command, arguments, item)

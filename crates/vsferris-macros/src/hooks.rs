@@ -297,7 +297,7 @@ struct Command {
 
 impl Parse for Command {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let usage = "expected `#[command(\"name\", \"description\", privilege = \"..\")]`";
+        let usage = "expected `#[command(\"name\", \"description-key\", privilege = \"..\")]`";
         let text = |input: ParseStream| {
             input
                 .parse::<LitStr>()
@@ -402,8 +402,8 @@ fn command(
         description,
         privilege,
     } = command;
-    // A description without spaces is a key of the language files, not a sentence.
-    let (description, watched) = crate::text::label(&description, "a description")?;
+    let like = format!("{}-cmd-desc", name.value());
+    let (description, watched) = crate::text::label(&description, "a command's description", &like)?;
     let privilege = privilege.unwrap_or_else(|| LitStr::new("chat", Span::call_site()));
     let function = &signature.ident;
     let (state, call) = match owner {

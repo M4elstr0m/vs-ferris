@@ -51,7 +51,7 @@ fn greet(player: ServerPlayer) {
     player.tell(&t!("welcome", player.name()));
 }
 
-#[vsferris::command("where", "Says where you stand")]
+#[vsferris::command("where", "where-cmd-desc")]
 fn whereabouts(caller: ServerPlayer) -> String {
     match caller.entity() {
         Some(entity) => format!("{:?}", entity.pos().xyz()),
@@ -92,7 +92,7 @@ The parameters of a `#[command]` are what the player types:
 | `i32`, `i64`, `f32`, `f64`, `bool` | a value of that kind |
 | `Option<..>` of one of those | the same, or nothing |
 
-A `ServerPlayer` is whoever typed it, and a `TextCommandCallingArgs` the whole call. The answer is a `String`, a `Result<String, String>` whose error shows as a failure, a `TextCommandResult`, or nothing. The privilege is `chat` unless `privilege = ".."` says otherwise, and a description without spaces, such as `"command-help"`, is a key of the language file.
+A `ServerPlayer` is whoever typed it, and a `TextCommandCallingArgs` the whole call. The answer is a `String`, a `Result<String, String>` whose error shows as a failure, a `TextCommandResult`, or nothing. The privilege is `chat` unless `privilege = ".."` says otherwise, and the description is a key of the language file, never the text itself.
 
 ## State
 
@@ -111,7 +111,7 @@ impl Tour {
         self.broken.set(self.broken.get() + 1);
     }
 
-    #[command("broken", "command-broken")]
+    #[command("broken", "broken-cmd-desc")]
     fn report(&self) -> String {
         t!("broken", self.broken.get())
     }

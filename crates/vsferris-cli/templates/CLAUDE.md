@@ -36,7 +36,7 @@ fn greet(player: ServerPlayer) {
     player.tell(&t!("greeting", player.name()));
 }
 
-#[vsferris::command("heal", "command-heal")]
+#[vsferris::command("heal", "heal-cmd-desc")]
 fn heal(player: ServerPlayer, amount: Option<i32>) -> String {
     t!("healed", player.name(), amount.unwrap_or(1))
 }

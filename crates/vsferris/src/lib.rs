@@ -16,7 +16,7 @@
 //!     player.tell(&format!("Hello, {}!", player.name()));
 //! }
 //!
-//! #[vsferris::command("where", "Says where you stand")]
+//! #[vsferris::command("where", "where-cmd-desc")]
 //! fn whereabouts(player: ServerPlayer) -> String {
 //!     match player.entity() {
 //!         Some(entity) => format!("{:?}", entity.pos().xyz()),

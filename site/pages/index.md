@@ -15,13 +15,21 @@ fn greet(player: ServerPlayer) {
     player.tell(&t!("greeting", player.name()));
 }
 
-#[vsferris::command("hello", "Says hello")]
+#[vsferris::command("hello", "hello-cmd-desc")]
 fn hello() -> String {
     t!("hello-world")
 }
 ```
 
-There is nothing to register and no class to write. The texts come from the mod's language file, as in any Vintage Story mod.
+There is nothing to register and no class to write. Texts are keys of the mod's `assets/<modid>/lang/en.json`, as in any Vintage Story mod, and a missing key is a compile error:
+
+```json
+{
+  "greeting": "Hello, {0}!",
+  "hello-world": "Hello, world!",
+  "hello-cmd-desc": "Says hello"
+}
+```
 
 What you build is an **ordinary mod zip**. Players put it in their `Mods` folder like any other; they need neither Rust nor vs-ferris.
 

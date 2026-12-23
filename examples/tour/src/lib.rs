@@ -17,7 +17,7 @@ fn greet(player: ServerPlayer) {
     player.tell(&t!("welcome", player.name()));
 }
 
-#[vsferris::command("where", "Says where you stand")]
+#[vsferris::command("where", "where-cmd-desc")]
 fn whereabouts(caller: ServerPlayer) -> String {
     match caller.entity() {
         Some(entity) => format!("{:?}", entity.pos().xyz()),
@@ -51,12 +51,12 @@ impl Tour {
         self.broken.set(self.broken.get() + 1);
     }
 
-    #[command("broken", "command-broken")]
+    #[command("broken", "broken-cmd-desc")]
     fn report(&self) -> String {
         t!("broken", self.broken.get())
     }
 
-    #[command("shout", "Tells everyone", privilege = "announce")]
+    #[command("shout", "shout-cmd-desc", privilege = "announce")]
     fn shout(&self, times: Option<i32>, rest: String) -> Result<String, String> {
         let Some(api) = server_api() else {
             return Err("no server".into());

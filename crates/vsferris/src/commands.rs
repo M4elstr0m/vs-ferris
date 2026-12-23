@@ -25,7 +25,7 @@
 //! ```rust,no_run,standalone_crate
 //! use vsferris::prelude::*;
 //!
-//! #[vsferris::command("heal", "Heals you", privilege = "controlserver")]
+//! #[vsferris::command("heal", "heal-cmd-desc", privilege = "controlserver")]
 //! fn heal(player: ServerPlayer, amount: Option<i32>) -> Result<String, String> {
 //!     let entity = player.entity().ok_or("you have no body")?;
 //!     let health = entity

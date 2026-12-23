@@ -23,7 +23,7 @@
 //!     squashed: Cell<u32>,
 //! }
 //!
-//! #[vsferris::screen(key = J, name = "Bug tracker")]
+//! #[vsferris::screen(key = J, name = "tracker-key-name")]
 //! impl Tracker {
 //!     fn view(&self) -> Panel {
 //!         Panel::new()
