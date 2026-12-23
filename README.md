@@ -52,6 +52,8 @@ async fn a_player_is_greeted_and_says_hello(test: Test) {
 - .NET 10 SDK
 - [just](https://github.com/casey/just) (optional)
 
+Developed and tested on Linux. Windows and macOS are untested.
+
 Set `VINTAGE_STORY` to the game's install folder if it is not found automatically. The API is generated from that install, so the game is needed to build.
 
 ## Install
