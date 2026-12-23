@@ -246,11 +246,6 @@ pub fn saved(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// A text of the mod's language files, with its arguments: `t!("greeting", player.name())`.
-///
-/// A key without a domain is the mod's own, and is looked up in `assets/<modid>/lang/en.json`
-/// while compiling: a key that is not there, or a text that takes more arguments than are given,
-/// is an error.
 #[doc(hidden)]
 #[proc_macro]
 pub fn __override_call(input: TokenStream) -> TokenStream {
@@ -259,6 +254,11 @@ pub fn __override_call(input: TokenStream) -> TokenStream {
         .into()
 }
 
+/// A text of the mod's language files, with its arguments: `t!("greeting", player.name())`.
+///
+/// A key without a domain is the mod's own, and is looked up in `assets/<modid>/lang/en.json`
+/// while compiling: a key that is not there, or a text that takes more arguments than are given,
+/// is an error.
 #[proc_macro]
 pub fn t(input: TokenStream) -> TokenStream {
     data::translate(input.into())
@@ -317,7 +317,8 @@ pub fn test(arguments: TokenStream, item: TokenStream) -> TokenStream {
         #function
         #[allow(unexpected_cfgs)]
         const _: () = {
-            #[cfg(vsferris_test)]
+            // The editor sets `rust_analyzer`, and would otherwise grey the test out.
+            #[cfg(any(vsferris_test, rust_analyzer))]
             #[unsafe(export_name = ::core::concat!(#prefix, ::core::module_path!(), "::", ::core::stringify!(#name)))]
             extern "C" fn shim() -> i32 {
                 ::vsferris::testing::step(#limit, |test| {

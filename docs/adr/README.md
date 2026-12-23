@@ -61,3 +61,4 @@ Each record has: status, date, context, decision, consequences.
 | [0053](0053-the-runtime-is-tuned-to-the-benchmark.md) | The runtime is tuned to the benchmark |
 | [0054](0054-fast-maps-are-chosen-by-name.md) | Fast maps are chosen by name |
 | [0055](0055-common-methods-have-chosen-names.md) | Common methods have chosen names |
+| [0056](0056-text-keys-are-left-to-the-compiler-in-editors.md) | Text keys are left to the compiler in editors |

@@ -115,6 +115,7 @@ pub mod network;
 pub mod patch;
 pub mod prelude;
 pub mod reflect;
+#[doc(hidden)]
 pub mod rt;
 pub mod saved;
 pub mod screens;
