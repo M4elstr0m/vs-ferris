@@ -19,6 +19,16 @@ use delegates::Delegates;
 
 pub use classes::test_export;
 
+/// The names under which a mod's classes are known to the game.
+pub fn registered_names(interface: &Interface) -> Result<Vec<String>> {
+    let exports: Vec<(String, &str)> = interface
+        .exports
+        .iter()
+        .map(|name| (String::new(), name.as_str()))
+        .collect();
+    classes::names(&exports)
+}
+
 /// The source of `Glue.g.cs`.
 pub fn generate(interface: &Interface, namespace: &str) -> Result<String> {
     let mut delegates = Delegates::default();

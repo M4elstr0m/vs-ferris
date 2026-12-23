@@ -111,14 +111,17 @@ pub fn upgrade() -> Result<()> {
         );
     }
     println!("Installing vsferris {tag} (this is {CURRENT})");
-    let replaced = set_aside()?;
-    let installed = Command::new("cargo")
+    // Found before the program is renamed.
+    let program = std::env::current_exe()?;
+    let mut cargo = Command::new("cargo");
+    cargo
         .args(["install", "vsferris-cli", "--locked", "--force"])
-        .args(["--git", REPOSITORY, "--tag", &tag])
-        // The git command knows the user's credentials, which a private repository needs.
-        .env("CARGO_NET_GIT_FETCH_WITH_CLI", "true")
-        .status()
-        .context("cannot run cargo");
+        .args(["--git", REPOSITORY, "--tag", &tag]);
+    if let Some(root) = install_root(&program) {
+        cargo.arg("--root").arg(root);
+    }
+    let replaced = set_aside()?;
+    let installed = cargo.status().context("cannot run cargo");
     if !matches!(&installed, Ok(status) if status.success())
         && let Some((old, new)) = &replaced
     {
@@ -161,6 +164,15 @@ fn other_pin(manifest: &str, ours: &str) -> Option<String> {
     })
 }
 
+// The `--root` this program was installed with, or Cargo's own folder, so that an upgrade
+// replaces it rather than installing a second one.
+fn install_root(program: &Path) -> Option<&Path> {
+    let folder = program.parent()?;
+    (folder.file_name()? == "bin")
+        .then(|| folder.parent())
+        .flatten()
+}
+
 // Windows does not let a running program be overwritten, only renamed.
 fn set_aside() -> Result<Option<(PathBuf, PathBuf)>> {
     if !cfg!(windows) {
@@ -183,7 +195,7 @@ fn latest_release() -> Result<String> {
         .strip_prefix("https://github.com/")
         .context("the repository is not on GitHub")?;
     let path = format!("repos/{project}/releases/latest");
-    // `gh` carries the user's login, which is the only way to see a private repository.
+    // `gh` carries the user's login, for a fork that is private or a machine GitHub limits.
     let answer = output(Command::new("curl").args([
         "--fail",
         "--silent",
@@ -285,6 +297,15 @@ mod tests {
                 .contains("rev = \"def5678\"")
         );
         assert!(other_pin("vsferris = { path = \"../vsferris\" }", "def5678").is_none());
+    }
+
+    #[test]
+    fn an_upgrade_goes_where_the_tool_is() {
+        assert_eq!(
+            install_root(Path::new("/opt/tools/bin/vsferris")),
+            Some(Path::new("/opt/tools"))
+        );
+        assert_eq!(install_root(Path::new("/opt/tools/vsferris")), None);
     }
 
     #[test]

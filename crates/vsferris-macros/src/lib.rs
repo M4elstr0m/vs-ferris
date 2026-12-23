@@ -3,14 +3,17 @@
 
 //! The attributes of `vsferris`; use them through that crate.
 
+mod call;
 mod class;
 mod data;
 mod hooks;
+mod relaxed;
 mod screen;
+mod text;
 
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{ItemFn, ItemImpl, ItemStruct, Path, parse_macro_input};
+use syn::{Item, ItemFn, ItemImpl, ItemStruct, Path, parse_macro_input};
 
 use hooks::Kind;
 
@@ -19,8 +22,13 @@ use hooks::Kind;
 /// A method that takes `&self` and has the name of a C# member overrides it. Declare
 /// `this: &Block` as the first argument to receive the C# object, or leave it out. A function
 /// named `new` receives the arguments of the C# constructor; without one the type must implement
-/// `Default`. Every other method is the mod's own; mark it `#[helper]` if its name is close to
-/// that of an overridable one.
+/// `Default`. A method of the mod's own is marked `#[helper]`, or goes in a plain `impl` block:
+/// any other name is an error.
+///
+/// An override takes the parameters it uses, by the names the game gives them, or all of them in
+/// order under any names. A type that overrides nothing can carry the attribute itself:
+/// `#[class(BlockEntity)] struct Counter { ... }`. Overrides are only found in an `impl` block that
+/// has the attribute.
 ///
 /// Blocks, items, entities, block entities, behaviors and AI tasks are registered with the game
 /// under the type's name, or under what `#[class(Block, name = "Lantern")]` says.
@@ -30,12 +38,17 @@ use hooks::Kind;
 #[proc_macro_attribute]
 pub fn class(arguments: TokenStream, item: TokenStream) -> TokenStream {
     let arguments = parse_macro_input!(arguments as class::Arguments);
-    let block = parse_macro_input!(item as ItemImpl);
     let base = match arguments.base {
         Some(path) => class::last_segment(path),
         None => quote::format_ident!("Object"),
     };
-    class::expand(block, &base, true, arguments.name).into()
+    match parse_macro_input!(item as Item) {
+        Item::Impl(block) => class::expand(block, &base, true, arguments.name).into(),
+        Item::Struct(item) => class::declare(&item, &base, arguments.name).into(),
+        other => syn::Error::new_spanned(other, "expected `impl Type` or `struct Type`")
+            .to_compile_error()
+            .into(),
+    }
 }
 
 /// Implements a C# interface: `#[implements(Renderer)] impl Outline { ... }`.
@@ -99,8 +112,8 @@ pub fn every(arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// `rest`), `i32`, `i64`, `f32`, `f64`, `bool`, or an `Option` of one for an argument that may be
 /// left out. A `ServerPlayer` is whoever typed the command, a `TextCommandCallingArgs` the whole
 /// call. It answers with a `String`, a `Result<String, String>`, a `TextCommandResult` or
-/// nothing. The privilege is `chat` unless said otherwise, and a description such as
-/// `"modid:key"` is translated.
+/// nothing. The privilege is `chat` unless said otherwise. A description without spaces, such as
+/// `"command-help"`, is a key of `assets/<modid>/lang/en.json` and is translated.
 #[proc_macro_attribute]
 pub fn command(arguments: TokenStream, item: TokenStream) -> TokenStream {
     hook(Kind::Command, arguments, item)
@@ -174,7 +187,18 @@ pub fn saved(item: TokenStream) -> TokenStream {
 }
 
 /// A text of the mod's language files, with its arguments: `t!("greeting", player.name())`.
-/// A key without a domain is the mod's own.
+///
+/// A key without a domain is the mod's own, and is looked up in `assets/<modid>/lang/en.json`
+/// while compiling: a key that is not there, or a text that takes more arguments than are given,
+/// is an error.
+#[doc(hidden)]
+#[proc_macro]
+pub fn __override_call(input: TokenStream) -> TokenStream {
+    call::expand(input.into())
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
+}
+
 #[proc_macro]
 pub fn t(input: TokenStream) -> TokenStream {
     data::translate(input.into())

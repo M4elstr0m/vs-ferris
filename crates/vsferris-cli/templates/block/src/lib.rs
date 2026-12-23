@@ -31,12 +31,10 @@ impl Counter {
 
 /// What each placed block remembers, kept in the save.
 #[derive(Default, Saved)]
+#[vsferris::class(BlockEntity)]
 struct Count {
     presses: Cell<i32>,
 }
-
-#[vsferris::class(BlockEntity)]
-impl Count {}
 
 #[vsferris::test]
 async fn each_press_is_counted(test: Test) {

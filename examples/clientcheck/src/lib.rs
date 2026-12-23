@@ -152,12 +152,10 @@ fn report(api: &ClientApi, results: &[(String, bool)]) {
 }
 
 #[derive(Default)]
+#[vsferris::class]
 struct Frames {
     drawn: Rc<Cell<u32>>,
 }
-
-#[vsferris::class]
-impl Frames {}
 
 #[vsferris::implements(Renderer)]
 impl Frames {

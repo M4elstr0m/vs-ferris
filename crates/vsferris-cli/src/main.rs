@@ -12,6 +12,7 @@ mod glue;
 mod locate;
 mod picker;
 mod reference;
+mod relaxed;
 mod run;
 mod scaffold;
 mod update;
@@ -90,7 +91,7 @@ enum Action {
     },
     /// Run the mods' `#[vsferris::test]` functions on a throwaway headless server.
     Test {
-        /// Run only the tests whose name contains this.
+        /// Run only the tests whose name contains this, or test the mod in this folder.
         name: Option<String>,
         /// Mod project folder; may be repeated.
         #[arg(long = "mod", value_name = "FOLDER", default_value = ".")]
@@ -195,15 +196,26 @@ fn run(action: Action) -> Result<()> {
             verbose,
             isolated,
             standard_world,
-        } => run::test(
-            &mods,
-            &run::TestOptions {
-                verbose,
-                filter: name,
-                isolated,
-                standard_world,
-            },
-        ),
+        } => {
+            // `vsferris test mymod` means the folder, as it does for the other commands.
+            let folder = name
+                .as_deref()
+                .map(PathBuf::from)
+                .filter(|folder| folder.join("modinfo.json").is_file());
+            let (mods, filter) = match folder {
+                Some(folder) if mods == [PathBuf::from(".")] => (vec![folder], None),
+                _ => (mods, name),
+            };
+            run::test(
+                &mods,
+                &run::TestOptions {
+                    verbose,
+                    filter,
+                    isolated,
+                    standard_world,
+                },
+            )
+        }
         Action::Install { path, data_path } => {
             let built = build::build(&path, &game::install_dir()?, Purpose::Release)?;
             let mods = data_path.map_or_else(game::data_dir, Ok)?.join("Mods");

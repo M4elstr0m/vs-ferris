@@ -4,7 +4,10 @@
 use proc_macro2::Span;
 use quote::{format_ident, quote, quote_spanned};
 use syn::parse::{Parse, ParseStream};
-use syn::{Attribute, Ident, ImplItem, ImplItemFn, ItemImpl, LitStr, Path, Token, Type};
+use syn::{
+    Attribute, FnArg, Ident, ImplItem, ImplItemFn, ItemImpl, ItemStruct, LitStr, Pat, Path, Token,
+    Type, parse_quote,
+};
 
 use crate::hooks::{self, Kind, Owner, takes_this};
 
@@ -116,12 +119,13 @@ pub fn expand(
             format_ident!("bare")
         };
         let wanted = method_name.to_string();
+        let declared = declared(method, takes_this(&method.sig));
         let check = quote_spanned! {method_name.span()=>
             const _: () = ::vsferris::#dispatch!(@overrides).check(#wanted);
         };
         members.push(quote! {
             #check
-            ::vsferris::#dispatch!(@fn #method_name #mode #self_type, #name, #method_name);
+            ::vsferris::#dispatch!(@fn #method_name #mode #self_type, #name, #method_name, [#(#declared)*]);
         });
     }
 
@@ -169,6 +173,38 @@ pub fn expand(
         #declaration
         #(#members)*
         #(#errors)*
+    }
+}
+
+// The parameters an override names, which are those it receives.
+fn declared(method: &ImplItemFn, takes_this: bool) -> Vec<Ident> {
+    method
+        .sig
+        .inputs
+        .iter()
+        .filter_map(|input| match input {
+            FnArg::Typed(typed) => Some(typed),
+            FnArg::Receiver(_) => None,
+        })
+        .skip(usize::from(takes_this))
+        .map(|typed| match typed.pat.as_ref() {
+            Pat::Ident(pattern) => pattern.ident.clone(),
+            _ => Ident::new("_", proc_macro2::Span::call_site()),
+        })
+        .collect()
+}
+
+/// `#[class(Base)]` on the type itself, for one that overrides nothing.
+pub fn declare(item: &ItemStruct, base: &Ident, name: Option<LitStr>) -> proc_macro2::TokenStream {
+    let ident = &item.ident;
+    if !item.generics.params.is_empty() {
+        return syn::Error::new_spanned(&item.generics, "a class has no generic parameters")
+            .to_compile_error();
+    }
+    let declaration = expand(parse_quote!(impl #ident {}), base, true, name);
+    quote! {
+        #item
+        #declaration
     }
 }
 

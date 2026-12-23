@@ -421,6 +421,13 @@ pub fn test_export(export: &str) -> Option<(u32, &str)> {
     Some((limit.parse().ok()?, name))
 }
 
+pub fn names(exports: &[(String, &str)]) -> Result<Vec<String>> {
+    Ok(parse(exports)?
+        .iter()
+        .map(|(id, class)| class.name_in_game(id).to_owned())
+        .collect())
+}
+
 fn parse(exports: &[(String, &str)]) -> Result<BTreeMap<String, Class>> {
     let mut classes: BTreeMap<String, Class> = BTreeMap::new();
     for (export, name) in exports {

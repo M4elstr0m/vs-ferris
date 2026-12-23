@@ -92,7 +92,7 @@ The parameters of a `#[command]` are what the player types:
 | `i32`, `i64`, `f32`, `f64`, `bool` | a value of that kind |
 | `Option<..>` of one of those | the same, or nothing |
 
-A `ServerPlayer` is whoever typed it, and a `TextCommandCallingArgs` the whole call. The answer is a `String`, a `Result<String, String>` whose error shows as a failure, a `TextCommandResult`, or nothing. The privilege is `chat` unless `privilege = ".."` says otherwise, and a description such as `"mymod:command-help"` is translated.
+A `ServerPlayer` is whoever typed it, and a `TextCommandCallingArgs` the whole call. The answer is a `String`, a `Result<String, String>` whose error shows as a failure, a `TextCommandResult`, or nothing. The privilege is `chat` unless `privilege = ".."` says otherwise, and a description without spaces, such as `"command-help"`, is a key of the language file.
 
 ## State
 
@@ -111,7 +111,7 @@ impl Tour {
         self.broken.set(self.broken.get() + 1);
     }
 
-    #[command("broken", "tour:command-broken")]
+    #[command("broken", "command-broken")]
     fn report(&self) -> String {
         t!("broken", self.broken.get())
     }
@@ -120,7 +120,7 @@ impl Tour {
 
 `#[derive(Saved)]` keeps the fields in the save: of a `ModSystem` with the world, of a `BlockEntity` with its block, of an `EntityBehavior` with its entity. Each field is a `Cell` or a `RefCell`, saved under its own name; `#[saved(skip)]` leaves one out. Numbers, `bool` and `String` are the game's own attributes; other `serde` types are saved as JSON. Methods take `&self` because the game calls back into objects while they run.
 
-- Methods in a `#[class]` block that take `&self` override the member of the game's of the same name. A name close to one it has is reported as a probable typo.
+- Methods in a `#[class]` block that take `&self` override the member of the game's of the same name. A name the class does not have is an error.
 - Your own methods go in a plain `impl` block, or in the same one marked `#[helper]`.
 - `api.system::<Tour>()` gets your mod system from anywhere.
 
@@ -157,6 +157,8 @@ Names are Rust's: no `I` or `Enum` prefix, no `get_` on a getter, words written 
 Any overridable class: behaviors, blocks, items, block entities, entities, AI tasks, GUI dialogs, renderers. The mod registers each with the game under its type's name, which is what the JSON asset says; `#[vsferris::class(Base, name = "other")]` picks another.
 
 - Declare `this: &Base` as the first argument to receive the C# object, or leave it out.
+- An override takes the parameters it uses, by the names the game gives them (`first_event`, `handling`), or all of them in order under any names.
+- A type that overrides nothing carries the attribute itself: `#[vsferris::class(BlockEntity)] struct Counter { .. }`.
 - `this.base().method(..)` calls what you override.
 - `fn new(..)` receives the constructor's arguments; without it the type implements `Default`.
 - `#[vsferris::implements(Renderer)]` adds an interface.
@@ -179,7 +181,7 @@ impl Morale {
             .set((self.fear.get() - delta_time / 30.0).max(0.0));
     }
 
-    fn on_entity_receive_damage(&self, _source: Option<DamageSource>, damage: &mut f32) {
+    fn on_entity_receive_damage(&self, damage: &mut f32) {
         *damage *= 1.0 + self.fear.get();
     }
 
@@ -302,7 +304,7 @@ struct Journal {
     lines: RefCell<Vec<String>>,
 }
 
-#[vsferris::screen(key = J, name = "tour:hotkey-journal")]
+#[vsferris::screen(key = J, name = "hotkey-journal")]
 impl Journal {
     fn view(&self) -> Panel {
         let mut panel = Panel::new().title(t!("journal-title"));

@@ -65,15 +65,8 @@ struct PincerInfo;
 
 #[vsferris::class(CollectibleBehavior)]
 impl PincerInfo {
-    fn held_item_info(
-        &self,
-        slot: Option<ItemSlot>,
-        description: Option<StringBuilder>,
-        _world: World,
-        _with_debug_info: bool,
-    ) {
-        let (Some(stack), Some(description)) =
-            (slot.and_then(|slot| slot.itemstack()), description)
+    fn held_item_info(&self, in_slot: Option<ItemSlot>, dsc: Option<StringBuilder>) {
+        let (Some(stack), Some(description)) = (in_slot.and_then(|slot| slot.itemstack()), dsc)
         else {
             return;
         };

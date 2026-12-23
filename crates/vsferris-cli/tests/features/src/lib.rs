@@ -86,7 +86,7 @@ fn free_beat() {
     FREE_BEATS.set(FREE_BEATS.get() + 1);
 }
 
-#[vsferris::command("features-echo", "features:command-echo")]
+#[vsferris::command("features-echo", "command-echo")]
 fn echo(caller: ServerPlayer, word: String, times: Option<i32>) -> String {
     let said = word.repeat(times.unwrap_or(1).max(0) as usize);
     t!("echoed", caller.name(), said)
@@ -118,6 +118,7 @@ impl Lever {
         true
     }
 
+    #[helper]
     fn pull(&self, world: &World, selection: Option<BlockSelection>) {
         let counter = selection.and_then(|at| world.block_entity::<Counter>(at.position()));
         if let Some(counter) = counter {

@@ -6,7 +6,7 @@ Vintage Story mods are written in C#, with JSON for everything that is data. Tha
 
 **Missing values are visible.** Where the game may hand you nothing, you get an `Option`, and the compiler makes you say what happens then.
 
-**Mistakes show up before the game starts.** An override name that is off by a letter or two is a compile error that names the method you meant, and a wrong parameter list does not compile. `vsferris check` also reads your asset files for syntax errors.
+**Mistakes show up before the game starts.** A method name the class does not have, a parameter the game does not pass, and a text key that is not in your language file are all compile errors. `vsferris check` also reads your asset files for syntax errors and for class names that match nothing.
 
 **Little ceremony.** No project file to maintain, no registration calls, no casts to get at the server API. An event is a function with an attribute.
 

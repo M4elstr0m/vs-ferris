@@ -52,3 +52,4 @@ Each record has: status, date, context, decision, consequences.
 | [0044](0044-names-are-recorded.md) | Rust names are recorded, so that a game update cannot move them |
 | [0045](0045-what-an-update-broke.md) | The tool says what a game update broke |
 | [0046](0046-the-website-is-a-book-and-a-reference.md) | The website is a book with the API reference beside it |
+| [0047](0047-mistakes-stop-at-check.md) | A mod's mistakes stop at `check`, and text keys are checked strings |

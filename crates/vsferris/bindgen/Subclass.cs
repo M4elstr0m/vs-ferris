@@ -472,7 +472,7 @@ internal sealed partial class Emitter
     {
         var attribute = type.Clr.IsInterface ? "implements" : "class";
         var text = new StringBuilder("///\n/// # Overridable in Rust\n///\n");
-        text.Append($"/// With `#[vsferris::{attribute}({type.Rust})]`{(type.Clr.IsInterface ? "" : ", in addition to what the parent class offers")}:\n///\n/// ```text\n");
+        text.Append($"/// With `#[vsferris::{attribute}({type.Rust})]`{(type.Clr.IsInterface ? "" : ", in addition to what the parent class offers")}. Take the parameters you use, by these names:\n///\n/// ```text\n");
         foreach (var member in members)
         {
             text.Append("/// fn ").Append(member.Rust).Append("(&self, this: &").Append(type.Rust);
@@ -760,33 +760,28 @@ internal sealed partial class Emitter
     private void Arm(StringBuilder arms, Member member)
     {
         var tail = Tail(member);
-        arms.Append("    (@fn ").Append(member.Rust).Append(" $mode:ident $t:ty, $id:literal, $at:ident) => {\n        const _: () = {\n");
+        arms.Append("    (@fn ").Append(member.Rust).Append(" $mode:ident $t:ty, $id:literal, $at:ident, [$($declared:tt)*]) => {\n        const _: () = {\n");
         arms.Append("            #[unsafe(export_name = concat!(\"o|\", $id, ").Append(Quote(tail)).Append(", \"|\", ::core::stringify!($mode)))]\n");
         arms.Append("            extern \"C\" fn shim(instance: u32, slots: *mut u64) {\n");
         arms.Append("                unsafe {\n                    $crate::rt::invoke::<$t>(instance, |object| {\n");
         var index = 1;
         var passed = new StringBuilder();
         var writeback = new StringBuilder();
-        var signature = new List<string>();
         for (var i = 0; i < member.Parameters.Count; i++)
         {
             var param = member.Parameters[i];
             var byReference = param.ByRef || param.Out || param.Kind.WritableSpan;
             arms.Append("                        let ").Append(byReference ? "mut " : "").Append('a').Append(i).Append(" = <")
                 .Append(Macro(CallbackArgument(param))).Append(" as $crate::rt::Slot>::load(slots.add(").Append(index).Append("));\n");
-            passed.Append(byReference ? ", &mut a" : ", a").Append(i);
-            signature.Add((byReference ? "&mut " : "") + Macro(CallbackArgument(param)));
+            passed.Append(", ").Append(param.Name).Append(byReference ? " = &mut a" : " = a").Append(i);
             if (byReference) writeback.Append("                        $crate::rt::Slot::store(a").Append(i).Append(", slots.add(").Append(index).Append("));\n");
             index += param.Kind.Width;
         }
         arms.Append("                        ").Append(member.Result.Shape == Shape.Void ? "" : "let result = ")
-            .Append("$crate::__vs_call!($mode, <$t>::$at, object, slots").Append(passed).Append(");\n");
+            .Append("$crate::__private::__override_call!([$($declared)*] $mode, <$t>::$at, object, slots").Append(passed).Append(");\n");
         arms.Append(writeback);
         if (member.Result.Shape != Shape.Void)
             arms.Append("                        $crate::rt::Slot::store(result, slots.add(").Append(index).Append("));\n");
-        arms.Append("                    })\n                }\n            }\n");
-        // Says what the method should look like when it does not.
-        arms.Append("            #[allow(dead_code)]\n            fn signature() {\n                $crate::__vs_signature!($mode, $t, $at, (")
-            .Append(string.Join(", ", signature)).Append("));\n            }\n        };\n    };\n");
+        arms.Append("                    })\n                }\n            }\n        };\n    };\n");
     }
 }

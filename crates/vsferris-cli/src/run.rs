@@ -320,7 +320,8 @@ fn run_tests(
         else {
             break;
         };
-        if report.read(&line) || options.verbose {
+        // The frames of translated code name nothing a mod author wrote.
+        if (report.read(&line) && !line.contains(".GuestModule")) || options.verbose {
             println!("{line}");
         }
         if let Some((name, limit)) = beginning(&line) {
@@ -371,7 +372,9 @@ impl Report {
     fn read(&mut self, line: &str) -> bool {
         // A log line starts with its date; an exception's further lines do not.
         let dated = line.starts_with(|c: char| c.is_ascii_digit());
-        let error = line.contains("[Server Error]") || line.contains("[Server Fatal]");
+        // The game only notes that it cannot find a class an asset asks for.
+        let missing = line.contains("but no such") && line.contains("registered");
+        let error = missing || line.contains("[Server Error]") || line.contains("[Server Fatal]");
         if dated {
             self.inside_error = error;
         }

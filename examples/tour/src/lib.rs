@@ -51,7 +51,7 @@ impl Tour {
         self.broken.set(self.broken.get() + 1);
     }
 
-    #[command("broken", "tour:command-broken")]
+    #[command("broken", "command-broken")]
     fn report(&self) -> String {
         t!("broken", self.broken.get())
     }
@@ -138,7 +138,7 @@ struct Journal {
     lines: RefCell<Vec<String>>,
 }
 
-#[vsferris::screen(key = J, name = "tour:hotkey-journal")]
+#[vsferris::screen(key = J, name = "hotkey-journal")]
 impl Journal {
     fn view(&self) -> Panel {
         let mut panel = Panel::new().title(t!("journal-title"));
@@ -172,11 +172,7 @@ impl Horn {
     fn on_held_interact_start(
         &self,
         this: &Item,
-        _slot: Option<ItemSlot>,
         by_entity: Option<EntityAgent>,
-        _block: Option<BlockSelection>,
-        _entity: Option<EntitySelection>,
-        _first: bool,
         handling: &mut HandHandling,
     ) {
         let Some(blower) = by_entity else { return };
@@ -209,7 +205,7 @@ impl Morale {
             .set((self.fear.get() - delta_time / 30.0).max(0.0));
     }
 
-    fn on_entity_receive_damage(&self, _source: Option<DamageSource>, damage: &mut f32) {
+    fn on_entity_receive_damage(&self, damage: &mut f32) {
         *damage *= 1.0 + self.fear.get();
     }
 
@@ -370,10 +366,8 @@ fn greet_another_mod(api: &ServerApi) {
 
 /// A GUI element of the mod's own, with the callback its C# constructor takes.
 #[derive(Default)]
-struct Toggle;
-
 #[vsferris::class(GuiElementSwitch)]
-impl Toggle {}
+struct Toggle;
 
 #[allow(dead_code)]
 fn a_toggle(api: ClientApi, bounds: ElementBounds) -> GuiElementSwitch {

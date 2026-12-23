@@ -240,16 +240,11 @@ pub fn translate(input: TokenStream) -> syn::Result<TokenStream> {
             "expected `t!(\"key\", ..)`",
         ));
     };
-    let (id, file) = mod_id()?;
-    let key = key.value();
-    let key = if key.contains(':') {
-        key
-    } else {
-        format!("{id}:{key}")
-    };
-    let arguments = arguments.map(|a| quote! { ::vsferris::commands::argument(&(#a)) });
+    let arguments: Vec<Expr> = arguments.collect();
+    let text = crate::text::lookup(&key.value(), arguments.len(), key.span())?;
+    let (key, files) = (text.key, text.files);
     Ok(quote! {{
-        const _: &str = include_str!(#file);
-        ::vsferris::api::config::Lang::get(#key, &[#(#arguments),*])
+        #(const _: &str = include_str!(#files);)*
+        ::vsferris::api::config::Lang::get(#key, &[#(::vsferris::commands::argument(&(#arguments))),*])
     }})
 }

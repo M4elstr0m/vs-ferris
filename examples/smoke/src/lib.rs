@@ -594,12 +594,10 @@ fn check_interface(world: &World, position: BlockPos) {
 }
 
 #[derive(Default)]
+#[vsferris::class]
 struct Grower {
     grown: Cell<Option<BlockPos>>,
 }
-
-#[vsferris::class]
-impl Grower {}
 
 #[vsferris::implements(TreeGenerator)]
 impl Grower {
@@ -660,10 +658,8 @@ fn keep_patching() {
 }
 
 #[derive(Default)]
-struct Info;
-
 #[vsferris::class(CollectibleBehavior)]
-impl Info {}
+struct Info;
 
 #[derive(Default)]
 struct Beacon;

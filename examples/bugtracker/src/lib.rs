@@ -51,7 +51,7 @@ struct Tracker {
     squashed: Cell<Option<u32>>,
 }
 
-#[vsferris::screen(key = J, name = "bugtracker:hotkey")]
+#[vsferris::screen(key = J, name = "hotkey")]
 impl Tracker {
     fn view(&self) -> Panel {
         let line = match self.squashed.get() {
