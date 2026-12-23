@@ -81,9 +81,11 @@ pub fn expand(arguments: Arguments, block: ItemImpl) -> syn::Result<TokenStream>
         Some(_) => quote! { ::core::option::Option::Some(::std::string::String::from(#id)) },
         None => quote! { ::core::option::Option::None },
     };
-    let title = arguments
-        .name
-        .unwrap_or_else(|| LitStr::new(&name.to_string(), name.span()));
+    // Without a `name` the controls settings show the type's, which is no key.
+    let (title, watched) = match arguments.name {
+        Some(written) => crate::text::label(&written, "a key's name")?,
+        None => (LitStr::new(&name.to_string(), name.span()), Vec::new()),
+    };
     let hot_key = match arguments.key {
         Some(key) => quote! {
             ::core::option::Option::Some((::vsferris::api::client::GlKeys::#key, #title))
@@ -132,6 +134,7 @@ pub fn expand(arguments: Arguments, block: ItemImpl) -> syn::Result<TokenStream>
 
         const _: () = {
             const _: &str = include_str!(#file);
+            #(const _: &str = include_str!(#watched);)*
             #[unsafe(export_name = #export)]
             extern "C" fn shim() {
                 let api = ::vsferris::client_api().expect("the client API");

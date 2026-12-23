@@ -112,7 +112,7 @@ pub fn optional<T: OptionSlot>(call: &TextCommandCallingArgs, index: i32) -> Opt
     value_of(call.get_at(index))
 }
 
-// A description that is a language key, such as `mymod:command-hello`, is translated.
+// A key with its domain, such as `mymod:command-hello`, is translated.
 #[doc(hidden)]
 pub fn described(text: &str) -> String {
     if text.contains(':') && !text.contains(char::is_whitespace) {

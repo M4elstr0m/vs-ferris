@@ -79,17 +79,6 @@ macro_rules! __vs_call {
     };
 }
 
-#[doc(hidden)]
-#[macro_export]
-macro_rules! __vs_signature {
-    (with_this, $t:ty, $at:ident, ($($argument:ty),*)) => {
-        let _: fn(&$t, &_ $(, $argument)*) -> _ = <$t>::$at;
-    };
-    (bare, $t:ty, $at:ident, ($($argument:ty),*)) => {
-        let _: fn(&$t $(, $argument)*) -> _ = <$t>::$at;
-    };
-}
-
 /// The wrapper boilerplate of one C# type.
 #[doc(hidden)]
 #[macro_export]

@@ -14,8 +14,8 @@ const LONGEST: usize = 80;
 const ROOM: usize = 256;
 
 impl Overrides {
-    /// Fails the build when `wanted` looks like a misspelling of an overridable method. Any other
-    /// name is a method of the mod's own.
+    /// Fails the build when `wanted` is not the name of an overridable method, suggesting the one
+    /// it looks like a misspelling of.
     pub const fn check(&self, wanted: &str) {
         let wanted = wanted.as_bytes();
         let prefixed = matches!(wanted, [b'g', b'e', b't', b'_', ..]);
@@ -46,10 +46,6 @@ impl Overrides {
             }
             class = current.parent;
         }
-        if nearest.is_empty() {
-            return;
-        }
-
         let mut message = Message {
             bytes: [0; ROOM],
             length: 0,
@@ -58,9 +54,15 @@ impl Overrides {
         message.push(self.class.as_bytes());
         message.push(b"` has no overridable method named `");
         message.push(wanted);
-        message.push(b"`; did you mean `");
-        message.push(nearest.as_bytes());
-        message.push(b"`? If it is a method of your own, mark it `#[helper]`.");
+        if !nearest.is_empty() {
+            message.push(b"`; did you mean `");
+            message.push(nearest.as_bytes());
+            message.push(b"`? If it is a method of your own, mark it `#[helper]`.");
+        } else {
+            message.push(
+                b"`. A method of your own goes in a plain `impl` block, or is marked `#[helper]`.",
+            );
+        }
         let (text, _) = message.bytes.split_at(message.length);
         match core::str::from_utf8(text) {
             Ok(text) => panic!("{}", text),

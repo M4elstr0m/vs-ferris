@@ -402,6 +402,8 @@ fn command(
         description,
         privilege,
     } = command;
+    // A description without spaces is a key of the language files, not a sentence.
+    let (description, watched) = crate::text::label(&description, "a description")?;
     let privilege = privilege.unwrap_or_else(|| LitStr::new("chat", Span::call_site()));
     let function = &signature.ident;
     let (state, call) = match owner {
@@ -422,6 +424,7 @@ fn command(
     });
     let requires_player = needs_player.then(|| quote! { command.requires_player(); });
     let body = quote! {
+        #(const _: &str = include_str!(#watched);)*
         let commands = ::vsferris::server_api().expect("the server API").chat_commands();
         let command = ::vsferris::commands::create(&commands, #name)
             .with_description(&::vsferris::commands::described(#description))
