@@ -646,6 +646,8 @@ The test server does not check who players are, so that test players can join wi
 
 The compiled API is shared by all your mods, in `~/.cache/vsferris` (safe to delete), so only the first one takes long.
 
+An editor with rust-analyzer (VS Code, VSCodium and others) needs no settings: open the mod's folder. The first time, it takes about half a minute to build the API. Keys given to `t!` and `#[command]` are checked each time a Rust file is saved, not while typing.
+
 ## After a game update
 
 Update the game, then run:

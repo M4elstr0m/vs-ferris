@@ -57,6 +57,7 @@ About half of the main API's items have a description, because the game document
 - Against a C# mod built for the test (`crates/vsferris-cli/tests/otherlib`): deriving from its class, its events, arrays and spans it fills, a constructor taking a callback, a generic base class, a generic method taking a pointer.
 - A fresh `cargo install --git` from GitHub, then `init`, `test`, `api` and `guide` (2026-12-23). A mod it creates is pinned to the tool's commit and warns when the two differ (ADR 0043).
 - In a real client on Linux (`just client-check`, 12 of 12, 2026-12-23): a renderer receives frames, a HUD element and screens with and without a key open, redraw and close, a sound is played, messages go to the server and back, and the server writes to chat, gives an item and reads the held one. A person watching confirmed the panels, the sound and the keys.
+- In VSCodium's rust-analyzer 0.3.3025, driven over its protocol on a fresh mod (2026-12-23): ready in 7 s once built, about 2 GB of memory (about 6 GB at most while it builds the API), completion and hover, errors on save inside tests too. No window was opened, so how it looks on screen was not checked.
 
 ## Not verified
 

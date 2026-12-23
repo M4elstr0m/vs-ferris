@@ -17,6 +17,7 @@ use crate::math::{BlockPos, Vec3d, Vec3f, Vec3i};
 const NULL: u32 = u32::MAX;
 
 /// A type that occupies a fixed number of slots.
+#[doc(hidden)]
 pub trait Slot: Sized {
     const WIDTH: usize = 1;
     const CODE: &'static str;
@@ -32,6 +33,7 @@ pub trait Slot: Sized {
 }
 
 /// A type that can also be absent: C#'s nullable references and nullable values.
+#[doc(hidden)]
 pub trait OptionSlot: Sized {
     const WIDTH: usize;
     const CODE: &'static str;

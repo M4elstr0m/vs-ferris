@@ -19,6 +19,15 @@ pub struct Text {
     pub files: Vec<String>,
 }
 
+// rust-analyzer keeps an expansion until the Rust code of the call changes, so a key added to the
+// language file would stay an error in the editor. The compiler, run on each save, checks it.
+fn in_editor() -> bool {
+    std::env::current_exe()
+        .ok()
+        .and_then(|path| Some(path.file_name()?.to_str()?.starts_with("rust-analyzer")))
+        .unwrap_or(false)
+}
+
 /// Fails when a key of the mod's own is not in `assets/<modid>/lang/en.json`, or its text expects
 /// more arguments than `given`. Keys of other domains are left to the game.
 pub fn lookup(key: &str, given: usize, span: Span) -> syn::Result<Text> {
@@ -28,7 +37,7 @@ pub fn lookup(key: &str, given: usize, span: Span) -> syn::Result<Text> {
     let full = format!("{domain}:{name}");
     let mut files = vec![manifest];
     // The API's own examples stand in no mod, and other domains are not the mod's to check.
-    if id == "vsferris" || domain != id {
+    if id == "vsferris" || domain != id || in_editor() {
         return Ok(Text { key: full, files });
     }
 
