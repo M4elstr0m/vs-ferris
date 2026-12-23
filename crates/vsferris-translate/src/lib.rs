@@ -34,6 +34,8 @@ pub const RUNTIME_MODULE: &str = "rt";
 pub fn import_member(index: usize, module: &str, name: &str) -> String {
     if module == DESCRIBED_MODULE {
         format!("{module}_{index}")
+    } else if module == RUNTIME_MODULE && name.contains('|') {
+        format!("guard_{module}_{index}")
     } else if module == RUNTIME_MODULE {
         format!("guard_{}_{}", identifier(module), identifier(name))
     } else {

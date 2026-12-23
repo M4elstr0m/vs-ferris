@@ -50,3 +50,4 @@ Each record has: status, date, context, decision, consequences.
 | [0042](0042-the-template-is-picked-in-ratatui.md) | The template is picked in a ratatui picker |
 | [0043](0043-a-mod-is-pinned-to-the-tools-api.md) | A mod is pinned to the API its tool was built with |
 | [0044](0044-names-are-recorded.md) | Rust names are recorded, so that a game update cannot move them |
+| [0045](0045-what-an-update-broke.md) | The tool says what a game update broke |

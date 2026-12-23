@@ -7,8 +7,8 @@
 mod classes;
 mod delegates;
 mod imports;
-mod spec;
-mod types;
+pub(crate) mod spec;
+pub(crate) mod types;
 
 use anyhow::{Context, Result};
 use vsferris_translate::{
@@ -104,6 +104,8 @@ fn guard(member: &str, name: &str, signature: &Signature) -> String {
         .map(|index| format!("a{index}"))
         .collect();
     let result = signature.result.unwrap_or("void");
+    // What follows a `|` says which game member the call reaches, for the update report.
+    let name = name.split('|').next().unwrap_or(name);
     // A background job may log and draw random numbers, nothing else.
     let together = if matches!(name, "log" | "random") {
         ""

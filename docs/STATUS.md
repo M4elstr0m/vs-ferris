@@ -30,6 +30,7 @@ Every generated item shows its C# declaration and, for the API assembly, links t
 - Shortcuts for items, players, spawning, sounds, settings and simple screens (ADR 0028).
 - Examples with assets and tests, themed on Rust: `conch`, `borrowck`, `ferris`, `bugtracker`, `pincer` (ADR 0029, 0031).
 - A misspelled override names the class and the nearest method; a wrong signature shows the right one.
+- `vsferris check` and builds say what a game update removed, changed or deprecated, from the `vsferris.lock` a release build keeps (ADR 0045). Tried with `otherlib` as the updated game (`tests/update.rs`), not across two real game versions.
 - Mods share one compiled API (ADR 0025): the first mod's first build takes about a minute, the next a few seconds.
 - MPL 2.0, and the four crates package for crates.io. Nothing is published there (ADR 0024).
 

@@ -33,6 +33,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 | `examples/tour` | The code of the guide |
 | `examples/bench` | What calls cost |
 | `crates/vsferris-cli/tests/otherlib`, `tests/bridge` | A C# mod and the Rust mod that binds it, run by `just smoke` |
+| `crates/vsferris-cli/tests/update.rs` | `otherlib` as an updated game: names stay, `check` reports, run by `just smoke` |
 
 ## Changing the API
 

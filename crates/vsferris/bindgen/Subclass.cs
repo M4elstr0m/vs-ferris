@@ -103,8 +103,8 @@ internal sealed partial class Emitter
         ClassArms(arms, typeof(object), Array.Empty<Param>(), "", "crate::rt::Object", new List<string>());
         Arm(arms, member);
         WriteMacro("Object", "", arms, "", new[] { member.Rust });
-        checks.Add("n|C0|global::System.Object|||");
-        checks.Add("o|C0" + Tail(member) + "|with_this");
+        Check("n|C0|global::System.Object|||", "Object");
+        Check("o|C0" + Tail(member) + "|with_this", "Object::" + member.Rust);
         CheckRust("Object", null, "global::System.Object", new() { member }, Array.Empty<Param>());
         checkedClasses = 1;
     }
@@ -356,8 +356,8 @@ internal sealed partial class Emitter
         members = members.Where(m => info.Slots.TryGetValue(m.Key, out var slot) && slot.Member == m)
             .GroupBy(m => m.Rust).Select(g => g.First()).ToList();
 
-        checks.Add($"n|{id}|{Names.CSharp(info.Type.Clr)}|{string.Join(",", parameters.Select(p => p.Code))}|{required}|{Ancestors(info.Type.Clr)}");
-        foreach (var member in members) checks.Add("o|" + id + Tail(member) + "|with_this");
+        Check($"n|{id}|{Names.CSharp(info.Type.Clr)}|{string.Join(",", parameters.Select(p => p.Code))}|{required}|{Ancestors(info.Type.Clr)}", info.Type.Rust);
+        foreach (var member in members) Check("o|" + id + Tail(member) + "|with_this", $"{info.Type.Rust}::{member.Rust}");
         CheckRust(info.Type.Rust, info.Type, Names.CSharp(info.Type.Clr), members, parameters);
     }
 
@@ -451,8 +451,8 @@ internal sealed partial class Emitter
 
         var id = "C" + checkedClasses++;
         checks.Add($"n|{id}|global::System.Object|||");
-        checks.Add($"i|{id}|{Names.CSharp(type.Clr)}|{string.Join(Entry, entries)}");
-        foreach (var member in members) checks.Add("o|" + id + Tail(member) + "|with_this");
+        Check($"i|{id}|{Names.CSharp(type.Clr)}|{string.Join(Entry, entries)}", type.Rust);
+        foreach (var member in members) Check("o|" + id + Tail(member) + "|with_this", $"{type.Rust}::{member.Rust}");
 
         checkRust.Append(gate).Append("#[derive(Default)]\nstruct Check").Append(type.Rust).Append(";\n");
         checkRust.Append(gate).Append("#[vsferris::class]\nimpl Check").Append(type.Rust).Append(" {}\n");
@@ -694,6 +694,12 @@ internal sealed partial class Emitter
     private static string ResultType(Member member) =>
         member.Result.Shape == Shape.Void ? "" : " -> " + Returned(member);
 
+    private void Check(string export, string rust)
+    {
+        checks.Add(export);
+        Name(export, rust);
+    }
+
     private static string Tail(Member member)
     {
         var codes = string.Join(",", member.Parameters.Select(p => p.OverrideCode));
@@ -743,7 +749,7 @@ internal sealed partial class Emitter
         var resultType = Types.Owned(member.Result, Types.IsService(member.Result.Clr));
         var kind = member.Kind switch { "g" => "BG", "s" => "BS", "xg" => "BXG", "xs" => "BXS", _ => member.Name.EndsWith('>') ? "BX" : "B" };
         var spec = Spec(kind, type.Clr, member.Name, codes, member.Result.Code, member.Access);
-        Import(spec);
+        Import(spec, $"{type.Rust}::base().{member.Rust}");
         Doc(text, member.Doc, $"`base.{member.Name}`.", "    ");
         text.Append("    #[inline]\n    pub fn ").Append(member.Rust).Append('(').Append(string.Join(", ", arguments)).Append(')')
             .Append(member.Result.Shape == Shape.Void ? "" : " -> " + resultType).Append(" {\n");

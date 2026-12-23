@@ -7,6 +7,7 @@ game DLLs + XML docs ──crates/vsferris/bindgen (.NET, run by build.rs)──
     bindings.rs   the Rust API
     imports.txt, exports.txt, check.rs   everything that can be bound, for `just bindings`
     coverage.md   what is bound and what is not, with reasons
+    members.txt   each import and export with its Rust name, and what is obsolete (ADR 0045)
     names.txt     bindgen/names.txt with what this game adds (ADR 0044)
 ```
 
@@ -30,7 +31,7 @@ The names of imports and exports are descriptions (ADR 0014):
 
 - Import `cs.{kind}|{C# type}|{member}|{parameters}|{result}|{flags}`: a call into the game. `glue/imports.rs` writes the method.
 - Import `rt.{name}`: a function of the hand-written runtime in `host/`.
-- `rt.invoke`: a generic method, a member of a generic type or one naming a non-public type (ADR 0022). Rust passes the type, member, signature and type arguments as static strings; `host/Invoke.cs` finds the member once per call site and caches it.
+- `rt.invoke|{type}|{member}|{signature}|{operation}`: a generic method, a member of a generic type or one naming a non-public type (ADR 0022). Rust passes the type, member, signature and type arguments as static strings; `host/Invoke.cs` finds the member once per call site and caches it. What follows `invoke` in the name is only for the update report (ADR 0045).
 - Module `wasi_snapshot_preview1`: what Rust's standard library asks of an operating system, answered by `host/Wasi.cs` (ADR 0023).
 - Export `n|..`: a Rust type that is a C# class. `o|..`: one of its overrides. `i|..`: an interface it implements. `g|..`: the name to register it under. `s|..`: what `#[derive(Saved)]` wrote. `glue/classes.rs` writes the class.
 - Export `e|when|class|name|..`: something to call once, at the start (`#[on]`, `#[command]`, `#[on_message]`, a message's channel, a screen). `r|milliseconds|class|name`: something to call repeatedly (`#[every]`). No class means a free function.

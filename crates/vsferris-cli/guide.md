@@ -544,6 +544,26 @@ The test server does not check who players are, so that test players can join wi
 
 The compiled API is shared by all your mods, in `~/.cache/vsferris` (safe to delete), so only the first one takes long.
 
+## After a game update
+
+Update the game, then run:
+
+```sh
+vsferris check
+```
+
+Names stay: a method keeps its Rust name when the game adds overloads around it. What the update did remove or change is listed, with the game's own `[Obsolete]` message or the closest members:
+
+```text
+Vintage Story changed since this mod was last built: 1.22.7 then, 1.23.0 now.
+
+Gone or changed (1):
+  Races::negate  (C# Races.Negate(int[]))
+      now: Races::negate  (C# Races.Negate(long[]))
+```
+
+The comparison is with `vsferris.lock`, which each `vsferris build` writes beside `Cargo.toml`: what the mod used of the game, and which version that was. Commit it, so that the list survives a fresh clone. Members reached by name at run time (`call_dynamic`, patches) are not in it.
+
 ## Shortcuts
 
 A few everyday things have short forms:

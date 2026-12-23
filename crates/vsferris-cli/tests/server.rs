@@ -1,6 +1,8 @@
 //! Runs the smoke, pincer and tour mods on a real dedicated server. Needs the game, so it is ignored
 //! by default; run it with `just smoke`.
 
+mod common;
+
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -26,53 +28,6 @@ fn scaffold_a_mod(root: &Path) -> std::path::PathBuf {
     folder
 }
 
-// Compiles the C# mod that `tests/bridge` binds and leaves its zip in that project's `libs`.
-fn build_the_other_mod(root: &Path) {
-    let source = root.join("crates/vsferris-cli/tests/otherlib");
-    let out = root.join("target/otherlib");
-    let game = std::env::var_os("VINTAGE_STORY").map_or_else(
-        || {
-            std::env::home_dir()
-                .expect("a home folder")
-                .join("Games/VintageStory/installed")
-        },
-        std::path::PathBuf::from,
-    );
-    let built = Command::new("dotnet")
-        .args([
-            "build",
-            "-c",
-            "Release",
-            "--nologo",
-            "-v",
-            "quiet",
-            "--artifacts-path",
-        ])
-        .arg(&out)
-        .arg(format!("-p:VintageStory={}", game.display()))
-        .arg(source.join("Otherlib.csproj"))
-        .status()
-        .expect("cannot run dotnet");
-    assert!(built.success(), "the other mod did not build");
-    let libs = root.join("crates/vsferris-cli/tests/bridge/libs");
-    std::fs::create_dir_all(&libs).expect("the libs folder");
-    let zip = std::fs::File::create(libs.join("otherlib_1.0.0.zip")).expect("the zip");
-    let mut zip = zip::ZipWriter::new(zip);
-    for (name, path) in [
-        ("modinfo.json", source.join("modinfo.json")),
-        (
-            "Otherlib.dll",
-            out.join("bin/Otherlib/release/Otherlib.dll"),
-        ),
-    ] {
-        zip.start_file(name, zip::write::SimpleFileOptions::default())
-            .expect("an entry");
-        zip.write_all(&std::fs::read(path).expect("a built file"))
-            .expect("written");
-    }
-    zip.finish().expect("the zip is written");
-}
-
 #[test]
 #[ignore = "needs a Vintage Story install"]
 fn mods_work_on_a_real_server() {
@@ -81,7 +36,11 @@ fn mods_work_on_a_real_server() {
     if data.exists() {
         std::fs::remove_dir_all(&data).expect("cannot clear the old test world");
     }
-    build_the_other_mod(&root);
+    common::build_the_other_mod(
+        &root,
+        &root.join("crates/vsferris-cli/tests/bridge/libs"),
+        "",
+    );
     let hello = scaffold_a_mod(&root);
     let mut server = Command::new(env!("CARGO_BIN_EXE_vsferris"))
         .current_dir(&root)

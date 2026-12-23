@@ -124,6 +124,7 @@ internal sealed partial class Emitter
         public string Name;
         public string Doc;
         public bool Deprecated;
+        public string Obsolete;
     }
 
     private static string Claimed(HashSet<string> used, string name)
@@ -237,7 +238,10 @@ internal sealed partial class Emitter
         body.Append(" {\n").Append(before);
         var types = string.Join(", ", bounded.Concat(methodGenerics).Select(g => $"<{g} as crate::rt::OptionSlot>::TYPE"));
         body.Append($"        let mut outs = [0u32; {values.Count}];\n");
+        var spec = $"invoke|global::{Definition(binding.Declaring)}|{binding.Member}|{binding.Signature}|{(int)binding.Operation}";
+        Name(spec, $"{context.Rust}::{binding.Name}", binding.Obsolete);
         body.Append("        let value = crate::rt::dynamic(\n");
+        body.Append($"            crate::invoke_import!({Quote(spec)}),\n");
         body.Append($"            {(int)binding.Operation},\n");
         body.Append($"            {Quote(Definition(binding.Declaring))},\n");
         body.Append($"            {Quote(binding.Member)},\n");
@@ -306,6 +310,7 @@ internal sealed partial class Emitter
             Result = method.ReturnType,
             Doc = type.Docs.Member(method),
             Deprecated = Model.IsDeprecated(method),
+            Obsolete = Model.ObsoleteMessage(method),
         };
         var used = new HashSet<string> { "this", "value", "outs" };
         foreach (var info in declared)

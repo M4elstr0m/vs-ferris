@@ -64,10 +64,16 @@ internal sealed class Model
     public readonly List<Skip> Skipped = new();
     public readonly Dictionary<string, int[]> Coverage = new();
 
+    // Every type the assemblies export, bound or not.
+    public List<Type> Exported { get; } = new();
+
     public void AddAssembly(Assembly assembly, string feature, Docs docs, string[] under = null)
     {
         foreach (var type in assembly.GetExportedTypes().OrderBy(t => t.FullName, StringComparer.Ordinal))
+        {
+            Exported.Add(type);
             Add(type, feature, docs, external: false, under);
+        }
     }
 
     public void AddExternal()
@@ -138,6 +144,15 @@ internal sealed class Model
             if (attribute.ConstructorArguments.Count == 2 && attribute.ConstructorArguments[1].Value is true) return true;
         }
         return false;
+    }
+
+    // The message of `[Obsolete]`, on one line; null without the attribute.
+    public static string ObsoleteMessage(MemberInfo member)
+    {
+        var attribute = member.CustomAttributes.FirstOrDefault(a => a.AttributeType == typeof(ObsoleteAttribute));
+        if (attribute == null) return null;
+        var message = attribute.ConstructorArguments.Count > 0 ? attribute.ConstructorArguments[0].Value as string : null;
+        return string.IsNullOrWhiteSpace(message) ? "marked obsolete" : string.Join(" ", message.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
     }
 
     public static bool IsDeprecated(MemberInfo member) =>

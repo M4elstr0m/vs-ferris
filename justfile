@@ -45,6 +45,7 @@ bindings:
 # Run the test mods on a real dedicated server (needs the game, a few minutes)
 smoke: examples-test
     cargo test --package vsferris-cli --test server -- --ignored --nocapture
+    cargo test --package vsferris-cli --test update -- --ignored
 
 # Run the example mods' own tests inside the game, headless
 examples-test:

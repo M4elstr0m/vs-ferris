@@ -46,6 +46,7 @@ internal sealed partial class Emitter
         WriteBindings();
         WriteCheck();
         WriteReport();
+        WriteMembers();
         book.Save(Path.Combine(output, "names.txt"));
     }
 
@@ -116,7 +117,11 @@ internal sealed partial class Emitter
         text.Append(indent).Append("#[doc(alias = \"").Append(game).Append("\")]\n");
     }
 
-    private void Import(string spec) => imports.Add(spec);
+    private void Import(string spec, string rust, string obsolete = null)
+    {
+        imports.Add(spec);
+        Name(spec, rust, obsolete);
+    }
 
     private static string SpecFlags(bool hidden, bool onStruct) => (hidden ? "!" : "") + (onStruct ? "%" : "");
 
@@ -281,6 +286,7 @@ internal sealed partial class Emitter
         public string Overload;
         public string Doc;
         public bool Deprecated;
+        public string Obsolete;
     }
 
     private void EmitCall(TypeDef type, Call call, StringBuilder body)
@@ -336,7 +342,7 @@ internal sealed partial class Emitter
         var resultType = Types.Owned(call.Result, call.ResultRequired || call.Result.Shape is Shape.List or Shape.Map or Shape.Set);
         var spec = Spec(call.Kind, call.Declaring, call.Member, codes, call.Result.Code,
             call.Flags + (call.Generics.Length > 0 ? "|" + string.Join(";", call.Generics.Select(g => g.Name)) + "|" + call.Overload : ""));
-        Import(spec);
+        Import(spec, $"{type.Rust}::{call.Name}", call.Obsolete);
 
         var returns = new List<string>();
         if (call.Result.Shape != Shape.Void) returns.Add(resultType);
@@ -410,6 +416,7 @@ internal sealed partial class Emitter
                             Signature(variant.Parameters), Optional(parameters)),
                     Doc = type.Docs.Member(constructor),
                     Deprecated = Model.IsDeprecated(constructor),
+                    Obsolete = Model.ObsoleteMessage(constructor),
                 }, body);
             }
             Count(type.Clr, true);
@@ -570,6 +577,7 @@ internal sealed partial class Emitter
                     Name = namer.Claim(Keys.Get(property, type.Clr), indexed ? "get_at" : stem, Signature(parameters)),
                     Doc = type.Docs.Member(property),
                     Deprecated = Model.IsDeprecated(property),
+                    Obsolete = Model.ObsoleteMessage(property),
                 }, body);
             }
             if (setter == null) continue;
@@ -586,6 +594,7 @@ internal sealed partial class Emitter
                 Name = namer.Claim(Keys.Set(property, type.Clr), "set_" + stem, Signature(given)),
                 Doc = type.Docs.Member(property),
                 Deprecated = Model.IsDeprecated(property),
+                Obsolete = Model.ObsoleteMessage(property),
             }, body);
         }
     }
@@ -629,6 +638,7 @@ internal sealed partial class Emitter
                 Name = namer.Claim(Keys.Get(field, type.Clr), stem),
                 Doc = type.Docs.Member(field),
                 Deprecated = Model.IsDeprecated(field),
+                Obsolete = Model.ObsoleteMessage(field),
             }, body);
 
             if (!writable) continue;
@@ -645,6 +655,7 @@ internal sealed partial class Emitter
                 Name = namer.Claim(Keys.Set(field, type.Clr), "set_" + stem, Signature(given)),
                 Doc = type.Docs.Member(field),
                 Deprecated = Model.IsDeprecated(field),
+                Obsolete = Model.ObsoleteMessage(field),
             }, body);
 
             if (kind.Shape == Shape.Delegate && !hidden)
@@ -674,7 +685,7 @@ internal sealed partial class Emitter
     private void EmitSubscription(TypeDef type, Type source, string member, Kind kind, bool isStatic, string name, string doc, StringBuilder body)
     {
         var spec = Spec(isStatic ? "a" : "A", source, member, new[] { kind.Code }, "o{global::System.Object}", SpecFlags(false, type.IsStruct));
-        Import(spec);
+        Import(spec, $"{type.Rust}::{name}");
         Doc(body, doc, $"Subscribes to `{source.Name}.{member}`.", "    ");
         Alias(body, name, member);
         body.Append("    #[inline]\n    pub fn ").Append(name).Append('(').Append(isStatic ? "" : "&self, ")
@@ -783,6 +794,7 @@ internal sealed partial class Emitter
                 Overload = string.Join(",", method.GetParameters().Select(p => p.ParameterType.Name)),
                 Doc = type.Docs.Member(method),
                 Deprecated = Model.IsDeprecated(method),
+                Obsolete = Model.ObsoleteMessage(method),
             }, body);
         }
     }
@@ -833,7 +845,7 @@ internal sealed partial class Emitter
         {
             var name = delegateNames[cs];
             var spec = $"D|{cs}|create|{kind.Code}|o{{{cs}}}|";
-            Import(spec);
+            Import(spec, "delegates::" + name);
             if (feature != null) text.Append($"    #[cfg(feature = \"{feature}\")]\n");
             text.Append($"    /// The C# `{kind.Clr.Name.Split('`')[0]}` running `handler`.\n");
             text.Append("    #[inline]\n    pub fn ").Append(name).Append("(handler: ").Append(ClosureBound(kind)).Append(") -> crate::rt::Object {\n");

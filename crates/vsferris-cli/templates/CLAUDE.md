@@ -75,6 +75,8 @@ impl Horn {
 3. Write a `#[vsferris::test]` that plays the feature (join a player, use, place, hit, say) and run `vsferris test`. A feature is not done until such a test passes.
 4. A headless server cannot run client code: screens, rendering, sounds, hot keys. Say that they are untested and ask the user to try them with `vsferris play`.
 
+After the game is updated, `vsferris check` lists what the mod used that is gone, changed or deprecated, with what to use instead. Keep `vsferris.lock` in git: the list comes from it.
+
 ## Game facts that cost time
 
 - Entity behaviors run in the order the JSON lists them. To change damage, a behavior has to come before `health`.
