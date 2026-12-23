@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["Dimensions","GameBranch","GamePaths","GameVersion","GlobalConstants","ITranslationService","Lang","Os","ReleaseType","RuntimeEnv","TranslationService"]};

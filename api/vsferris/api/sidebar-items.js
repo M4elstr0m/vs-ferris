@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["client","common","config","datastructures","math_tools","net","server","util"],"struct":["AddDocumentationPropertyAttribute","DocumentAsJsonAttribute"]};

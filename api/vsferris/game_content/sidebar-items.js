@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["mechanics"],"struct":["AcceptsDecor","CoolingMedium","CustomSelectionBoxRender","Harvestable","LookAwarePlacement","WrenchOrientable"]};

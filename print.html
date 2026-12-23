@@ -1,0 +1,1698 @@
+<!DOCTYPE HTML>
+<html lang="en" class="rust sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>vs-ferris</title>
+        <meta name="robots" content="noindex">
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Write Vintage Story mods in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-8c70d90a.svg">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "rust";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "searchindex-d124dcb0.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-01a506d4.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('rust')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">vs-ferris</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/M4elstr0m/vs-ferris" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="what-is-vs-ferris"><a class="header" href="#what-is-vs-ferris">What is vs-ferris?</a></h1>
+<p>vs-ferris lets you write <a href="https://www.vintagestory.at/">Vintage Story</a> mods entirely in Rust. It is two things:</p>
+<ul>
+<li><strong>An API</strong> (the <code>vsferris</code> crate): the game’s classes, methods and events as Rust types, generated from the copy of the game installed on your machine.</li>
+<li><strong>A tool</strong> (the <code>vsferris</code> command): it creates mod projects, checks them, tests them inside the game and packs them into mod zips.</li>
+</ul>
+<p>This is a whole mod:</p>
+<pre><code class="language-rust ignore">use vsferris::prelude::*;
+
+#[vsferris::on(player_loaded)]
+fn greet(player: ServerPlayer) {
+    player.tell(&amp;t!("greeting", player.name()));
+}
+
+#[vsferris::command("hello", "Says hello")]
+fn hello() -&gt; String {
+    t!("hello-world")
+}</code></pre>
+<p>There is nothing to register and no class to write. The texts come from the mod’s language file, as in any Vintage Story mod.</p>
+<p>What you build is an <strong>ordinary mod zip</strong>. Players put it in their <code>Mods</code> folder like any other; they need neither Rust nor vs-ferris.</p>
+<h2 id="what-you-can-do-with-it"><a class="header" href="#what-you-can-do-with-it">What you can do with it</a></h2>
+<ul>
+<li>Derive from the game’s classes: items, blocks, block entities, entity behaviors, AI tasks, GUI dialogs, renderers. Override a method by writing a method.</li>
+<li>React to events, add chat commands and run timers with one attribute each.</li>
+<li>Keep state in the save by adding <code>#[derive(Saved)]</code>.</li>
+<li>Send typed messages between server and client, and describe screens by what they show.</li>
+<li>Test your mod inside a real headless server, with players that join, chat, place blocks and fight.</li>
+<li>Call other mods, patch the game with Harmony, run heavy work on other cores, and use crates such as <code>serde</code> and <code>rand</code>.</li>
+</ul>
+<p>Your JSON assets, textures, shapes, sounds and recipes are exactly what they are in any other mod. Rust replaces the C#, and nothing else.</p>
+<h2 id="where-to-go"><a class="header" href="#where-to-go">Where to go</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>You want to</th><th>Read</th></tr>
+</thead>
+<tbody>
+<tr><td>Know whether this is for you</td><td><a href="#why-mod-in-rust">Why mod in Rust?</a></td></tr>
+<tr><td>Understand what happens to your code</td><td><a href="#how-it-works">How it works</a></td></tr>
+<tr><td>Get going</td><td><a href="#install">Install</a>, then <a href="#1-your-first-mod">Your first mod</a></td></tr>
+<tr><td>Learn by building</td><td>the <a href="#2-an-item">tutorials</a></td></tr>
+<tr><td>Look something up</td><td>the <a href="#start">guide</a> and the <a href="#api-reference">API reference</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="state-of-the-project"><a class="header" href="#state-of-the-project">State of the project</a></h2>
+<p>vs-ferris works with Vintage Story 1.22.7. It is developed and tested on Linux; <strong>Windows and macOS are untested</strong>. It is young: there is no numbered release yet. <a href="#questions-and-limits">Questions and limits</a> lists what it cannot do.</p>
+<p>vs-ferris is free software under the Mozilla Public License 2.0. It is not affiliated with Anego Studios; Vintage Story is theirs.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="why-mod-in-rust"><a class="header" href="#why-mod-in-rust">Why mod in Rust?</a></h1>
+<p>Vintage Story mods are written in C#, with JSON for everything that is data. That works well. vs-ferris is for people who would rather write Rust, or who already know it and do not want to learn .NET to change a game they like.</p>
+<h2 id="what-rust-gives-you"><a class="header" href="#what-rust-gives-you">What Rust gives you</a></h2>
+<p><strong>Missing values are visible.</strong> Where the game may hand you nothing, you get an <code>Option</code>, and the compiler makes you say what happens then.</p>
+<p><strong>Mistakes show up before the game starts.</strong> A misspelled override is a compile error that names the method you probably meant. A wrong parameter list shows the right one. <code>vsferris check</code> also reads your asset files.</p>
+<p><strong>Little ceremony.</strong> No project file to maintain, no registration calls, no casts to get at the server API. An event is a function with an attribute.</p>
+<p><strong>Tests are part of the job.</strong> A test is an <code>async fn</code> that runs in a real world, with players, on a server with no window. See <a href="#testing">Testing</a>.</p>
+<p><strong>Cargo.</strong> <code>serde</code>, <code>rand</code> and other crates that stick to the standard library work in a mod.</p>
+<h2 id="what-it-costs-you"><a class="header" href="#what-it-costs-you">What it costs you</a></h2>
+<p>Be aware of these before you choose it:</p>
+<ul>
+<li><strong>Most community examples are in C#.</strong> The API is the game’s own, so they translate, but you do the translating. The guide has a <a href="#finding-things-in-the-api">table of the common cases</a>.</li>
+<li><strong>One more layer.</strong> Your Rust is translated to C# before it is compiled. Stack traces name your Rust functions, but you cannot step through Rust in a C# debugger.</li>
+<li><strong>One lock per mod.</strong> If the game calls your mod from several threads, the calls take turns.</li>
+<li><strong>No threads or sockets of your own.</strong> <code>std::thread::spawn</code> and <code>std::net</code> do not work; <a href="#heavy-work"><code>background</code></a> covers heavy computation.</li>
+<li><strong>A slow first build.</strong> The first build of the API takes about a minute. After that, rebuilding a small mod takes a few seconds.</li>
+<li><strong>It is young.</strong> One author, one platform tested, no release yet.</li>
+</ul>
+<h2 id="when-to-write-c-instead"><a class="header" href="#when-to-write-c-instead">When to write C# instead</a></h2>
+<p>Choose C# if you are adding to an existing C# mod, if your mod needs threads of its own, or if you want to follow the official tutorials line by line.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="how-it-works"><a class="header" href="#how-it-works">How it works</a></h1>
+<pre><code class="language-text">your Rust  --cargo--&gt;  WebAssembly  --translator--&gt;  C#  --dotnet--&gt;  DLL  --&gt;  mod zip
+</code></pre>
+<p>One command, <code>vsferris build</code>, does all of it.</p>
+<ol>
+<li><strong>The API is generated on your machine.</strong> The first build reads the game’s assemblies and its documentation and writes the Rust bindings from them. They match the version you play.</li>
+<li><strong>cargo compiles your mod to WebAssembly.</strong> WebAssembly is used as a compact, well defined form of your program. No WebAssembly runtime ships with your mod.</li>
+<li><strong>The translator turns that module into C#.</strong> Each Rust function becomes C# code.</li>
+<li><strong>The tool writes the glue.</strong> It looks at what your mod actually uses and writes the C# that connects it: a subclass for each of your types, a method for each game call.</li>
+<li><strong>.NET compiles one DLL</strong>, which is zipped with your <code>modinfo.json</code> and assets.</li>
+</ol>
+<p>The game loads the result like any mod. .NET compiles it to machine code as it does for C# mods.</p>
+<h2 id="while-the-game-runs"><a class="header" href="#while-the-game-runs">While the game runs</a></h2>
+<p>A game object in Rust is a small handle to the real C# object, so passing one around is cheap and changing it changes the game. <code>Vec3d</code> and <code>BlockPos</code> are plain Rust values.</p>
+<p>When the game calls one of your overrides, the generated subclass calls your translated method. A panic is logged and contained there, and the game carries on with its usual behaviour. A game call that throws is logged and answers with a default, or you catch it with <code>try_call</code>.</p>
+<h2 id="what-calls-cost"><a class="header" href="#what-calls-cost">What calls cost</a></h2>
+<p>Measured on one Linux machine, after .NET has optimised hot code:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Call</th><th>About</th></tr>
+</thead>
+<tbody>
+<tr><td>Rust arithmetic and memory access, one loop turn</td><td>1 ns</td></tr>
+<tr><td>Reading a game property</td><td>under 5 ns</td></tr>
+<tr><td>The game calling a Rust override</td><td>30 ns</td></tr>
+<tr><td>Block id at a position</td><td>40 ns</td></tr>
+<tr><td>A method of a generic type</td><td>80 ns</td></tr>
+<tr><td>A string returned from the game</td><td>150 ns</td></tr>
+</tbody>
+</table>
+</div>
+<p>In the first seconds of a server, before .NET has recompiled hot code, the same calls cost up to ten times more.</p>
+<h2 id="when-the-game-updates"><a class="header" href="#when-the-game-updates">When the game updates</a></h2>
+<p>The API is generated from the installed game, so most changes show when you build: a member that was removed or changed type is a compile error. What the compiler cannot see is what you name in text, such as Harmony patches and reflection by name; those fail while the game runs. Zips built earlier may need building again, as C# mods do.</p>
+<p>The design decisions behind all of this are recorded in the repository, under <a href="https://github.com/M4elstr0m/vs-ferris/tree/main/docs/adr"><code>docs/adr</code></a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="install"><a class="header" href="#install">Install</a></h1>
+<h2 id="what-you-need"><a class="header" href="#what-you-need">What you need</a></h2>
+<ul>
+<li><strong>Vintage Story 1.22.7</strong>, installed. The API is generated from it.</li>
+<li><strong>Rust</strong>, from <a href="https://rustup.rs/">rustup</a>.</li>
+<li><strong>The .NET 10 SDK.</strong></li>
+</ul>
+<p>Linux is what vs-ferris is developed and tested on. Windows and macOS are untested.</p>
+<h2 id="install-the-tool"><a class="header" href="#install-the-tool">Install the tool</a></h2>
+<pre><code class="language-bash">rustup target add wasm32-wasip1
+</code></pre>
+<pre><code class="language-bash">cargo install vsferris-cli --git https://github.com/M4elstr0m/vs-ferris
+</code></pre>
+<pre><code class="language-bash">vsferris doctor
+</code></pre>
+<p><code>doctor</code> checks the game, .NET and the Rust target, and says what is missing. If the game is not found, set <code>VINTAGE_STORY</code> to its install folder.</p>
+<h2 id="updating"><a class="header" href="#updating">Updating</a></h2>
+<p>Run the <code>cargo install</code> command again. Once numbered releases exist, <code>vsferris upgrade</code> installs the latest one, and the tool tells you when there is a newer one.</p>
+<p>Each mod is pinned to the API your tool had when the mod was created, so updating the tool never breaks an existing mod. <code>vsferris check</code> in an older mod prints the line to change to move it forward.</p>
+<p>Next: <a href="#1-your-first-mod">your first mod</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="1-your-first-mod"><a class="header" href="#1-your-first-mod">1. Your first mod</a></h1>
+<p>In a few minutes you will have a mod that greets players, answers a chat command and has a test.</p>
+<h2 id="create-it"><a class="header" href="#create-it">Create it</a></h2>
+<pre><code class="language-bash">vsferris new hello --template hello
+</code></pre>
+<pre><code class="language-bash">cd hello
+</code></pre>
+<p>You now have:</p>
+<pre><code class="language-text">hello/
+  Cargo.toml                    an ordinary Rust library
+  modinfo.json                  the mod's name and version, as in any mod
+  assets/hello/lang/en.json     its texts
+  src/lib.rs                    your code
+  CLAUDE.md                     notes for an AI assistant, if you use one
+</code></pre>
+<h2 id="read-the-code"><a class="header" href="#read-the-code">Read the code</a></h2>
+<p><code>src/lib.rs</code>:</p>
+<pre><code class="language-rust ignore">use vsferris::prelude::*;
+
+#[vsferris::on(player_loaded)]
+fn greet(player: ServerPlayer) {
+    player.tell(&amp;t!("greeting", player.name()));
+}
+
+#[vsferris::command("hello", "hello:command-hello")]
+fn hello() -&gt; String {
+    t!("hello-world")
+}
+
+// `vsferris test` runs this inside the game.
+#[vsferris::test]
+async fn a_player_is_greeted_and_says_hello(test: Test) {
+    let ferris = test.join("Ferris").await;
+    ferris.hears("Hello, Ferris!").await;
+    ferris.say("/hello").await;
+    ferris.hears("Hello, world!").await;
+}</code></pre>
+<ul>
+<li><code>#[vsferris::on(player_loaded)]</code> runs the function when a player arrives. There is nothing else to hook up.</li>
+<li><code>#[vsferris::command(..)]</code> adds <code>/hello</code>. What the function returns is the answer the player sees.</li>
+<li><code>t!("greeting", player.name())</code> is a text from the language file, with <code>{0}</code> filled in:</li>
+</ul>
+<pre><code class="language-json">{
+  "greeting": "Hello, {0}!",
+  "hello-world": "Hello, world!",
+  "command-hello": "Says hello"
+}
+</code></pre>
+<h2 id="check-test-play"><a class="header" href="#check-test-play">Check, test, play</a></h2>
+<pre><code class="language-bash">vsferris check
+</code></pre>
+<p>Reports errors in your code and your asset files, without building the zip. The first run builds the API, which takes about a minute.</p>
+<pre><code class="language-bash">vsferris test
+</code></pre>
+<p>Starts a headless server, brings in a player called Ferris, and runs the function marked <code>#[vsferris::test]</code>: join, read the greeting, type <code>/hello</code>, read the answer.</p>
+<pre><code class="language-bash">vsferris play --world trial
+</code></pre>
+<p>Starts the game with your mod in a creative world called <code>trial</code>.</p>
+<pre><code class="language-bash">vsferris install
+</code></pre>
+<p>Builds the zip and puts it in your <code>Mods</code> folder.</p>
+<p>Change the text in <code>en.json</code>, or add a second command, and run <code>vsferris test</code> again. To have a server rebuild and restart each time you save, use <code>vsferris serve</code>.</p>
+<p>Next: <a href="#2-an-item">an item</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="2-an-item"><a class="header" href="#2-an-item">2. An item</a></h1>
+<p>A conch: blow it, and every creature around hears it.</p>
+<p>The finished mod is <a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/conch"><code>examples/conch</code></a>.</p>
+<pre><code class="language-bash">vsferris new conch --template hello
+</code></pre>
+<p>Replace <code>src/lib.rs</code> and <code>assets/conch/lang/en.json</code> with what follows, and add the two new files.</p>
+<h2 id="the-item-is-data"><a class="header" href="#the-item-is-data">The item is data</a></h2>
+<p>An item is a JSON file, as in any mod. <code>assets/conch/itemtypes/conch.json</code>:</p>
+<pre><code class="language-json">{
+  "code": "conch",
+  "class": "Conch",
+  "maxstacksize": 1,
+  "creativeinventory": {
+    "general": ["*"],
+    "items": ["*"]
+  },
+  "shape": { "base": "game:block/aquatic/seashell/conch" },
+  "textures": { "color": { "base": "game:block/creature/aquatic/seashell/cinnamon" } }
+}
+</code></pre>
+<p>The line that matters here is <code>"class": "Conch"</code>: it asks the game to run a class called <code>Conch</code> for this item. It borrows the game’s conch shell for its shape.</p>
+<p>Its name, <code>assets/conch/lang/en.json</code>:</p>
+<pre><code class="language-json">{
+  "item-conch": "Conch",
+  "itemdesc-conch": "Right click to blow it."
+}
+</code></pre>
+<p>And a recipe, <code>assets/conch/recipes/grid/conch.json</code>:</p>
+<pre><code class="language-json">{
+  "ingredientPattern": "CS",
+  "width": 2,
+  "height": 1,
+  "ingredients": {
+    "C": { "type": "block", "code": "game:seashell-conch-*" },
+    "S": { "type": "item", "code": "game:stick" }
+  },
+  "output": { "type": "item", "code": "conch:conch" }
+}
+</code></pre>
+<h2 id="the-class-is-rust"><a class="header" href="#the-class-is-rust">The class is Rust</a></h2>
+<p>At the top of <code>src/lib.rs</code>:</p>
+<pre><code class="language-rust ignore">use vsferris::prelude::*;
+
+const REACH: f32 = 30.0;
+const HEARD: &amp;str = "conch:heard";
+const CALL: &amp;str = "game:sounds/creature/drifter-aggro";
+
+/// The item whose JSON says `"class": "Conch"`.
+#[derive(Default)]
+struct Conch;
+
+#[vsferris::class(Item)]
+impl Conch {
+    fn on_held_interact_start(
+        &amp;self,
+        _slot: Option&lt;ItemSlot&gt;,
+        by_entity: Option&lt;EntityAgent&gt;,
+        _block: Option&lt;BlockSelection&gt;,
+        _entity: Option&lt;EntitySelection&gt;,
+        first: bool,
+        handling: &amp;mut HandHandling,
+    ) {
+        let Some(blower) = by_entity else { return };
+        if first &amp;&amp; blower.world().side() == AppSide::Server {
+            blow(&amp;blower.world(), blower.pos().xyz());
+        }
+        *handling = HandHandling::PreventDefault;
+    }
+}</code></pre>
+<ul>
+<li><code>#[vsferris::class(Item)]</code> makes <code>Conch</code> a subclass of the game’s <code>Item</code>, registered under its name.</li>
+<li><code>on_held_interact_start</code> has the name of a method of <code>Item</code>, so it <strong>overrides</strong> it. It takes all the parameters the game passes; the ones you do not use start with <code>_</code>.</li>
+<li>The game calls it on the client and on the server. The effect belongs to the server, hence the <code>side()</code> check.</li>
+<li><code>HandHandling::PreventDefault</code> tells the game the click has been dealt with.</li>
+</ul>
+<h2 id="what-blowing-it-does"><a class="header" href="#what-blowing-it-does">What blowing it does</a></h2>
+<pre><code class="language-rust ignore">/// Sounds the conch, and marks the creatures that hear it.
+fn blow(world: &amp;World, at: Vec3d) {
+    world.sound_at(CALL, at);
+    for creature in world.entities_around(at, REACH, REACH).iter() {
+        creature.watched_attributes().set_bool(HEARD, true);
+    }
+}</code></pre>
+<p><code>watched_attributes</code> are the values an entity shares with clients. Here the conch leaves a mark that a test, or another part of your mod, can read.</p>
+<h2 id="prove-it"><a class="header" href="#prove-it">Prove it</a></h2>
+<pre><code class="language-rust ignore">#[vsferris::test]
+async fn a_player_blows_it_and_creatures_hear(test: Test) {
+    let player = test.join("Ferris").await;
+    let world = test.api().world();
+    player.hold(&amp;world.item_stack("conch:conch", 1).expect("the conch"));
+    let listener = world
+        .spawn_creature(
+            "game:drifter-normal",
+            player.position() + Vec3d::new(6.0, 0.0, 0.0),
+        )
+        .expect("a drifter");
+    assert!(!listener.watched_attributes().get_bool(HEARD));
+
+    player.use_item().await;
+
+    assert!(listener.watched_attributes().get_bool(HEARD));
+}</code></pre>
+<p>The test puts a conch in a player’s hand, spawns a drifter nearby, right-clicks, and looks at the drifter.</p>
+<pre><code class="language-bash">vsferris test
+</code></pre>
+<p>To try it yourself, run <code>vsferris play --world trial</code> and type <code>/giveitem conch:conch</code>.</p>
+<p>Next: <a href="#3-a-block-that-remembers">a block that remembers</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="3-a-block-that-remembers"><a class="header" href="#3-a-block-that-remembers">3. A block that remembers</a></h1>
+<p>A borrow checker that stands watch. It remembers the most drifters it has seen at once, keeps that number in the save, and tells whoever right-clicks it.</p>
+<p>The finished mod is <a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/borrowck"><code>examples/borrowck</code></a>.</p>
+<pre><code class="language-bash">vsferris new borrowck --template hello
+</code></pre>
+<h2 id="block-and-block-entity"><a class="header" href="#block-and-block-entity">Block and block entity</a></h2>
+<p>A <strong>block</strong> is one object shared by every placed copy. What differs from one copy to another lives in a <strong>block entity</strong> at its position. The JSON names both. <code>assets/borrowck/blocktypes/borrowck.json</code>:</p>
+<pre><code class="language-json">{
+  "code": "borrowck",
+  "class": "Borrowck",
+  "entityClass": "Borrowck",
+  "blockmaterial": "Stone",
+  "resistance": 3,
+  "creativeinventory": {
+    "general": [
+      "*"
+    ],
+    "construction": [
+      "*"
+    ]
+  },
+  "textures": {
+    "all": {
+      "base": "game:block/stone/rock/granite1"
+    }
+  },
+  "lightHsv": [
+    7,
+    7,
+    18
+  ]
+}
+</code></pre>
+<p><code>assets/borrowck/lang/en.json</code>:</p>
+<pre><code class="language-json">{
+  "block-borrowck": "Borrow checker",
+  "borrowck:report": "error[E0499]: {0} bug(s) at once is the most I ever saw."
+}
+</code></pre>
+<p><code>assets/borrowck/recipes/grid/borrowck.json</code>:</p>
+<pre><code class="language-json">{
+  "ingredientPattern": "SS,SS",
+  "width": 2,
+  "height": 2,
+  "ingredients": {
+    "S": {
+      "type": "item",
+      "code": "game:stick"
+    }
+  },
+  "output": {
+    "type": "block",
+    "code": "borrowck:borrowck"
+  }
+}
+</code></pre>
+<h2 id="the-block"><a class="header" href="#the-block">The block</a></h2>
+<p><code>src/lib.rs</code> starts with:</p>
+<pre><code class="language-rust ignore">use std::cell::Cell;
+
+use vsferris::prelude::*;
+
+const REACH: f32 = 12.0;
+
+/// The block: it only passes the poke on to what is kept at its position.
+#[derive(Default)]
+struct Borrowck;
+
+#[vsferris::class(Block)]
+impl Borrowck {
+    fn on_block_interact_start(
+        &amp;self,
+        this: &amp;Block,
+        world: World,
+        by_player: Option&lt;Player&gt;,
+        selection: Option&lt;BlockSelection&gt;,
+    ) -&gt; bool {
+        let watch = selection
+            .as_ref()
+            .and_then(|at| world.block_entity::&lt;Watch&gt;(at.position()));
+        let Some(watch) = watch else {
+            return this
+                .base()
+                .on_block_interact_start(world, by_player, selection);
+        };
+        if let Some(player) = by_player.and_then(|player| player.cast::&lt;ServerPlayer&gt;()) {
+            player.tell(&amp;t!("report", watch.most.get()));
+        }
+        true
+    }
+}</code></pre>
+<ul>
+<li><code>this: &amp;Block</code> is the C# object. Ask for it when you need it.</li>
+<li><code>world.block_entity::&lt;Watch&gt;(..)</code> returns your own Rust value at that position, if there is one.</li>
+<li><code>this.base().on_block_interact_start(..)</code> calls the behaviour you are overriding.</li>
+</ul>
+<h2 id="the-block-entity"><a class="header" href="#the-block-entity">The block entity</a></h2>
+<pre><code class="language-rust ignore">/// What the game keeps for each borrow checker in the world.
+#[derive(Default, Saved)]
+struct Watch {
+    most: Cell&lt;i32&gt;,
+}
+
+#[vsferris::class(BlockEntity, name = "Borrowck")]
+impl Watch {
+    #[every(500ms)]
+    fn look(&amp;self, this: &amp;BlockEntity) {
+        let bugs = this
+            .api()
+            .world()
+            .entities_around(this.pos().center(), REACH, REACH)
+            .iter()
+            .filter(|entity| entity.alive() &amp;&amp; entity.matches("game:drifter-*"))
+            .count();
+        self.most.set(self.most.get().max(bugs as i32));
+    }
+}</code></pre>
+<ul>
+<li><code>#[derive(Saved)]</code> keeps <code>most</code> in the save, under its own name. It survives leaving and reloading the world.</li>
+<li>The game calls into your objects whenever it likes, so methods take <code>&amp;self</code> and fields that change are in a <code>Cell</code> or <code>RefCell</code>.</li>
+<li><code>#[every(500ms)]</code> runs for as long as the block entity is loaded.</li>
+<li><code>name = "Borrowck"</code> registers it under the name the JSON’s <code>entityClass</code> uses.</li>
+</ul>
+<h2 id="prove-it-1"><a class="header" href="#prove-it-1">Prove it</a></h2>
+<pre><code class="language-rust ignore">#[vsferris::test]
+async fn a_player_places_it_and_reads_its_report(test: Test) {
+    let player = test.join("Ferris").await;
+    let world = test.api().world();
+    let at = test.origin().offset(2, 0, 0);
+    player.hold(&amp;world.item_stack("borrowck:borrowck", 1).expect("the block"));
+    player.place_block(at).await;
+    let entity = world
+        .block_accessor()
+        .block_entity(at)
+        .expect("a block entity");
+    let watch = Watch::of(&amp;entity).expect("ours");
+
+    world
+        .spawn_creature("game:drifter-normal", at.offset(3, 0, 0).center())
+        .expect("a drifter");
+    test.until(|| watch.most.get() == 1).await;
+
+    player.use_block(at).await;
+    player.hears("error[E0499]: 1 bug(s)").await;
+
+    let saved = TreeAttribute::new();
+    entity.to_tree_attributes(&amp;saved);
+    assert_eq!(saved.get_int("most"), 1);
+}</code></pre>
+<p><code>test.until(..)</code> lets the server tick until the condition holds, so the timer has a chance to run. The last lines check that the number is written to the save.</p>
+<pre><code class="language-bash">vsferris test
+</code></pre>
+<p>Next: <a href="#4-a-creature-with-its-own-ai">a creature with its own AI</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="4-a-creature-with-its-own-ai"><a class="header" href="#4-a-creature-with-its-own-ai">4. A creature with its own AI</a></h1>
+<p>Ferris, a crab that walks up to any drifter it notices.</p>
+<p>The finished mod is <a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/ferris"><code>examples/ferris</code></a>.</p>
+<pre><code class="language-bash">vsferris new ferris --template hello
+</code></pre>
+<h2 id="the-creature-is-data"><a class="header" href="#the-creature-is-data">The creature is data</a></h2>
+<p>An entity is a JSON file. Its <code>server.behaviors</code> say what it can do, and the <code>taskai</code> behavior lists what it decides to do. <code>assets/ferris/entities/crab.json</code>:</p>
+<pre><code class="language-json">{
+  "code": "crab",
+  "class": "EntityAgent",
+  "hitboxSize": {
+    "x": 0.9,
+    "y": 0.6
+  },
+  "eyeHeight": 0.6,
+  "client": {
+    "renderer": "Shape",
+    "shape": {
+      "base": "ferris:entity/crab"
+    },
+    "behaviors": [
+      {
+        "code": "controlledphysics"
+      },
+      {
+        "code": "interpolateposition"
+      }
+    ]
+  },
+  "server": {
+    "behaviors": [
+      {
+        "code": "controlledphysics"
+      },
+      {
+        "code": "health",
+        "currenthealth": 20,
+        "maxhealth": 20
+      },
+      {
+        "code": "taskai",
+        "aiCreatureType": "LandCreature",
+        "aitasks": [
+          {
+            "code": "huntbugs",
+            "priority": 2,
+            "slot": 0
+          }
+        ]
+      }
+    ]
+  }
+}
+</code></pre>
+<p><code>huntbugs</code> is the task we are about to write.</p>
+<p><code>assets/ferris/lang/en.json</code>:</p>
+<pre><code class="language-json">{
+  "item-creature-crab": "Ferris"
+}
+</code></pre>
+<p>The crab’s shape is an ordinary model file: copy <a href="https://github.com/M4elstr0m/vs-ferris/blob/main/examples/ferris/assets/ferris/shapes/entity/crab.json"><code>shapes/entity/crab.json</code></a> into <code>assets/ferris/shapes/entity/</code>, or draw your own.</p>
+<h2 id="the-task-is-rust"><a class="header" href="#the-task-is-rust">The task is Rust</a></h2>
+<p><code>src/lib.rs</code> starts with:</p>
+<pre><code class="language-rust ignore">use std::cell::Cell;
+
+use vsferris::prelude::*;
+
+const SIGHT: f32 = 24.0;
+const SPEED: f32 = 0.03;
+
+/// The task the entity's JSON calls `huntbugs`.
+#[derive(Default)]
+struct HuntBugs {
+    until_next_path: Cell&lt;f32&gt;,
+}
+
+#[vsferris::class(AiTaskBase, name = "huntbugs")]
+impl HuntBugs {
+    fn should_execute(&amp;self, this: &amp;AiTaskBase) -&gt; bool {
+        nearest_bug(&amp;this.entity()).is_some()
+    }
+
+    fn start_execute(&amp;self, this: &amp;AiTaskBase) {
+        this.base().start_execute();
+        self.until_next_path.set(0.0);
+    }
+
+    fn continue_execute(&amp;self, this: &amp;AiTaskBase, delta_time: f32) -&gt; bool {
+        let crab = this.entity();
+        let (Some(bug), Some(path)) = (nearest_bug(&amp;crab), this.path_traverser()) else {
+            return false;
+        };
+        self.until_next_path
+            .set(self.until_next_path.get() - delta_time);
+        if self.until_next_path.get() &lt;= 0.0 {
+            self.until_next_path.set(1.0);
+            path.walk_towards(bug.pos().xyz(), SPEED, 1.5, || {}, || {});
+        }
+        true
+    }
+
+    fn finish_execute(&amp;self, this: &amp;AiTaskBase, cancelled: bool) {
+        this.base().finish_execute(cancelled);
+        if let Some(path) = this.path_traverser() {
+            path.stop();
+        }
+    }
+}</code></pre>
+<p>The game drives a task through four methods:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Method</th><th>The game asks or says</th></tr>
+</thead>
+<tbody>
+<tr><td><code>should_execute</code></td><td>Is there something to do?</td></tr>
+<tr><td><code>start_execute</code></td><td>You have been chosen.</td></tr>
+<tr><td><code>continue_execute</code></td><td>Another tick: carry on?</td></tr>
+<tr><td><code>finish_execute</code></td><td>You are done, or interrupted.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The path is recomputed once a second, not every tick, which is kinder to the server.</p>
+<p>Finding the target is plain Rust iterator code:</p>
+<pre><code class="language-rust ignore">fn nearest_bug(crab: &amp;EntityAgent) -&gt; Option&lt;Entity&gt; {
+    let here = crab.pos().xyz();
+    crab.world()
+        .entities_around(here, SIGHT, 8.0)
+        .iter()
+        .filter(|other| other.alive())
+        .filter(|other| other.matches("game:drifter-*"))
+        .min_by(|a, b| {
+            let distance = |entity: &amp;Entity| entity.pos().xyz().distance_to(here);
+            distance(a).total_cmp(&amp;distance(b))
+        })
+}</code></pre>
+<h2 id="prove-it-2"><a class="header" href="#prove-it-2">Prove it</a></h2>
+<pre><code class="language-rust ignore">// A creature only thinks with a player near, so the test brings one.
+#[vsferris::test]
+async fn ferris_walks_up_to_a_bug(test: Test) {
+    let _player = test.join("Rustacean").await;
+    let world = test.api().world();
+    let at = test.origin().center();
+    let crab = world
+        .spawn_creature("ferris:crab", at + Vec3d::new(2.0, 0.0, 0.0))
+        .expect("a crab");
+    let bug = world
+        .spawn_creature("game:drifter-normal", at + Vec3d::new(9.0, 0.0, 0.0))
+        .expect("a drifter");
+    let apart = || crab.pos().xyz().distance_to(bug.pos().xyz());
+    assert!(apart() &gt; 5.0);
+    test.until(|| apart() &lt; 2.5).await;
+}</code></pre>
+<p>The game only runs a creature’s AI when a player is near, which is why the test brings one.</p>
+<pre><code class="language-bash">vsferris test
+</code></pre>
+<p>In a game, <code>/entity spawn ferris:crab 1</code> gives you a crab.</p>
+<p>Next: <a href="#5-a-screen-and-a-hot-key">a screen and a hot key</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="5-a-screen-and-a-hot-key"><a class="header" href="#5-a-screen-and-a-hot-key">5. A screen and a hot key</a></h1>
+<p>The server counts the drifters players kill. Press <code>J</code>, and a screen shows the tally.</p>
+<p>This is the first mod with both halves: the server knows the number, the client draws it.</p>
+<p>The finished mod is <a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/bugtracker"><code>examples/bugtracker</code></a>.</p>
+<pre><code class="language-bash">vsferris new bugtracker --template hello
+</code></pre>
+<p><code>assets/bugtracker/lang/en.json</code>:</p>
+<pre><code class="language-json">{
+  "bugtracker:title": "Bug tracker",
+  "bugtracker:squashed": "Bugs squashed: {0}",
+  "bugtracker:close": "Close",
+  "bugtracker:hotkey": "Open the bug tracker",
+  "bugtracker:waiting": "Asking the server..."
+}
+</code></pre>
+<h2 id="messages"><a class="header" href="#messages">Messages</a></h2>
+<p>The two sides talk with messages. A message is a struct. <code>src/lib.rs</code> starts with:</p>
+<pre><code class="language-rust ignore">use std::cell::Cell;
+
+use vsferris::prelude::*;
+
+#[vsferris::message]
+struct Ask {}
+
+#[vsferris::message]
+struct Tally {
+    squashed: u32,
+}</code></pre>
+<h2 id="the-server-side"><a class="header" href="#the-server-side">The server side</a></h2>
+<pre><code class="language-rust ignore">#[derive(Default, Saved)]
+struct BugTracker {
+    squashed: Cell&lt;u32&gt;,
+}
+
+#[vsferris::class(ModSystem)]
+impl BugTracker {
+    #[on(entity_death)]
+    fn count(&amp;self, victim: Entity, cause: Option&lt;DamageSource&gt;) {
+        let by_player = cause
+            .and_then(|cause| cause.get_cause_entity())
+            .is_some_and(|killer| killer.is::&lt;EntityPlayer&gt;());
+        if by_player &amp;&amp; is_bug(&amp;victim) {
+            self.squashed.set(self.squashed.get() + 1);
+        }
+    }
+
+    #[on_message]
+    fn answer(&amp;self, player: ServerPlayer, _ask: Ask) {
+        let squashed = self.squashed.get();
+        Tally { squashed }.send_to(&amp;player);
+    }
+}
+
+fn is_bug(entity: &amp;Entity) -&gt; bool {
+    entity.matches("game:drifter-*")
+}</code></pre>
+<ul>
+<li>A type marked <code>#[vsferris::class(ModSystem)]</code> is where a mod keeps what it knows. With <code>Saved</code>, it lasts with the world.</li>
+<li><code>#[on(entity_death)]</code> counts.</li>
+<li><code>#[on_message]</code> with a <code>ServerPlayer</code> receives what a client sends, and <code>send_to</code> answers that player.</li>
+</ul>
+<h2 id="the-client-side"><a class="header" href="#the-client-side">The client side</a></h2>
+<pre><code class="language-rust ignore">#[derive(Default)]
+struct Tracker {
+    squashed: Cell&lt;Option&lt;u32&gt;&gt;,
+}
+
+#[vsferris::screen(key = J, name = "bugtracker:hotkey")]
+impl Tracker {
+    fn view(&amp;self) -&gt; Panel {
+        let line = match self.squashed.get() {
+            Some(squashed) =&gt; t!("squashed", squashed),
+            None =&gt; t!("waiting"),
+        };
+        Panel::new()
+            .title(t!("title"))
+            .text(line)
+            .button(t!("close"), Self::close)
+    }
+
+    fn opened(&amp;self) {
+        Ask {}.send_to_server();
+    }
+}
+
+#[vsferris::on_message]
+fn show(tally: Tally) {
+    Tracker::update(|screen| screen.squashed.set(Some(tally.squashed)));
+}</code></pre>
+<ul>
+<li><code>view</code> says what the screen shows. <code>#[vsferris::screen]</code> writes the dialog, registers the <code>J</code> key and names it in the controls settings.</li>
+<li><code>opened</code> asks the server for the current number.</li>
+<li>When the answer arrives, <code>Tracker::update</code> changes the screen’s state and redraws it.</li>
+</ul>
+<h2 id="prove-it-3"><a class="header" href="#prove-it-3">Prove it</a></h2>
+<pre><code class="language-rust ignore">// The whole way round but the screen itself: a player squashes a bug, then asks as `J` does.
+#[vsferris::test(timeout = 60)]
+async fn squashing_a_bug_shows_in_the_tally(test: Test) {
+    let player = test.join("Ferris").await;
+    player.send(&amp;Ask {}).await;
+    let before = player.receive::&lt;Tally&gt;().await.squashed;
+
+    let world = test.api().world();
+    player.hold(
+        &amp;world
+            .item_stack("game:blade-falx-iron", 1)
+            .expect("a blade"),
+    );
+    let bug = world
+        .spawn_creature(
+            "game:drifter-normal",
+            player.position() + Vec3d::new(1.5, 0.0, 0.0),
+        )
+        .expect("a drifter");
+    while bug.alive() {
+        player.move_to(bug.pos().xyz()).await;
+        player.attack(&amp;bug).await;
+        test.ticks(20).await;
+    }
+
+    player.send(&amp;Ask {}).await;
+    assert_eq!(player.receive::&lt;Tally&gt;().await.squashed, before + 1);
+}</code></pre>
+<p>A test player is not a game client, so it cannot see the screen. It does what your client code would: it sends <code>Ask</code> and reads <code>Tally</code>. Look at the screen itself with <code>vsferris play --world trial</code>.</p>
+<p>Next: <a href="#6-an-item-that-reacts">an item that reacts</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="6-an-item-that-reacts"><a class="header" href="#6-an-item-that-reacts">6. An item that reacts</a></h1>
+<p>A crab claw blade that glows rust orange while a drifter is near.</p>
+<p>The finished mod is <a href="https://github.com/M4elstr0m/vs-ferris/tree/main/examples/pincer"><code>examples/pincer</code></a>.</p>
+<pre><code class="language-bash">vsferris new pincer --template hello
+</code></pre>
+<h2 id="the-glow-is-data"><a class="header" href="#the-glow-is-data">The glow is data</a></h2>
+<p>The blade has two variants, <code>dull</code> and <code>glowing</code>, and only one gives off light. The code never touches rendering: it swaps one variant for the other, which is how the game itself lights a lantern you hold. <code>assets/pincer/itemtypes/pincer.json</code>:</p>
+<pre><code class="language-json">{
+  "code": "pincer",
+  "variantgroups": [{ "code": "state", "states": ["dull", "glowing"] }],
+  "behaviors": [{ "name": "PincerInfo" }],
+  "tags": ["weapon", "weapon-melee", "weapon-sword", "tool-sword"],
+  "tool": "sword",
+  "maxstacksize": 1,
+  "attackpower": 4,
+  "attackRange": 2,
+  "durability": 1200,
+  "damagedby": ["attacking"],
+  "shape": { "base": "game:item/tool/blade/arming" },
+  "textures": {
+    "handle": { "base": "game:block/wood/debarked/birch" },
+    "rubble": { "base": "game:block/stone/gem/malachite" }
+  },
+  "texturesByType": {
+    "*-dull": {
+      "blackbronze": { "base": "game:block/metal/ingot/iron" },
+      "handle": { "base": "game:block/wood/debarked/birch" },
+      "rubble": { "base": "game:block/stone/gem/malachite" }
+    },
+    "*-glowing": {
+      "blackbronze": { "base": "game:block/metal/ingot/copper" },
+      "handle": { "base": "game:block/wood/debarked/birch" },
+      "rubble": { "base": "game:block/stone/gem/malachite" }
+    }
+  },
+  "lightHsvByType": {
+    "*-glowing": [5, 7, 14],
+    "*-dull": [0, 0, 0]
+  },
+  "creativeinventory": { "general": ["*-dull"], "items": ["*-dull"] }
+}
+</code></pre>
+<p><code>assets/pincer/lang/en.json</code>:</p>
+<pre><code class="language-json">{
+  "item-pincer-dull": "Pincer",
+  "item-pincer-glowing": "Pincer",
+  "glowing": "It glows rust orange. Something here needs debugging.",
+  "dull": "A blade shaped after a crab's claw. It warms when bugs are about."
+}
+</code></pre>
+<h2 id="swapping-it"><a class="header" href="#swapping-it">Swapping it</a></h2>
+<p><code>src/lib.rs</code> starts with:</p>
+<pre><code class="language-rust ignore">use vsferris::prelude::*;
+
+const BUGS: [&amp;str; 3] = ["game:drifter-", "game:shiver-", "game:bowtorn-"];
+const RANGE: f32 = 20.0;
+const DULL: &amp;str = "pincer:pincer-dull";
+const GLOWING: &amp;str = "pincer:pincer-glowing";
+
+#[vsferris::every(500ms)]
+fn update_glow() {
+    let Some(api) = server_api() else { return };
+    let world = api.world();
+    for player in world.all_online_players().iter() {
+        let Some(slot) = player.inventory_manager().active_hotbar_slot() else {
+            continue;
+        };
+        let Some(held) = slot.itemstack() else {
+            continue;
+        };
+        let code = held.code();
+        if code != DULL &amp;&amp; code != GLOWING {
+            continue;
+        }
+        let Some(entity) = player.entity() else {
+            continue;
+        };
+        let wanted = if bug_near(&amp;world, entity.pos().xyz()) {
+            GLOWING
+        } else {
+            DULL
+        };
+        if code != wanted
+            &amp;&amp; let Some(replacement) = world.item_stack(wanted, 1)
+        {
+            replacement.set_attributes(&amp;held.attributes());
+            slot.set_itemstack(&amp;replacement);
+            slot.mark_dirty();
+        }
+    }
+}
+
+fn is_bug(code: &amp;str) -&gt; bool {
+    BUGS.iter().any(|bug| code.starts_with(bug))
+}
+
+fn bug_near(world: &amp;World, position: Vec3d) -&gt; bool {
+    world
+        .entities_around(position, RANGE, RANGE)
+        .iter()
+        .filter(|entity| entity.alive())
+        .filter_map(|entity| entity.code())
+        .any(|code| is_bug(&amp;code.to_string()))
+}</code></pre>
+<p><code>set_attributes</code> carries the blade’s wear over to its replacement, and <code>mark_dirty</code> tells the client the slot changed.</p>
+<h2 id="a-line-in-the-tooltip"><a class="header" href="#a-line-in-the-tooltip">A line in the tooltip</a></h2>
+<p>A <strong>collectible behavior</strong> adds to an item without replacing its class. The JSON asked for it with <code>"behaviors": [{ "name": "PincerInfo" }]</code>.</p>
+<pre><code class="language-rust ignore">#[derive(Default)]
+struct PincerInfo;
+
+#[vsferris::class(CollectibleBehavior)]
+impl PincerInfo {
+    fn held_item_info(
+        &amp;self,
+        slot: Option&lt;ItemSlot&gt;,
+        description: Option&lt;StringBuilder&gt;,
+        _world: World,
+        _with_debug_info: bool,
+    ) {
+        let (Some(stack), Some(description)) =
+            (slot.and_then(|slot| slot.itemstack()), description)
+        else {
+            return;
+        };
+        let line = if stack.code() == GLOWING {
+            t!("glowing")
+        } else {
+            t!("dull")
+        };
+        description.append_line_with_value(&amp;line);
+    }
+}</code></pre>
+<h2 id="prove-it-4"><a class="header" href="#prove-it-4">Prove it</a></h2>
+<pre><code class="language-rust ignore">#[vsferris::test]
+async fn it_glows_only_while_a_bug_is_near(test: Test) {
+    let player = test.join("Ferris").await;
+    let world = test.api().world();
+    let holds = |code: &amp;str| {
+        player
+            .server()
+            .held_stack()
+            .is_some_and(|stack| stack.code() == code)
+    };
+    player.hold(&amp;world.item_stack(DULL, 1).expect("the pincer"));
+
+    let bug = world
+        .spawn_creature(
+            "game:drifter-normal",
+            player.position() + Vec3d::new(8.0, 0.0, 0.0),
+        )
+        .expect("a drifter");
+    test.until(|| holds(GLOWING)).await;
+
+    bug.die();
+    test.until(|| holds(DULL)).await;
+}</code></pre>
+<pre><code class="language-bash">vsferris test
+</code></pre>
+<p>In a game, <code>/giveitem pincer:pincer-dull</code>, hold it, and spawn a drifter.</p>
+<p>That is the last tutorial. The <a href="#start">guide</a> goes through each feature, and the <a href="#api-reference">API reference</a> lists everything.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="start"><a class="header" href="#start">Start</a></h1>
+<pre><code class="language-bash">vsferris doctor
+vsferris new mymod
+cd mymod
+vsferris test
+vsferris install
+</code></pre>
+<p><code>vsferris new &lt;folder&gt;</code> creates a folder; <code>vsferris init [folder]</code> sets up the current one (or the one given), keeps the files already there, and takes <code>--id</code> when the folder’s name should not be the mod id. Both ask what to start with, showing each template’s code (arrows or a number, then Enter), or take <code>--template</code>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Template</th><th>What it writes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>hello</code></td><td>a greeting for whoever joins and a <code>/hello</code> command</td></tr>
+<tr><td><code>item</code></td><td>an item with code of its own</td></tr>
+<tr><td><code>block</code></td><td>a block that counts and remembers</td></tr>
+<tr><td><code>creature</code></td><td>a creature with a behavior</td></tr>
+<tr><td><code>screen</code></td><td>a screen with a button, and the server behind it</td></tr>
+</tbody>
+</table>
+</div>
+<p>Each comes with its assets and a test that passes, and a <code>CLAUDE.md</code> with what an assistant such as Claude Code needs to write the mod.</p>
+<p>A new mod is pinned to the API your <code>vsferris</code> was built with, so it keeps building while vs-ferris changes. After <code>vsferris upgrade</code>, <code>vsferris check</code> in an older mod prints the line to change in its <code>Cargo.toml</code> to move it.</p>
+<p>A project is laid out like any Vintage Story mod:</p>
+<pre><code>mymod/
+  modinfo.json    required; "modid" is lowercase letters and digits
+  modicon.png     optional
+  assets/         JSON, textures, shapes, sounds, lang files, exactly as in any mod
+  src/lib.rs      your code
+  Cargo.toml      crate-type = ["cdylib"]
+</code></pre>
+<p>JSON assets work as they always have. Rust only replaces the C#.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-shape-of-a-mod"><a class="header" href="#the-shape-of-a-mod">The shape of a mod</a></h1>
+<p>A mod is made of functions the game calls. Mark one and it is called: nothing is registered by hand.</p>
+<pre><code class="language-rust">use vsferris::prelude::*;
+
+#[vsferris::on(player_loaded)]
+fn greet(player: ServerPlayer) {
+    player.tell(&amp;t!("welcome", player.name()));
+}
+
+#[vsferris::command("where", "Says where you stand")]
+fn whereabouts(caller: ServerPlayer) -&gt; String {
+    match caller.entity() {
+        Some(entity) =&gt; format!("{:?}", entity.pos().xyz()),
+        None =&gt; "nowhere".into(),
+    }
+}
+
+#[vsferris::every(30s)]
+fn heartbeat() {
+    debug!("still here");
+}</code></pre>
+<p><code>t!("welcome", name)</code> is the text <code>welcome</code> of your mod’s <code>assets/&lt;modid&gt;/lang/en.json</code>, with <code>{0}</code> filled in.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="events"><a class="header" href="#events">Events</a></h1>
+<p><code>#[on(event)]</code> takes the name of one of <code>api.event()</code>’s events without its <code>on_</code>, such as <code>block_placed</code>, <code>entity_death</code> or <code>save_game_loaded</code>. It is a server event unless written <code>client::level_finalize</code>. The arguments are those the event gives, and a wrong list is a compile error that shows the right one.</p>
+<p>The moments of a player joining are:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Event</th><th>When</th><th>The game’s name</th></tr>
+</thead>
+<tbody>
+<tr><td><code>player_first_join</code></td><td>the first time ever on this world</td><td><code>PlayerCreate</code></td></tr>
+<tr><td><code>player_connecting</code></td><td>connecting, not yet in the world</td><td><code>PlayerJoin</code></td></tr>
+<tr><td><code>player_loaded</code></td><td>in the world, loading done on the server</td><td><code>PlayerNowPlaying</code></td></tr>
+<tr><td><code>player_ready</code></td><td>the client says it is ready</td><td><code>PlayerReady</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>api.event().on_player_loaded(closure)</code> still works when a subscription depends on something known only while running.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="commands"><a class="header" href="#commands">Commands</a></h1>
+<p>The parameters of a <code>#[command]</code> are what the player types:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Parameter</th><th>The player types</th></tr>
+</thead>
+<tbody>
+<tr><td><code>String</code></td><td>a word; all that is left when the parameter is named <code>rest</code></td></tr>
+<tr><td><code>i32</code>, <code>i64</code>, <code>f32</code>, <code>f64</code>, <code>bool</code></td><td>a value of that kind</td></tr>
+<tr><td><code>Option&lt;..&gt;</code> of one of those</td><td>the same, or nothing</td></tr>
+</tbody>
+</table>
+</div>
+<p>A <code>ServerPlayer</code> is whoever typed it, and a <code>TextCommandCallingArgs</code> the whole call. The answer is a <code>String</code>, a <code>Result&lt;String, String&gt;</code> whose error shows as a failure, a <code>TextCommandResult</code>, or nothing. The privilege is <code>chat</code> unless <code>privilege = ".."</code> says otherwise, and a description such as <code>"mymod:command-help"</code> is translated.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="state"><a class="header" href="#state">State</a></h1>
+<p>What a mod keeps lives in a type that derives from the game’s <code>ModSystem</code>. Its methods take the same attributes, with <code>&amp;self</code>.</p>
+<pre><code class="language-rust">#[derive(Default, Saved)]
+struct Tour {
+    broken: Cell&lt;u32&gt;,
+}
+
+#[vsferris::class(ModSystem)]
+impl Tour {
+    #[on(block_broken)]
+    fn count(&amp;self, _player: ServerPlayer, _old_block: i32, _selection: BlockSelection) {
+        self.broken.set(self.broken.get() + 1);
+    }
+
+    #[command("broken", "tour:command-broken")]
+    fn report(&amp;self) -&gt; String {
+        t!("broken", self.broken.get())
+    }
+}</code></pre>
+<p><code>#[derive(Saved)]</code> keeps the fields in the save: of a <code>ModSystem</code> with the world, of a <code>BlockEntity</code> with its block, of an <code>EntityBehavior</code> with its entity. Each field is a <code>Cell</code> or a <code>RefCell</code>, saved under its own name; <code>#[saved(skip)]</code> leaves one out. Numbers, <code>bool</code> and <code>String</code> are the game’s own attributes; other <code>serde</code> types are saved as JSON. Methods take <code>&amp;self</code> because the game calls back into objects while they run.</p>
+<ul>
+<li>Methods in a <code>#[class]</code> block that take <code>&amp;self</code> override the member of the game’s of the same name. A name close to one it has is reported as a probable typo.</li>
+<li>Your own methods go in a plain <code>impl</code> block, or in the same one marked <code>#[helper]</code>.</li>
+<li><code>api.system::&lt;Tour&gt;()</code> gets your mod system from anywhere.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="finding-things-in-the-api"><a class="header" href="#finding-things-in-the-api">Finding things in the API</a></h1>
+<p>The API is the game’s own, so the <a href="https://apidocs.vintagestory.at/">official API docs</a> and C# tutorials apply. <code>just docs-open</code> builds the Rust reference, with the game’s documentation on every item.</p>
+<p>Each item shows the C# it stands for and, for the API assembly, links its page in the official docs. In a mod’s folder, <code>vsferris api OnBlockInteractStart</code> searches the same from a terminal.</p>
+<p>Names are Rust’s: no <code>I</code> or <code>Enum</code> prefix, no <code>get_</code> on a getter, words written out. Every renamed item can still be searched by the game’s name.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>C#</th><th>Rust</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Vintagestory.API.Common.Block</code></td><td><code>vsferris::api::common::Block</code> (common ones are in the prelude)</td></tr>
+<tr><td><code>ICoreAPI</code>, <code>ICoreServerAPI</code>, <code>IWorldAccessor</code></td><td><code>Api</code>, <code>ServerApi</code>, <code>World</code></td></tr>
+<tr><td><code>Vintagestory.GameContent.ItemSpear</code></td><td><code>vsferris::game_content::ItemSpear</code></td></tr>
+<tr><td><code>entity.WatchedAttributes</code></td><td><code>entity.watched_attributes()</code></td></tr>
+<tr><td><code>health.Health = 5</code></td><td><code>health.set_health(5.0)</code></td></tr>
+<tr><td><code>EnumDamageSource.Internal</code></td><td><code>EnumDamageSource::Internal</code></td></tr>
+<tr><td><code>GlobalConstants.GeneralChatGroup</code></td><td><code>GlobalConstants::general_chat_group()</code></td></tr>
+<tr><td><code>api.Event.PlayerNowPlaying += OnJoin</code></td><td><code>#[on(player_loaded)]</code></td></tr>
+<tr><td><code>new ItemStack(item, 3)</code></td><td><code>ItemStack::new_with_item_and_stacksize(&amp;item, 3)</code></td></tr>
+<tr><td><code>null</code></td><td><code>null</code>, or <code>None</code></td></tr>
+<tr><td><code>x is EntityPlayer</code> / <code>x as EntityPlayer</code></td><td><code>x.is::&lt;EntityPlayer&gt;()</code> / <code>x.cast::&lt;EntityPlayer&gt;()</code></td></tr>
+<tr><td><code>entity.GetBehavior&lt;EntityBehaviorHealth&gt;()</code></td><td><code>entity.behavior_as::&lt;EntityBehaviorHealth&gt;()</code></td></tr>
+<tr><td><code>List&lt;T&gt;</code>, <code>Dictionary&lt;K, V&gt;</code></td><td><code>List&lt;T&gt;</code>, <code>Map&lt;K, V&gt;</code>, or a slice or <code>Vec</code> as an argument</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Overloads</strong> get distinct names. The one with fewest parameters keeps the plain name; the others add what differs: <code>set_block</code>, <code>set_block_with_layer</code>. Parameters with C# defaults give a short form and a <code>_with</code> form that takes them all. Your editor’s completion is the quickest way to find the one you want.</p>
+<p><strong>Objects</strong> are handles: cloning one is cheap and refers to the same C# object. <code>Vec3d</code>, <code>Vec3f</code>, <code>Vec3i</code> and <code>BlockPos</code> are plain Rust values.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="deriving-from-game-classes"><a class="header" href="#deriving-from-game-classes">Deriving from game classes</a></h1>
+<p>Any overridable class: behaviors, blocks, items, block entities, entities, AI tasks, GUI dialogs, renderers. The mod registers each with the game under its type’s name, which is what the JSON asset says; <code>#[vsferris::class(Base, name = "other")]</code> picks another.</p>
+<ul>
+<li>Declare <code>this: &amp;Base</code> as the first argument to receive the C# object, or leave it out.</li>
+<li><code>this.base().method(..)</code> calls what you override.</li>
+<li><code>fn new(..)</code> receives the constructor’s arguments; without it the type implements <code>Default</code>.</li>
+<li><code>#[vsferris::implements(Renderer)]</code> adds an interface.</li>
+<li>Your Rust value from a game object: <code>Morale::of(&amp;behavior)</code>, <code>world.block_entity::&lt;Campfire&gt;(at)</code>.</li>
+<li>A constructor that takes a callback takes a closure: a <code>GuiElementSwitch</code> of yours is made with <code>Toggle.instantiate(api, |on| .., Some(bounds), 30.0, 4.0)</code>. <code>vsferris::delegates</code> turns a closure into a C# delegate for reflection.</li>
+<li>Types that C# chooses by generic parameter accept your classes: <code>maps.register_map_layer::&lt;Realms&gt;("realms", 0.6)</code>.</li>
+</ul>
+<h2 id="an-entity-behavior"><a class="header" href="#an-entity-behavior">An entity behavior</a></h2>
+<pre><code class="language-rust">#[derive(Default, Saved)]
+struct Morale {
+    fear: Cell&lt;f32&gt;,
+}
+
+#[vsferris::class(EntityBehavior)]
+impl Morale {
+    fn on_game_tick(&amp;self, delta_time: f32) {
+        self.fear
+            .set((self.fear.get() - delta_time / 30.0).max(0.0));
+    }
+
+    fn on_entity_receive_damage(&amp;self, _source: Option&lt;DamageSource&gt;, damage: &amp;mut f32) {
+        *damage *= 1.0 + self.fear.get();
+    }
+
+    #[helper]
+    fn frighten(&amp;self) {
+        self.fear.set(1.0);
+    }
+}</code></pre>
+<p>Entities get behaviors in <code>server.behaviors</code> of the entity JSON (<code>{ "code": "Morale" }</code>), or through a JSON patch. <strong>Order matters:</strong> to alter damage, put yours before <code>health</code>.</p>
+<h2 id="a-block-entity"><a class="header" href="#a-block-entity">A block entity</a></h2>
+<pre><code class="language-rust">#[derive(Default, Saved)]
+struct Campfire {
+    most_seen: Cell&lt;i32&gt;,
+}
+
+#[vsferris::class(BlockEntity)]
+impl Campfire {
+    #[every(1s)]
+    fn watch(&amp;self, this: &amp;BlockEntity) {
+        let near = this
+            .api()
+            .world()
+            .entities_around(this.pos().center(), 16.0, 8.0)
+            .len();
+        if near as i32 &gt; self.most_seen.get() {
+            self.most_seen.set(near as i32);
+            this.mark_dirty();
+        }
+    }
+}</code></pre>
+<p>The block’s JSON says <code>"entityClass": "Campfire"</code>. <code>#[every]</code> runs on the server for as long as the block entity is loaded.</p>
+<h2 id="an-ai-task"><a class="header" href="#an-ai-task">An AI task</a></h2>
+<p>Add it to an entity’s <code>taskai</code> behavior: <code>{ "code": "stalk", "priority": 2 }</code> under <code>aitasks</code>.</p>
+<pre><code class="language-rust">#[derive(Default)]
+struct Stalk {
+    cooldown: Cell&lt;f32&gt;,
+}
+
+#[vsferris::class(AiTaskBase, name = "stalk")]
+impl Stalk {
+    fn should_execute(&amp;self, this: &amp;AiTaskBase) -&gt; bool {
+        prey(this).is_some()
+    }
+
+    fn continue_execute(&amp;self, this: &amp;AiTaskBase, delta_time: f32) -&gt; bool {
+        let (Some(prey), Some(path)) = (prey(this), this.path_traverser()) else {
+            return false;
+        };
+        self.cooldown.set(self.cooldown.get() - delta_time);
+        if self.cooldown.get() &lt;= 0.0 {
+            self.cooldown.set(1.0);
+            path.navigate_to(prey.pos().xyz(), 0.02, || {}, || {});
+        }
+        true
+    }
+}</code></pre>
+<p>The game only runs AI for creatures near a player.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="keeping-data"><a class="header" href="#keeping-data">Keeping data</a></h1>
+<pre><code class="language-rust ignore">use vsferris::storage;
+
+storage::save("broken", &amp;count);                 // in the save game, any serde type
+let count: u32 = storage::load("broken").unwrap_or_default();
+storage::save_config("mymod.json", &amp;settings);   // in ModConfig
+let settings: Option&lt;Settings&gt; = storage::load_config("mymod.json");</code></pre>
+<p>Data-driven content lives in assets, which any other mod or patch can extend:</p>
+<pre><code class="language-rust ignore">for (file, quest) in storage::load_assets::&lt;Quest&gt;(&amp;api, "config/tour/quests/") { .. }
+let attributes: Option&lt;Smithing&gt; = block.attributes().and_then(|json| json.to());</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="server-and-client"><a class="header" href="#server-and-client">Server and client</a></h1>
+<p>A struct marked <code>#[vsferris::message]</code> travels between them, on a channel of its own that both sides register.</p>
+<pre><code class="language-rust">#[vsferris::message]
+struct LookAround {}
+
+#[vsferris::message]
+struct Warning {
+    distance: f64,
+}
+
+#[vsferris::on_message]
+fn look_around(player: ServerPlayer, _request: LookAround) {
+    Warning { distance: 4.0 }.send_to(&amp;player);
+}</code></pre>
+<p>A handler with a <code>ServerPlayer</code> receives what clients send the server; one with the message alone, what the server sends a client. <code>send_to_server()</code>, <code>send_to(&amp;player)</code> and <code>broadcast()</code> send. <code>vsferris::network::Channel</code> declares a channel by hand when a name of your choosing matters.</p>
+<p>In single player both sides run in the same Rust instance; on a server they do not.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="screens-and-keys"><a class="header" href="#screens-and-keys">Screens and keys</a></h1>
+<p>A screen is a type and what it shows. <code>#[vsferris::screen]</code> writes the dialog.</p>
+<pre><code class="language-rust">#[derive(Default)]
+struct Journal {
+    lines: RefCell&lt;Vec&lt;String&gt;&gt;,
+}
+
+#[vsferris::screen(key = J, name = "tour:hotkey-journal")]
+impl Journal {
+    fn view(&amp;self) -&gt; Panel {
+        let mut panel = Panel::new().title(t!("journal-title"));
+        for line in self.lines.borrow().iter() {
+            panel = panel.text(line.clone());
+        }
+        panel
+            .button(t!("journal-ask"), || LookAround {}.send_to_server())
+            .button(t!("journal-close"), Self::close)
+    }
+}
+
+#[vsferris::on_message]
+fn warned(warning: Warning) {
+    let line = t!("journal-warning", warning.distance.round());
+    Journal::update(|journal| journal.lines.borrow_mut().push(line));
+}</code></pre>
+<p><code>key</code> opens and closes it, and <code>name</code> is what the controls settings call that key. <code>opened</code> and <code>closed</code> may be written beside <code>view</code>. From anywhere on the client, <code>Journal::open()</code>, <code>close()</code>, <code>toggle()</code>, <code>is_open()</code> and <code>update(..)</code>, which redraws.</p>
+<p>A <code>Panel</code> is text and buttons. For anything finer, derive from <code>GuiDialog</code> or <code>HudElement</code> and build it with the game’s composer, as in C#; see <code>Compass</code> in the tour. Keys are then registered by hand:</p>
+<pre><code class="language-rust ignore">api.input().register_hot_key("compass", &amp;t!("hotkey-compass"), GlKeys::K);
+api.input().set_hot_key_handler("compass", move |_| hud.try_open());</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="heavy-work"><a class="header" href="#heavy-work">Heavy work</a></h1>
+<p>A long path search or a simulation on the game’s thread makes the server stutter. <code>background</code> runs a plain function on another core and hands the result back on the main thread:</p>
+<pre><code class="language-rust">let world = api.world();
+background(api, costs, cheapest, move |total| {
+    info!("the route costs {total}, on day {}", world.calendar().total_days());
+});</code></pre>
+<p>The function captures nothing and cannot touch the game: read what it needs first, pass it in (any <code>serde</code> type), and act on the world when it is done. Several jobs run at once, on up to half of the machine’s cores.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="other-mods"><a class="header" href="#other-mods">Other mods</a></h1>
+<p>Put a mod’s zip (or DLL) in a <code>libs/</code> folder of your project and its whole public API is typed Rust under <code>vsferris::mods</code>, exactly like the game’s: call it, derive from its classes, subscribe to its events.</p>
+<pre><code class="language-rust ignore">// libs/otherlib_1.0.0.zip
+use vsferris::mods::otherlib::{Race, Races};
+
+#[derive(Default)]
+struct Crab;
+
+#[vsferris::class(Race)]
+impl Crab {
+    fn strength(&amp;self, level: i32) -&gt; i32 {
+        level * 7
+    }
+}
+
+Races::register(&amp;Crab.instantiate("crab".to_owned()));</code></pre>
+<p>Also name the mod under <code>dependencies</code> in your <code>modinfo.json</code>, so that the game loads it first. <code>vsferris build</code> finds <code>libs/</code> by itself; so that your editor does too, add to <code>.cargo/config.toml</code>:</p>
+<pre><code class="language-toml">[env]
+VSFERRIS_BIND = { value = "libs", relative = true }
+</code></pre>
+<h2 id="the-games-own-libraries"><a class="header" href="#the-games-own-libraries">The game’s own libraries</a></h2>
+<p><code>libs/</code> takes any DLL, so what the game ships in its <code>Lib</code> folder is bound the same way: copy in <code>OpenTK.Graphics.dll</code> (OpenGL), <code>OpenTK.Audio.OpenAL.dll</code>, <code>OpenTK.Windowing.GraphicsLibraryFramework.dll</code> (GLFW), <code>Microsoft.Data.Sqlite.dll</code>, <code>protobuf-net.dll</code> or <code>0Harmony.dll</code>. Nothing goes under <code>dependencies</code>, since the game already loads them. Copy only what you use: binding all six takes the first build to about a minute and a half.</p>
+<pre><code class="language-rust ignore">use vsferris::mods::microsoft_data_sqlite::microsoft::data::sqlite::SqliteConnection;
+
+let database = SqliteConnection::new_with_connection_string("Data Source=:memory:");
+database.open();</code></pre>
+<p>A colour, a rectangle or another struct that is not a position or a vector is an object here, so the overload that takes numbers is often the handy one (<code>Gl::clear_color_with_red_green(r, g, b, a)</code>). OpenGL only answers on the client’s main thread, as in C#.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="arrays"><a class="header" href="#arrays">Arrays</a></h1>
+<p>Where C# fills an array you pass, pass it <code>&amp;mut</code>: <code>Races::fill(&amp;mut values)</code>. A shared one (<code>&amp;values</code>, <code>&amp;[1.0, 2.0]</code>) is only copied in.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="when-something-fails"><a class="header" href="#when-something-fails">When something fails</a></h1>
+<p>A game call that throws is logged and answers with a default; a panic ends the callback. To find out and carry on:</p>
+<pre><code class="language-rust">let outcome = try_call(|| {
+    api.mod_loader()
+        .mod_system("Other.ModSystem")
+        .and_then(|system| system.call_dynamic("Greet", &amp;["hello".into()]))
+});
+if let Err(error) = outcome {
+    warn!("the other mod refused: {error}");
+}</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="when-nothing-else-will-do"><a class="header" href="#when-nothing-else-will-do">When nothing else will do</a></h1>
+<p><strong>Reflection</strong> reaches anything the typed API cannot, including private members:</p>
+<pre><code class="language-rust ignore">entity.get_dynamic("secretField").and_then(|value| value.unbox::&lt;f32&gt;());
+object.call_dynamic("Method", &amp;["text".into()]);
+Type::named("Some.Mod.Type").and_then(|class| class.construct(&amp;[]));</code></pre>
+<p>This is also how you talk to a mod that may or may not be installed. For one you depend on, see “Other mods” above.</p>
+<p><strong>Harmony</strong> changes what existing methods do:</p>
+<pre><code class="language-rust ignore">patch::method("Vintagestory.API.Common.EntityAgent", "ReceiveDamage").prefix(|call| {
+    let who = call.instance();
+    true // false skips the original
+});
+patch::constructor("Vintagestory.API.Common.DamageSource").postfix(|call| ..);</code></pre>
+<p><code>finalizer</code> runs even when the method threw, and may swallow or replace the exception. <code>transpiler</code> receives Harmony’s <code>CodeInstruction</code> list and edits it.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="generics-pointers-and-the-rest-of-c"><a class="header" href="#generics-pointers-and-the-rest-of-c">Generics, pointers and the rest of C#</a></h1>
+<p>A generic type or method takes its type from Rust:</p>
+<pre><code class="language-rust">let seen = FastSmallDictionary::&lt;String, i32&gt;::new(4);
+seen.add_with_key_value(&amp;"bug".to_owned(), &amp;3);
+let sorted = ArrayExtensions::contains_as(&amp;[1, 2, 3], &amp;2);</code></pre>
+<p>These go through reflection, so a call costs about 80 ns instead of a few, and a type the game does not accept is reported when the call runs.</p>
+<ul>
+<li>A generic virtual method is overridden with its type argument as a <code>Type</code>: answer only for the types you mean to, because the game asks too.</li>
+<li>C# pointers and <code>IntPtr</code> are <code>NativePtr</code>. <code>NativeBuffer</code> is native memory of your own to lend to a call. Reading and writing through a pointer is <code>unsafe</code>, as it is in C#.</li>
+<li>Codes compare with text (<code>stack_code == "game:stick"</code>), enums print their names, lists work in <code>for</code> loops, and a command handler may answer <code>"done".into()</code>.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-standard-library"><a class="header" href="#the-standard-library">The standard library</a></h1>
+<p>Mods compile for <code>wasm32-wasip1</code>, and the host answers what it asks of an operating system:</p>
+<pre><code class="language-rust">let folder = std::path::PathBuf::from(api.get_or_create_data_path("tour"));
+std::fs::write(folder.join("ledger.txt"), "opened\n")?;</code></pre>
+<p><code>std::fs</code>, <code>std::time</code>, <code>std::thread::sleep</code>, <code>std::env::var</code>, <code>println!</code> and <code>eprintln!</code> (to the game’s log) behave as their .NET counterparts do, with the game’s own rights: a mod can touch any file the game can. Crates that stick to these work.</p>
+<p><code>std::thread::spawn</code> and <code>std::net</code> do not: use <code>background</code> for work on other cores, and reflection for .NET’s networking.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="rules-to-know"><a class="header" href="#rules-to-know">Rules to know</a></h1>
+<ul>
+<li>One lock guards your mod: calls from the game’s other threads wait their turn.</li>
+<li>A panic is logged and contained, and the game carries on with the base behaviour. State may be left half updated.</li>
+<li>Borrowing a <code>RefCell</code> across a call into the game can panic if the game calls you back. Take what you need, drop the borrow, then call.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="testing"><a class="header" href="#testing">Testing</a></h1>
+<p>Functions that do not touch the game can be unit tested with <code>cargo test</code>. For the rest, mark a function <code>#[vsferris::test]</code> and run <code>vsferris test</code>: a headless server loads the mod into a flat world, runs each test there and reports.</p>
+<pre><code class="language-rust ignore">#[vsferris::test]
+async fn a_player_blows_it_and_creatures_hear(test: Test) {
+    let player = test.join("Ferris").await;
+    let world = test.api().world();
+    player.hold(&amp;world.item_stack("conch:conch", 1).expect("the conch"));
+    let listener = world
+        .spawn_creature("game:drifter-normal", player.position() + Vec3d::new(6.0, 0.0, 0.0))
+        .expect("a drifter");
+
+    player.use_item().await;
+
+    assert!(listener.watched_attributes().get_bool("conch:heard"));
+}</code></pre>
+<p>A test is a function of nothing, a <code>ServerApi</code> or a <a href="#waiting"><code>Test</code></a>, <code>async</code> if it needs to wait. It fails when it panics, returns an <code>Err</code>, lets a call into the game throw outside <code>try_call</code>, or runs past its time limit: 30 seconds, or what <code>#[vsferris::test(timeout = 60)]</code> says. Errors logged outside the tests, such as a broken asset, fail the run too.</p>
+<h2 id="waiting"><a class="header" href="#waiting">Waiting</a></h2>
+<p>The server keeps ticking while a test waits, so that timers fire, block entities update and creatures think.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Call</th><th>Waits for</th></tr>
+</thead>
+<tbody>
+<tr><td><code>test.wait(Duration::from_secs(2)).await</code></td><td>time to pass</td></tr>
+<tr><td><code>test.ticks(20).await</code></td><td>that many ticks</td></tr>
+<tr><td><code>test.until(|| bug.alive()).await</code></td><td>a condition, looked at once a tick</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="players"><a class="header" href="#players">Players</a></h2>
+<p><code>test.join("Ferris").await</code> connects a player to the server, in survival mode, standing at <code>test.origin()</code>. It speaks the game’s own protocol over the network, as a person’s game does, so your mod cannot tell the difference on the server.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Call</th><th>Does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>say("/greet")</code>, <code>hears("Hello")</code>, <code>heard()</code></td><td>chat and commands, and what comes back</td></tr>
+<tr><td><code>hold(&amp;stack)</code>, <code>select_slot(2)</code></td><td>what is in hand</td></tr>
+<tr><td><code>use_item()</code>, <code>use_item_on(at)</code>, <code>use_item_for(time)</code></td><td>right-click with it</td></tr>
+<tr><td><code>place_block(at)</code>, <code>break_block(at)</code>, <code>use_block(at)</code></td><td>blocks</td></tr>
+<tr><td><code>attack(&amp;entity)</code>, <code>interact(&amp;entity)</code></td><td>creatures within reach</td></tr>
+<tr><td><code>send(&amp;message)</code>, <code>receive::&lt;Reply&gt;()</code></td><td>your mod’s messages</td></tr>
+<tr><td><code>move_to(position)</code>, <code>respawn()</code>, <code>leave()</code></td><td>coming and going</td></tr>
+<tr><td><code>server()</code>, <code>entity()</code>, <code>position()</code></td><td>the player as the server has it</td></tr>
+</tbody>
+</table>
+</div>
+<p>Each action returns once the server has handled it. A creature only thinks with a player near, so join one before expecting it to act.</p>
+<h2 id="what-a-test-cannot-see"><a class="header" href="#what-a-test-cannot-see">What a test cannot see</a></h2>
+<p>A player of a test is not the game. Screens, the HUD, hot keys, rendering, sound and the client half of your mod do not run: <code>send</code> stands in for what your client code would send. Moving is a teleport, and breaking a block takes no mining time.</p>
+<h2 id="running-them"><a class="header" href="#running-them">Running them</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Command</th><th>Does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>vsferris test</code></td><td>builds, starts one server, runs every test</td></tr>
+<tr><td><code>vsferris test conch</code></td><td>only tests with <code>conch</code> in their name</td></tr>
+<tr><td><code>vsferris test --mod path</code></td><td>the tests of the mod in <code>path</code>; repeat for several</td></tr>
+<tr><td><code>vsferris test --isolated</code></td><td>a fresh server and world for each test</td></tr>
+<tr><td><code>vsferris test --standard-world</code></td><td>ordinary world generation instead of flat</td></tr>
+<tr><td><code>vsferris test --verbose</code></td><td>everything the server says</td></tr>
+</tbody>
+</table>
+</div>
+<p>Tests run one at a time and share the server and its world unless <code>--isolated</code>. Each gets ground of its own at <code>test.origin()</code>, for the first 49. When a test ends its players leave and creatures and dropped items are removed; blocks and whatever your mod keeps in memory or in the save stay. Test builds are kept out of <code>dist/</code>, and a shipped mod holds no tests.</p>
+<p>The test server does not check who players are, so that test players can join without accounts. It listens on <code>127.0.0.1</code> only and is thrown away afterwards.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="while-working"><a class="header" href="#while-working">While working</a></h1>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Command</th><th>Does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>vsferris check</code></td><td>errors only, without building the zip: the code, the overrides and the asset files</td></tr>
+<tr><td><code>vsferris serve</code></td><td>a local server that rebuilds and restarts when a file changes (<code>--once</code> not to); what you type goes to its console</td></tr>
+<tr><td><code>vsferris play --world trial</code></td><td>starts the game with the mod and opens that world, creating it in creative mode</td></tr>
+<tr><td><code>vsferris api &lt;words&gt;</code></td><td>searches the API by Rust or C# name; a type’s name alone shows the type</td></tr>
+<tr><td><code>vsferris guide [words]</code></td><td>prints a section of this guide, or lists them</td></tr>
+<tr><td><code>vsferris doctor</code></td><td>checks the game, .NET and the Rust target</td></tr>
+</tbody>
+</table>
+</div>
+<p>The compiled API is shared by all your mods, in <code>~/.cache/vsferris</code> (safe to delete), so only the first one takes long.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="after-a-game-update"><a class="header" href="#after-a-game-update">After a game update</a></h1>
+<p>Update the game, then run:</p>
+<pre><code class="language-sh">vsferris check
+</code></pre>
+<p>Names stay: a method keeps its Rust name when the game adds overloads around it. What the update did remove or change is listed, with the game’s own <code>[Obsolete]</code> message or the closest members:</p>
+<pre><code class="language-text">Vintage Story changed since this mod was last built: 1.22.7 then, 1.23.0 now.
+
+Gone or changed (1):
+  Races::negate  (C# Races.Negate(int[]))
+      now: Races::negate  (C# Races.Negate(long[]))
+</code></pre>
+<p>The comparison is with <code>vsferris.lock</code>, which each <code>vsferris build</code> writes beside <code>Cargo.toml</code>: what the mod used of the game, and which version that was. Commit it, so that the list survives a fresh clone. Members reached by name at run time (<code>call_dynamic</code>, patches) are not in it.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="shortcuts"><a class="header" href="#shortcuts">Shortcuts</a></h1>
+<p>A few everyday things have short forms:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Short</th><th>For</th></tr>
+</thead>
+<tbody>
+<tr><td><code>stack.code()</code></td><td>the <code>"game:stick"</code> of an <code>ItemStack</code></td></tr>
+<tr><td><code>world.item_stack("game:stick", 4)</code></td><td>a stack of an item or block by code</td></tr>
+<tr><td><code>world.spawn_creature("game:drifter-normal", at)</code></td><td>creating, placing and spawning an entity</td></tr>
+<tr><td><code>world.drop_stack(&amp;stack, at)</code>, <code>world.sound_at(sound, at)</code></td><td>dropping and sounding</td></tr>
+<tr><td><code>player.name()</code>, <code>player.tell("..")</code>, <code>player.give(&amp;stack)</code>, <code>player.held_stack()</code></td><td>the player, chat and inventory</td></tr>
+<tr><td><code>entity.matches("game:drifter-*")</code>, <code>entity.server_player()</code></td><td>what an entity is</td></tr>
+<tr><td><code>storage::config_or_default("mymod.json")</code></td><td>settings, written out for players the first time</td></tr>
+</tbody>
+</table>
+</div>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="complete-examples"><a class="header" href="#complete-examples">Complete examples</a></h1>
+<p><a href="https://github.com/M4elstr0m/vs-ferris/blob/main/examples/conch"><code>conch</code></a> is an item, <a href="https://github.com/M4elstr0m/vs-ferris/blob/main/examples/borrowck"><code>borrowck</code></a> a block with a block entity, <a href="https://github.com/M4elstr0m/vs-ferris/blob/main/examples/ferris"><code>ferris</code></a> a creature with AI and <a href="https://github.com/M4elstr0m/vs-ferris/blob/main/examples/bugtracker"><code>bugtracker</code></a> a screen with messages and saved state. Each has its assets and end to end tests.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="api-reference"><a class="header" href="#api-reference">API reference</a></h1>
+<p>The reference is Rust’s own documentation, with a search box. Every generated item shows the C# it stands for and links its page in the <a href="https://apidocs.vintagestory.at/">official API docs</a>, which also apply.</p>
+<p><strong><a href="api/vsferris/index.html">Open the API reference</a></strong></p>
+<h2 id="the-games-api"><a class="header" href="#the-games-api">The game’s API</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Module</th><th>What is in it</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="api/vsferris/api/common/index.html"><code>api::common</code></a></td><td>What both sides share: blocks, items, entities, inventories, the world</td></tr>
+<tr><td><a href="api/vsferris/api/server/index.html"><code>api::server</code></a></td><td>The server: players, events, world generation, saving</td></tr>
+<tr><td><a href="api/vsferris/api/client/index.html"><code>api::client</code></a></td><td>The client: input, rendering, GUI, sounds</td></tr>
+<tr><td><a href="api/vsferris/api/config/index.html"><code>api::config</code></a></td><td>Game constants, translation, settings</td></tr>
+<tr><td><a href="api/vsferris/api/datastructures/index.html"><code>api::datastructures</code></a></td><td>Attribute trees, asset locations, pools</td></tr>
+<tr><td><a href="api/vsferris/api/math_tools/index.html"><code>api::math_tools</code></a></td><td>Matrices, boxes, noise, colors</td></tr>
+<tr><td><a href="api/vsferris/api/net/index.html"><code>api::net</code></a></td><td>Packet helpers</td></tr>
+<tr><td><a href="api/vsferris/api/util/index.html"><code>api::util</code></a></td><td>JSON objects and other helpers</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="what-vs-ferris-adds"><a class="header" href="#what-vs-ferris-adds">What vs-ferris adds</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>To</th><th>Look at</th></tr>
+</thead>
+<tbody>
+<tr><td>Make a game class</td><td><a href="api/vsferris/attr.class.html"><code>#[class]</code></a>, <a href="api/vsferris/attr.implements.html"><code>#[implements]</code></a></td></tr>
+<tr><td>React to things</td><td><a href="api/vsferris/attr.on.html"><code>#[on]</code></a>, <a href="api/vsferris/attr.every.html"><code>#[every]</code></a>, <a href="api/vsferris/attr.command.html"><code>#[command]</code></a></td></tr>
+<tr><td>Talk between server and client</td><td><a href="api/vsferris/attr.message.html"><code>#[message]</code></a>, <a href="api/vsferris/attr.on_message.html"><code>#[on_message]</code></a>, <a href="api/vsferris/network/index.html"><code>network</code></a></td></tr>
+<tr><td>Show a screen</td><td><a href="api/vsferris/attr.screen.html"><code>#[screen]</code></a>, <a href="api/vsferris/screens/index.html"><code>screens</code></a>, <a href="api/vsferris/ui/index.html"><code>ui</code></a></td></tr>
+<tr><td>Keep data</td><td><a href="api/vsferris/derive.Saved.html"><code>Saved</code></a>, <a href="api/vsferris/storage/index.html"><code>storage</code></a></td></tr>
+<tr><td>Translate texts</td><td><a href="api/vsferris/macro.t.html"><code>t!</code></a></td></tr>
+<tr><td>Test</td><td><a href="api/vsferris/attr.test.html"><code>#[test]</code></a>, <a href="api/vsferris/testing/index.html"><code>testing</code></a></td></tr>
+<tr><td>Use lists and vectors</td><td><a href="api/vsferris/collections/index.html"><code>collections</code></a>, <a href="api/vsferris/math/index.html"><code>math</code></a></td></tr>
+<tr><td>Reach the rest</td><td><a href="api/vsferris/reflect/index.html"><code>reflect</code></a>, <a href="api/vsferris/patch/index.html"><code>patch</code></a>, <a href="api/vsferris/commands/index.html"><code>commands</code></a>, <a href="api/vsferris/fn.background.html"><code>background</code></a>, <a href="api/vsferris/fn.try_call.html"><code>try_call</code></a></td></tr>
+<tr><td>Import the everyday names</td><td><a href="api/vsferris/prelude/index.html"><code>prelude</code></a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="what-is-not-online"><a class="header" href="#what-is-not-online">What is not online</a></h2>
+<p>The game’s own content mods (<code>game_content</code>, the survival and creative classes) and the engine are several times larger than the API itself, so they are not published here. Everything is available on your machine:</p>
+<pre><code class="language-bash">cargo doc --open
+</code></pre>
+<p>run in your mod’s folder, or search from the terminal:</p>
+<pre><code class="language-bash">vsferris api OnBlockInteractStart
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="questions-and-limits"><a class="header" href="#questions-and-limits">Questions and limits</a></h1>
+<p><strong>Do players need anything?</strong> No. They install the zip like any mod.</p>
+<p><strong>Which game version?</strong> 1.22.7. The API is generated from the installed game, so it follows yours, but other versions are untested.</p>
+<p><strong>Windows and macOS?</strong> Untested. Linux is what vs-ferris is developed and tested on.</p>
+<p><strong>Can my mod use other mods?</strong> Yes: put their zip or DLL in <code>libs/</code>. See <a href="#other-mods">Other mods</a>.</p>
+<p><strong>Who owns my mod?</strong> You, under any licence you like. What <code>vsferris new</code> writes is yours without conditions. vs-ferris itself is under the Mozilla Public License 2.0.</p>
+<p><strong>Is this official?</strong> No. vs-ferris is not affiliated with Anego Studios.</p>
+<h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
+<ul>
+<li>One lock per mod: calls from the game’s threads take turns.</li>
+<li><code>std::thread::spawn</code> and <code>std::net</code> do not work. Use <code>background</code> for heavy work and reflection for .NET’s networking.</li>
+<li>What C# writes into an array passed to a Rust override is not copied back.</li>
+<li>A renamed <code>Saved</code> field starts again from its default.</li>
+<li>A call to a generic method or type costs about 80 ns, and a type argument the game rejects is only reported when the call runs.</li>
+<li>Test players run no client code: screens, rendering and sound have to be looked at in the game.</li>
+</ul>
+<h2 id="something-broke"><a class="header" href="#something-broke">Something broke</a></h2>
+<p>The C# that was built from your mod is left in <code>target/vsferris/&lt;modid&gt;/</code>, and the game’s logs name your Rust functions. Report problems on <a href="https://github.com/M4elstr0m/vs-ferris/issues">GitHub</a>.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+        <script>
+        window.addEventListener('load', function() {
+            window.setTimeout(window.print, 100);
+        });
+        </script>
+
+
+    </div>
+    </body>
+</html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["constructor","method"],"struct":["Method","PatchCall"]};

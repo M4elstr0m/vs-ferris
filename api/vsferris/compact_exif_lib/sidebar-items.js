@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["ExifByteOrder","ExifData","ExifDateFormat","ExifErrCode","ExifException","ExifIfd","ExifLoadOptions","ExifRational","ExifSaveOptions","ExifTag","ExifTagId","ExifTagType","GeoCoordinate","ImageFileBlock","ImageType","StrCoding","StrCodingFormat"]};

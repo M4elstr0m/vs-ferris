@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["no_obf","world_edit"]};

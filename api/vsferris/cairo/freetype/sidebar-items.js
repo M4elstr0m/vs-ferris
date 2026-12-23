@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["BBox","Bitmap","BitmapGlyph","Face","FreeTypeHelper","Ft_Load_Types","Ft_Render_Modes","Generic","Glyph","GlyphClass","GlyphRec","Library","ListRec","Vector"]};

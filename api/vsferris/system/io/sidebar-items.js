@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["BinaryReader","BinaryWriter","MemoryStream","Stream","TextWriter"]};

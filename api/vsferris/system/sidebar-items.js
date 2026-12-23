@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["io","text"],"struct":["DateTime","Exception","Guid","Random","TimeSpan"]};

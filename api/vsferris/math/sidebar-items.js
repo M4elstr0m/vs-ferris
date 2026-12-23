@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["BlockPos","Vec3d","Vec3f","Vec3i"]};

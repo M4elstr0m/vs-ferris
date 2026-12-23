@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["Matrix4","Vector2","Vector3","Vector4"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["gui","max_obf","network","no_obf","util"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"attr":["command","every","message","on","on_message","screen"],"derive":["Saved"],"macro":[["debug",1],["error",1],["info",1],"t",["warn",1]]};
