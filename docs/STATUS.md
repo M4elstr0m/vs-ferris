@@ -43,11 +43,10 @@ Every generated item shows its C# declaration and, for the API assembly, links t
 - On a real dedicated server (`just smoke`), from Rust: storage, config, JSON assets, collections, reflection and generic calls, chat commands with arguments, ticks and callbacks, events, block read and write, spawning, health, damage and attributes, subclasses of block, collectible and entity behaviors, a block entity that saves and loads, an interface the game calls into, an AI task that pathfinds, an entity class, a world map layer, world generation on the game's thread, background jobs and their isolation, `try_call`, `rand`, the standard library (files, directories, clock, sleep, environment, printing), generic methods and types with closures and arrays written back, a generic virtual method, native memory, all four kinds of Harmony patch (constructors included), recovery from a panic. The project `vsferris init` writes builds, loads and answers its command.
 - Against a C# mod built for the test (`crates/vsferris-cli/tests/otherlib`): deriving from its class, its events, arrays and spans it fills, a constructor taking a callback, a generic base class, a generic method taking a pointer.
 - A fresh `cargo install --git` from GitHub, then `init`, `test`, `api` and `guide` (2026-12-23). A mod it creates is pinned to the tool's commit and warns when the two differ (ADR 0043).
-- In a real client on Linux (`just client-check`, 12 of 12, 2026-12-23): a renderer receives frames, a HUD element and screens with and without a key open, redraw and close, a sound is played, messages go to the server and back, and the server writes to chat, gives an item and reads the held one.
+- In a real client on Linux (`just client-check`, 12 of 12, 2026-12-23): a renderer receives frames, a HUD element and screens with and without a key open, redraw and close, a sound is played, messages go to the server and back, and the server writes to chat, gives an item and reads the held one. A person watching confirmed the panels, the sound and the keys.
 
 ## Not verified (needs a person in the game)
 
-- What the client check cannot see: how the panels look, whether the sound is heard, and whether the `K` and `L` keys close them.
 - Joining a server with a real client, GUI dialogs over blocks, particles, shaders.
 - Pincer on screen: the light and the tooltip.
 - `microblock::generate_cuboid_mesh`, which needs a client.
