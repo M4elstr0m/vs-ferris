@@ -8,6 +8,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 
 - The command is `vsferris` (never `ferris`). The project is `vs-ferris`.
 - No CI. `just check` before merging; `just smoke` after touching the host, translator or API (it needs the game).
+- Never run `just release` with `--draft` or `--publish` unless the user asks for that release (docs/release.md).
 - Never run `just client-check` or `vsferris play` without `--dry-run`: they open a game window.
 - Commit as you go, Conventional Commits, one coherent change each. Branches `type/short-description`, merged into `main` with `--no-ff`. When a piece of work is finished, checked and merged, push `main` (and `gh-pages` if it changed) without asking (ADR 0032). Co-author lines are allowed here.
 - Record every decision as a new ADR and list it in the ADR index.
@@ -32,6 +33,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 | `examples/clientcheck` | What only a client can show; a person runs it with `just client-check` |
 | `examples/tour` | The code of the guide |
 | `examples/bench` | What calls cost |
+| `scripts/release.py` | `just release`: the packages and the GitHub release (ADR 0048) |
 | `site` | The website; its tutorials include `examples`, so keep their `ANCHOR` lines (ADR 0046) |
 | `crates/vsferris-cli/tests/otherlib`, `tests/bridge` | A C# mod and the Rust mod that binds it, run by `just smoke` |
 | `crates/vsferris-cli/tests/update.rs` | `otherlib` as an updated game: names stay, `check` reports, run by `just smoke` |
