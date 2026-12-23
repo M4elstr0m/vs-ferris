@@ -3,14 +3,15 @@
 
 //! The attributes of `vsferris`; use them through that crate.
 
+mod class;
+mod data;
+mod hooks;
+
 use proc_macro::TokenStream;
-use proc_macro2::Span;
-use quote::{format_ident, quote, quote_spanned};
-use syn::parse::{Parse, ParseStream};
-use syn::{
-    Attribute, FnArg, Ident, ImplItem, ImplItemFn, ItemFn, ItemImpl, LitStr, Pat, Path, Token,
-    Type, parse_macro_input,
-};
+use quote::quote;
+use syn::{ItemFn, ItemImpl, ItemStruct, Path, parse_macro_input};
+
+use hooks::Kind;
 
 /// Makes a Rust type a subclass of a C# class: `#[class(Block)] impl Lantern { ... }`.
 ///
@@ -23,47 +24,37 @@ use syn::{
 /// Blocks, items, entities, block entities, behaviors and AI tasks are registered with the game
 /// under the type's name, or under what `#[class(Block, name = "Lantern")]` says.
 ///
-/// In a `ModSystem`, `#[on(event)]` subscribes a method to a game event: see [`macro@on`].
+/// Methods of a `ModSystem` can also be marked [`macro@on`], [`macro@command`],
+/// [`macro@on_message`] and [`macro@every`]; those of a `BlockEntity`, [`macro@every`].
 #[proc_macro_attribute]
 pub fn class(arguments: TokenStream, item: TokenStream) -> TokenStream {
-    let arguments = parse_macro_input!(arguments as ClassArguments);
+    let arguments = parse_macro_input!(arguments as class::Arguments);
     let block = parse_macro_input!(item as ItemImpl);
     let base = match arguments.base {
-        Some(path) => last_segment(path),
-        None => format_ident!("Object"),
+        Some(path) => class::last_segment(path),
+        None => quote::format_ident!("Object"),
     };
-    expand(block, &base, true, arguments.name).into()
+    class::expand(block, &base, true, arguments.name).into()
 }
 
-struct ClassArguments {
-    base: Option<Path>,
-    name: Option<LitStr>,
+/// Implements a C# interface: `#[implements(Renderer)] impl Outline { ... }`.
+///
+/// The type also needs `#[class]` or `#[class(SomeBase)]` on one of its `impl` blocks.
+#[proc_macro_attribute]
+pub fn implements(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let interface = class::last_segment(parse_macro_input!(arguments as Path));
+    let block = parse_macro_input!(item as ItemImpl);
+    class::expand(block, &interface, false, None).into()
 }
 
-impl Parse for ClassArguments {
-    fn parse(input: ParseStream) -> syn::Result<Self> {
-        let mut arguments = ClassArguments {
-            base: None,
-            name: None,
-        };
-        while !input.is_empty() {
-            let path: Path = input.parse()?;
-            if path.is_ident("name") && input.peek(Token![=]) {
-                input.parse::<Token![=]>()?;
-                arguments.name = Some(input.parse()?);
-            } else if arguments.base.is_none() {
-                arguments.base = Some(path);
-            } else {
-                return Err(syn::Error::new_spanned(
-                    path,
-                    "expected `#[class(Base)]` or `#[class(Base, name = \"..\")]`",
-                ));
-            }
-            if !input.is_empty() {
-                input.parse::<Token![,]>()?;
-            }
+fn hook(kind: Kind, arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let function = parse_macro_input!(item as ItemFn);
+    match hooks::free(kind, arguments.into(), &function) {
+        Ok(shim) => quote! { #function #shim }.into(),
+        Err(error) => {
+            let error = error.to_compile_error();
+            quote! { #function #error }.into()
         }
-        Ok(arguments)
     }
 }
 
@@ -82,100 +73,81 @@ impl Parse for ClassArguments {
 /// written `client::name`. The arguments are those the event gives.
 #[proc_macro_attribute]
 pub fn on(arguments: TokenStream, item: TokenStream) -> TokenStream {
-    let path = parse_macro_input!(arguments as Path);
-    let function = parse_macro_input!(item as ItemFn);
-    let name = &function.sig.ident;
-    let subscription = match Subscription::new(&path) {
-        Ok(subscription) => subscription,
-        Err(error) => return error.to_compile_error().into(),
-    };
-    if function.sig.receiver().is_some() {
-        return syn::Error::new_spanned(
-            &function.sig,
-            "a method with `#[on]` belongs in a `#[vsferris::class(ModSystem)]` block",
-        )
-        .to_compile_error()
-        .into();
-    }
-    let prefix = format!("e|{}||", subscription.side);
-    let suffix = format!("|{}", subscription.event);
-    let subscribe = subscription.call(quote! { #name });
-    quote! {
-        #function
-        const _: () = {
-            #[unsafe(export_name = ::core::concat!(#prefix, ::core::module_path!(), "::", ::core::stringify!(#name), #suffix))]
-            extern "C" fn shim() {
-                #subscribe
-            }
-        };
-    }
-    .into()
+    hook(Kind::Event, arguments, item)
 }
 
-struct Subscription {
-    side: &'static str,
-    event: Ident,
-}
-
-// What an event used to be called here, or is called in C#.
-const RENAMED: &[(&str, &str)] = &[
-    ("player_create", "player_first_join"),
-    ("player_join", "player_connecting"),
-    ("player_now_playing", "player_loaded"),
-    ("break_block", "block_breaking"),
-    ("did_break_block", "block_broken"),
-    ("did_place_block", "block_placed"),
-    ("did_use_block", "block_used"),
-    ("game_world_save", "world_save"),
-];
-
-impl Subscription {
-    fn new(path: &Path) -> syn::Result<Self> {
-        let segments: Vec<&Ident> = path.segments.iter().map(|s| &s.ident).collect();
-        let (side, written) = match segments[..] {
-            [event] => ("server", event),
-            [side, event] if side == "client" => ("client", event),
-            [side, event] if side == "server" => ("server", event),
-            _ => {
-                return Err(syn::Error::new_spanned(
-                    path,
-                    "expected an event, such as `player_loaded` or `client::level_finalize`",
-                ));
-            }
-        };
-        let text = written.to_string();
-        let bare = text.strip_prefix("on_").unwrap_or(&text);
-        if side == "server"
-            && let Some((_, now)) = RENAMED.iter().find(|(before, _)| *before == bare)
-        {
-            return Err(syn::Error::new(
-                written.span(),
-                format!("`{bare}` is called `{now}` here"),
-            ));
-        }
-        Ok(Self {
-            side,
-            event: Ident::new(&format!("on_{bare}"), written.span()),
-        })
-    }
-
-    fn call(&self, handler: proc_macro2::TokenStream) -> proc_macro2::TokenStream {
-        let api = format_ident!("{}_api", self.side);
-        let event = &self.event;
-        quote_spanned! {event.span()=>
-            ::vsferris::#api().expect("the game's API").event().#event(#handler);
-        }
-    }
-}
-
-/// Implements a C# interface: `#[implements(Renderer)] impl Outline { ... }`.
+/// Calls a function again and again on the server: `#[every(500ms)]` or `#[every(2s)]`.
 ///
-/// The type also needs `#[class]` or `#[class(SomeBase)]` on one of its `impl` blocks.
+/// On a free function, a method of a `ModSystem`, or a method of a `BlockEntity`, which then runs
+/// for as long as that block entity is loaded.
 #[proc_macro_attribute]
-pub fn implements(arguments: TokenStream, item: TokenStream) -> TokenStream {
-    let interface = last_segment(parse_macro_input!(arguments as Path));
-    let block = parse_macro_input!(item as ItemImpl);
-    expand(block, &interface, false, None).into()
+pub fn every(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    hook(Kind::Every, arguments, item)
+}
+
+/// A chat command, on a free function or a method of a `ModSystem`.
+///
+/// ```ignore
+/// #[vsferris::command("give-conch", "Hands out conches", privilege = "give")]
+/// fn conches(caller: ServerPlayer, count: Option<i32>) -> String {
+///     format!("{} conches for {}", count.unwrap_or(1), caller.name())
+/// }
+/// ```
+///
+/// The parameters are what the player types: `String` for a word (all that is left when named
+/// `rest`), `i32`, `i64`, `f32`, `f64`, `bool`, or an `Option` of one for an argument that may be
+/// left out. A `ServerPlayer` is whoever typed the command, a `TextCommandCallingArgs` the whole
+/// call. It answers with a `String`, a `Result<String, String>`, a `TextCommandResult` or
+/// nothing. The privilege is `chat` unless said otherwise, and a description such as
+/// `"modid:key"` is translated.
+#[proc_macro_attribute]
+pub fn command(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    hook(Kind::Command, arguments, item)
+}
+
+/// Calls a function when a [`macro@message`] arrives, on a free function or a method of a
+/// `ModSystem`. With `(player: ServerPlayer, message: T)` it handles what clients send the server;
+/// with `(message: T)`, what the server sends a client.
+#[proc_macro_attribute]
+pub fn on_message(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    hook(Kind::Message, arguments, item)
+}
+
+/// A struct that travels between server and clients, on a channel of its own.
+///
+/// ```ignore
+/// #[vsferris::message]
+/// struct Tally {
+///     squashed: u32,
+/// }
+///
+/// Tally { squashed: 3 }.send_to(&player);
+/// ```
+#[proc_macro_attribute]
+pub fn message(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let item = parse_macro_input!(item as ItemStruct);
+    data::message(&item)
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
+}
+
+/// Keeps the `Cell` and `RefCell` fields of a `BlockEntity`, an `EntityBehavior` or a
+/// `ModSystem` in the save, each under its own name. `#[saved(skip)]` leaves a field out.
+#[proc_macro_derive(Saved, attributes(saved))]
+pub fn saved(item: TokenStream) -> TokenStream {
+    let item = parse_macro_input!(item as ItemStruct);
+    data::saved(&item)
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
+}
+
+/// A text of the mod's language files, with its arguments: `t!("greeting", player.name())`.
+/// A key without a domain is the mod's own.
+#[proc_macro]
+pub fn t(input: TokenStream) -> TokenStream {
+    data::translate(input.into())
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
 }
 
 /// Marks a function to run inside the game by `vsferris test`: a headless server loads the mod,
@@ -241,186 +213,4 @@ pub fn test(arguments: TokenStream, item: TokenStream) -> TokenStream {
         };
     }
     .into()
-}
-
-fn last_segment(path: Path) -> Ident {
-    match path.segments.into_iter().next_back() {
-        Some(segment) => segment.ident,
-        None => Ident::new("Object", Span::call_site()),
-    }
-}
-
-fn expand(
-    mut block: ItemImpl,
-    base: &Ident,
-    is_class: bool,
-    registered: Option<LitStr>,
-) -> proc_macro2::TokenStream {
-    let self_type = block.self_ty.clone();
-    let name = match self_type.as_ref() {
-        Type::Path(path) => path.path.segments.last().map(|s| s.ident.to_string()),
-        _ => None,
-    };
-    let Some(name) = name else {
-        return syn::Error::new_spanned(self_type, "expected `impl` of a named type")
-            .to_compile_error();
-    };
-    if block.trait_.is_some() || !block.generics.params.is_empty() {
-        return syn::Error::new_spanned(block, "expected a plain `impl Type` block")
-            .to_compile_error();
-    }
-
-    let dispatch = format_ident!("__vs_{}", base);
-    let mut errors = Vec::new();
-    let mut members = Vec::new();
-    for item in &mut block.items {
-        let ImplItem::Fn(method) = item else {
-            continue;
-        };
-        let helper = take_attribute(method, "helper").is_some();
-        let subscribed: Vec<Attribute> =
-            std::iter::from_fn(|| take_attribute(method, "on")).collect();
-        if method.sig.receiver().is_none() {
-            if let Some(attribute) = subscribed.first() {
-                errors.push(syn::Error::new_spanned(
-                    attribute,
-                    "a method with `#[on]` takes `&self`",
-                ));
-            }
-            continue;
-        }
-        if !subscribed.is_empty() {
-            for attribute in &subscribed {
-                match subscription(attribute, method, base, &self_type, &name) {
-                    Ok(shim) => members.push(shim),
-                    Err(error) => errors.push(error),
-                }
-            }
-            continue;
-        }
-        if helper {
-            continue;
-        }
-        let receiver = method.sig.receiver().expect("checked above");
-        if receiver.reference.is_none() || receiver.mutability.is_some() {
-            errors.push(syn::Error::new_spanned(
-                receiver,
-                "overrides take `&self`: the game calls back while they run. \
-                 Keep changing state in a `Cell` or a `RefCell`",
-            ));
-            continue;
-        }
-        let method_name = &method.sig.ident;
-        let mode = if takes_this(method) {
-            format_ident!("with_this")
-        } else {
-            format_ident!("bare")
-        };
-        let wanted = method_name.to_string();
-        let check = quote_spanned! {method_name.span()=>
-            const _: () = ::vsferris::#dispatch!(@overrides).check(#wanted);
-        };
-        members.push(quote! {
-            #check
-            ::vsferris::#dispatch!(@fn #method_name #mode #self_type, #name, #method_name);
-        });
-    }
-
-    let declaration = if is_class {
-        let constructed = block.items.iter().any(|item| {
-            matches!(item, ImplItem::Fn(method)
-                if method.sig.ident == "new" && method.sig.receiver().is_none())
-        });
-        let arm = format_ident!(
-            "{}",
-            if constructed {
-                "class"
-            } else {
-                "class_default"
-            }
-        );
-        let renamed = registered.map(|registered| {
-            let export = format!("g|{name}|{}", registered.value());
-            quote! {
-                const _: () = {
-                    #[unsafe(export_name = #export)]
-                    extern "C" fn shim() {}
-                };
-            }
-        });
-        quote! {
-            impl ::vsferris::rt::RustClass for #self_type {
-                const ID: &'static str = #name;
-            }
-            impl ::vsferris::rt::TypeArgument for #self_type {
-                const NAME: &'static str = ::core::concat!("rust:", #name);
-            }
-            ::vsferris::#dispatch!(@#arm #self_type, #name);
-            #renamed
-        }
-    } else {
-        quote! { ::vsferris::#dispatch!(@implements #self_type, #name); }
-    };
-
-    let errors = errors.iter().map(syn::Error::to_compile_error);
-    quote! {
-        // Names and signatures of overrides are the game's to choose.
-        #[allow(clippy::wrong_self_convention, clippy::too_many_arguments)]
-        #block
-        #declaration
-        #(#members)*
-        #(#errors)*
-    }
-}
-
-fn take_attribute(method: &mut ImplItemFn, name: &str) -> Option<Attribute> {
-    let found = method.attrs.iter().position(|attribute| {
-        attribute
-            .path()
-            .segments
-            .last()
-            .is_some_and(|segment| segment.ident == name)
-    })?;
-    Some(method.attrs.remove(found))
-}
-
-fn subscription(
-    attribute: &Attribute,
-    method: &ImplItemFn,
-    base: &Ident,
-    self_type: &Type,
-    class: &str,
-) -> syn::Result<proc_macro2::TokenStream> {
-    if base != "ModSystem" {
-        return Err(syn::Error::new_spanned(
-            attribute,
-            "`#[on]` belongs in a `#[vsferris::class(ModSystem)]` block or on a free function",
-        ));
-    }
-    let subscription = Subscription::new(&attribute.parse_args::<Path>()?)?;
-    let method = &method.sig.ident;
-    let export = format!(
-        "e|{}|{class}|{method}|{}",
-        subscription.side, subscription.event
-    );
-    let subscribe = subscription.call(quote! { ::vsferris::rt::on(<#self_type>::#method) });
-    Ok(quote! {
-        const _: () = {
-            #[unsafe(export_name = #export)]
-            extern "C" fn shim(instance: u32) {
-                ::vsferris::rt::invoke::<#self_type>(instance, |_| {
-                    #subscribe
-                });
-            }
-        };
-    })
-}
-
-fn takes_this(method: &ImplItemFn) -> bool {
-    let second = method.sig.inputs.iter().nth(1);
-    matches!(
-        second,
-        Some(FnArg::Typed(typed))
-            if matches!(typed.pat.as_ref(), Pat::Ident(pattern) if pattern.ident == "this" || pattern.ident == "_this")
-    )
 }

@@ -36,9 +36,11 @@
 extern crate self as vsferris;
 
 pub mod collections;
+pub mod commands;
 mod conveniences;
 mod errors;
 pub mod math;
+pub mod messages;
 #[cfg(feature = "survival")]
 pub mod microblock;
 pub mod network;
@@ -46,6 +48,7 @@ pub mod patch;
 pub mod prelude;
 pub mod reflect;
 pub mod rt;
+pub mod saved;
 pub mod storage;
 mod task;
 pub mod testing;
@@ -58,6 +61,17 @@ include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 pub const GENERATED_DIR: &str = env!("OUT_DIR");
 
 pub use errors::{GameError, try_call};
+pub use messages::Message;
 pub use rt::{Null, Object, Subscription, Type, class_of, client_api, null, on, server_api};
+pub use saved::Saved;
 pub use task::background;
-pub use vsferris_macros::{class, implements, on, test};
+pub use vsferris_macros::{
+    Saved, class, command, every, implements, message, on, on_message, t, test,
+};
+
+// What the macros name, so that a mod depends on nothing else.
+#[doc(hidden)]
+pub mod __private {
+    pub use serde;
+    pub use serde_json;
+}

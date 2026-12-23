@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Datastructures;
 using Vintagestory.API.Server;
 
 namespace VsFerrisMod;
@@ -79,14 +80,16 @@ internal static partial class Vsf
     }
 
     /// <summary>A call into Rust that the game did not ask for by name.</summary>
-    public static void Run(string what, Action call)
+    public static void Run(string what, Action call) => Run(what, _ => call());
+
+    private static void Run(string what, Action<Call> call)
     {
         lock (Gate)
         {
             var started = Begin(1);
             try
             {
-                call();
+                call(started);
             }
             catch (Exception exception)
             {
@@ -97,6 +100,30 @@ internal static partial class Vsf
                 End(started);
             }
         }
+    }
+
+    /// <summary>A call into Rust about one object of the game's.</summary>
+    public static void Run(string what, object about, Action<int> call) => Run(what, started =>
+    {
+        PutObject(started.Slots, about);
+        call(started.Slots);
+    });
+
+    /// <summary>Keeps a mod system's fields with the world.</summary>
+    public static void Keep(ICoreServerAPI api, string name, Action<ITreeAttribute> save, Action<ITreeAttribute> load)
+    {
+        var key = $"{ModId}:saved:{name}";
+        api.Event.SaveGameLoaded += () =>
+        {
+            var bytes = api.WorldManager.SaveGame.GetData(key);
+            if (bytes != null) load(TreeAttribute.CreateFromBytes(bytes));
+        };
+        api.Event.GameWorldSave += () =>
+        {
+            var tree = new TreeAttribute();
+            save(tree);
+            api.WorldManager.SaveGame.StoreData(key, tree.ToBytes());
+        };
     }
 
     // A panic or an exception leaves the module mid-call: put its stack back and carry on.

@@ -31,6 +31,7 @@ use crate::api::common::entities::Entity;
 use crate::api::common::{EntityPlayer, GameMode, ItemStack};
 use crate::api::server::{ServerApi, ServerPlayer};
 use crate::math::{BlockPos, Vec3d};
+use crate::messages::Message;
 use crate::network::Channel;
 use crate::rt::{object, rt_import, server_api, str_parts, string};
 
@@ -285,8 +286,18 @@ impl TestPlayer {
         self.handled().await;
     }
 
-    /// Sends a message on a channel, as the mod's client side would.
-    pub async fn send<T>(&self, channel: Channel<T>, message: &T)
+    /// Sends a message, as the mod's client side would.
+    pub async fn send<M: Message>(&self, message: &M) {
+        self.send_on(M::channel(), message).await;
+    }
+
+    /// Waits for the next message of this type the server sends this player.
+    pub async fn receive<M: Message>(&self) -> M {
+        self.receive_on(M::channel()).await
+    }
+
+    /// Sends a message on a channel declared by hand, as the mod's client side would.
+    pub async fn send_on<T>(&self, channel: Channel<T>, message: &T)
     where
         T: serde::Serialize + serde::de::DeserializeOwned + 'static,
     {
@@ -302,7 +313,7 @@ impl TestPlayer {
     }
 
     /// Waits for the next message the server sends this player on a channel.
-    pub async fn receive<T>(&self, channel: Channel<T>) -> T
+    pub async fn receive_on<T>(&self, channel: Channel<T>) -> T
     where
         T: serde::Serialize + serde::de::DeserializeOwned + 'static,
     {

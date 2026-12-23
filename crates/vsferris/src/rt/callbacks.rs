@@ -140,7 +140,7 @@ pub fn closure(run: impl Fn(*mut u64) + 'static) -> u32 {
     })
 }
 
-fn current<M: 'static>() -> Rc<M> {
+pub fn current<M: 'static>() -> Rc<M> {
     let instance = CURRENT.with_borrow(|current| current.last().cloned());
     match instance.and_then(|instance| instance.downcast().ok()) {
         Some(typed) => typed,

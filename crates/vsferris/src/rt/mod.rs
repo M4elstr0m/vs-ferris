@@ -12,7 +12,9 @@ mod object;
 mod overrides;
 mod slot;
 
-pub use callbacks::{Handler, RustClass, class_of, closure, create, instantiate, invoke, on, this};
+pub use callbacks::{
+    Handler, RustClass, class_of, closure, create, current, instantiate, invoke, on, this,
+};
 pub use dynamic::{
     Items, Value, boxed, callback, dynamic, no_value, optional_string_arg, out_value, string_arg,
     subscription, value_arg, value_of,
