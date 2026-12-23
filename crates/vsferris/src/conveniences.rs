@@ -68,7 +68,7 @@ impl World {
 
     /// Drops a stack on the ground.
     pub fn drop_stack(&self, stack: &ItemStack, at: Vec3d) {
-        self.spawn_item_entity_by_position(stack, at);
+        self.spawn_item_entity_at(stack, at);
     }
 
     /// Puts a new creature of this type, such as `"game:drifter-normal"`, into the world.
@@ -82,7 +82,7 @@ impl World {
 
     /// Plays a sound, such as `"game:sounds/creature/drifter-aggro"`, to all who are near.
     pub fn sound_at(&self, sound: &str, at: Vec3d) {
-        self.play_sound_at_with_location_xyz(sound, at.x, at.y, at.z);
+        self.play_sound_at_xyz(sound, at.x, at.y, at.z);
     }
 }
 

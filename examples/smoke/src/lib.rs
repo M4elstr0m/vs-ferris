@@ -211,7 +211,7 @@ impl Smoke {
         let stack = ItemStack::new_with_item_and_stacksize(&stick, 3);
         check(
             "spawn item",
-            world.spawn_item_entity_by_position(&stack, spawn).is_some(),
+            world.spawn_item_entity_at(&stack, spawn).is_some(),
         );
         check(
             "hour of day",
@@ -457,7 +457,7 @@ fn check_std(api: &Api) {
 
 // The conversions and printing that make the API read like C#.
 fn check_idioms() {
-    let code = AssetLocation::new_with_domain_path("game", "stick");
+    let code = AssetLocation::new_with_domain_and_path("game", "stick");
     check(
         "a code compares with text",
         code == "game:stick" && code == "stick",

@@ -23,7 +23,7 @@ Be aware of these before you choose it:
 - **One lock per mod.** If the game calls your mod from several threads, the calls take turns.
 - **No threads or sockets of your own.** `std::thread::spawn` and `std::net` do not work; [`background`](guide/heavy-work.md) covers heavy computation.
 - **A slow first build.** The first build of the API takes about a minute. After that, rebuilding a small mod takes a few seconds.
-- **It is young.** One author, one platform tested, no release yet.
+- **It is young.** One author, one platform tested, a first release.
 
 ## When to write C# instead
 

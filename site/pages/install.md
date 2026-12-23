@@ -26,7 +26,7 @@ vsferris doctor
 
 ## Updating
 
-Run the `cargo install` command again. Once numbered releases exist, `vsferris upgrade` installs the latest one, and the tool tells you when there is a newer one.
+`vsferris upgrade` installs the latest [release](https://github.com/M4elstr0m/vs-ferris/releases), and the tool tells you when there is a newer one.
 
 Each mod is pinned to the API your tool had when the mod was created, so updating the tool never breaks an existing mod. `vsferris check` in an older mod prints the line to change to move it forward.
 
