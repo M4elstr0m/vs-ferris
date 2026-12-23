@@ -34,7 +34,7 @@
             const path_to_root = "../";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-59bc38fb.js";
+            window.path_to_searchindex_js = "../searchindex-066dfbc4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-f856ecfb.js"></script>
@@ -177,6 +177,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="events"><a class="header" href="#events">Events</a></h1>
+<p>In an editor with rust-analyzer, the names complete inside <code>#[vsferris::on(..)]</code>, and hovering one shows what it does and what the handler takes.</p>
 <p><code>#[on(event)]</code> takes the name of one of <code>api.event()</code>’s events without its <code>on_</code>, such as <code>block_placed</code>, <code>entity_death</code> or <code>save_game_loaded</code>. It is a server event unless written <code>client::level_finalize</code>. The arguments are those the event gives, and a wrong list is a compile error that shows the right one.</p>
 <p>The moments of a player joining are:</p>
 <div class="table-wrapper">
