@@ -46,3 +46,4 @@ Each record has: status, date, context, decision, consequences.
 | [0038](0038-updates-from-github-releases.md) | Updates come from GitHub releases |
 | [0039](0039-the-reference-reads-like-std.md) | The reference reads like the standard library's |
 | [0040](0040-the-games-libraries-bind-as-mods-do.md) | The game's libraries bind as mods do |
+| [0041](0041-the-reference-from-a-terminal.md) | The reference is searched from a terminal, and new mods say how |

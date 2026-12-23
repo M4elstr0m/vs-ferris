@@ -22,7 +22,7 @@ vsferris install
 | `creature` | a creature with a behavior |
 | `screen` | a screen with a button, and the server behind it |
 
-Each comes with its assets and a test that passes.
+Each comes with its assets and a test that passes, and a `CLAUDE.md` with what an assistant such as Claude Code needs to write the mod.
 
 A project is laid out like any Vintage Story mod:
 
@@ -126,7 +126,7 @@ impl Tour {
 
 The API is the game's own, so the [official API docs](https://apidocs.vintagestory.at/) and C# tutorials apply. `just docs-open` builds the Rust reference, with the game's documentation on every item.
 
-Each item shows the C# it stands for and, for the API assembly, links its page in the official docs.
+Each item shows the C# it stands for and, for the API assembly, links its page in the official docs. In a mod's folder, `vsferris api OnBlockInteractStart` searches the same from a terminal.
 
 Names are Rust's: no `I` or `Enum` prefix, no `get_` on a getter, words written out. Every renamed item can still be searched by the game's name.
 
@@ -536,6 +536,8 @@ The test server does not check who players are, so that test players can join wi
 | `vsferris check` | errors only, without building the zip: the code, the overrides and the asset files |
 | `vsferris serve` | a local server that rebuilds and restarts when a file changes (`--once` not to); what you type goes to its console |
 | `vsferris play --world trial` | starts the game with the mod and opens that world, creating it in creative mode |
+| `vsferris api <words>` | searches the API by Rust or C# name; a type's name alone shows the type |
+| `vsferris guide [words]` | prints a section of this guide, or lists them |
 | `vsferris doctor` | checks the game, .NET and the Rust target |
 
 The compiled API is shared by all your mods, in `~/.cache/vsferris` (safe to delete), so only the first one takes long.

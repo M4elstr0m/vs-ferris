@@ -17,7 +17,7 @@ use zip::write::SimpleFileOptions;
 use crate::{assets, game, glue};
 
 /// Where a mod project keeps the DLLs or zips of other mods it wants bindings for.
-const LIBRARIES_FOLDER: &str = "libs";
+pub const LIBRARIES_FOLDER: &str = "libs";
 
 const NAMESPACE_PLACEHOLDER: &str = "VsFerrisMod";
 
@@ -188,7 +188,7 @@ pub fn install(zip: &Path, mods: &Path) -> Result<PathBuf> {
 }
 
 // A mod that is its own workspace has no reason to compile the API for itself alone.
-fn shared_target(project: &Path) -> Option<PathBuf> {
+pub fn shared_target(project: &Path) -> Option<PathBuf> {
     let manifest = fs::read_to_string(project.join("Cargo.toml")).ok()?;
     let standalone = manifest.lines().any(|line| line.trim() == "[workspace]");
     let chosen = std::env::var_os("CARGO_TARGET_DIR").is_some();

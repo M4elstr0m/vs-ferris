@@ -230,6 +230,8 @@ fn write_project(folder: &Path, id: &str, template: Template) -> Result<()> {
         ("Cargo.toml", MANIFEST),
         ("modinfo.json", MODINFO),
         (".gitignore", "/target/\n/dist/\n"),
+        // What an assistant needs to know to write mods with this API.
+        ("CLAUDE.md", include_str!("../templates/CLAUDE.md")),
     ];
     for (file, contents) in common.iter().chain(template.files()) {
         let path = folder.join(fill(file));
@@ -310,6 +312,8 @@ mod tests {
             "mine"
         );
         assert!(folder.join("assets/ferris/lang/en.json").is_file());
+        let notes = fs::read_to_string(folder.join("CLAUDE.md")).unwrap();
+        assert!(notes.starts_with("# ferris\n") && !notes.contains("$id"));
         assert!(init(&folder, Some("ferris"), None).is_err());
         fs::remove_dir_all(&folder).unwrap();
     }

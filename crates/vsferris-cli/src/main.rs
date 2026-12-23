@@ -9,6 +9,7 @@ mod doctor;
 mod game;
 mod glue;
 mod locate;
+mod reference;
 mod run;
 mod scaffold;
 mod update;
@@ -49,6 +50,23 @@ enum Action {
         /// What the project starts with; asked when left out in a terminal.
         #[arg(long, short)]
         template: Option<Template>,
+    },
+    /// Search the API by Rust or C# name; a type's name alone shows the type.
+    Api {
+        /// Words that must all appear in a name or signature.
+        #[arg(required = true)]
+        words: Vec<String>,
+        /// The mod project whose API is searched.
+        #[arg(long = "mod", value_name = "FOLDER", default_value = ".")]
+        project: PathBuf,
+        /// The most results to print.
+        #[arg(long, default_value_t = 15)]
+        limit: usize,
+    },
+    /// Print a section of the guide, or list the sections.
+    Guide {
+        /// Words of the section's heading.
+        words: Vec<String>,
     },
     /// Check that this machine can build mods.
     Doctor,
@@ -149,6 +167,12 @@ fn run(action: Action) -> Result<()> {
     match action {
         Action::New { path, template } => scaffold::new(&path, template),
         Action::Init { path, id, template } => scaffold::init(&path, id.as_deref(), template),
+        Action::Api {
+            words,
+            project,
+            limit,
+        } => reference::api(&project, &words, limit),
+        Action::Guide { words } => reference::guide(&words),
         Action::Doctor => doctor::doctor(),
         Action::Upgrade => update::upgrade(),
         Action::RefreshLatestRelease => update::refresh().map(drop),
