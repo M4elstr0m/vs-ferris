@@ -10,7 +10,7 @@ default:
 # Everything that must pass before merging (there is no CI)
 check: fmt-check lint test bindings
 
-examples := "examples/conch examples/borrowck examples/ferris examples/bugtracker examples/pincer examples/clientcheck crates/vsferris-cli/tests/features"
+examples := "--mod examples/conch --mod examples/borrowck --mod examples/ferris --mod examples/bugtracker --mod examples/pincer --mod examples/clientcheck --mod crates/vsferris-cli/tests/features"
 
 # Format the code
 fmt:
@@ -48,7 +48,7 @@ examples-test:
 
 # Open the game on the client self-check, in a world named vsferris-check (opens a window)
 client-check:
-    {{ vsferris }} client examples/clientcheck --world vsferris-check
+    {{ vsferris }} play examples/clientcheck --world vsferris-check
 
 # Check that this machine can build mods
 doctor:
@@ -57,7 +57,7 @@ doctor:
 # The variable makes .NET optimise hot code at once, as a server that has settled has done.
 # Time calls between Rust and the game on a local server, which then stops (needs the game)
 bench $DOTNET_TC_CallCountingDelayMs="0":
-    {{ vsferris }} server examples/bench --port 42498 --data-path target/vsferris-bench
+    {{ vsferris }} serve --once examples/bench --port 42498 --data-path target/vsferris-bench
 
 # Generate the API reference in target/doc
 docs:
@@ -87,6 +87,6 @@ build path="examples/pincer":
 install path="examples/pincer":
     {{ vsferris }} install "{{ path }}"
 
-# Run a mod on a throwaway local server
-server path="examples/pincer":
-    {{ vsferris }} server "{{ path }}"
+# Run a mod on a throwaway local server, restarting it when the mod changes
+serve path="examples/pincer":
+    {{ vsferris }} serve "{{ path }}"

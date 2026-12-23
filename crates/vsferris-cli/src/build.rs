@@ -14,7 +14,7 @@ use vsferris_translate::{Options, interface, translate};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-use crate::{game, glue};
+use crate::{assets, game, glue};
 
 /// Where a mod project keeps the DLLs or zips of other mods it wants bindings for.
 const LIBRARIES_FOLDER: &str = "libs";
@@ -123,6 +123,32 @@ pub fn build(project: &Path, game: &Path, purpose: Purpose) -> Result<Built> {
         id: info.id,
         tests,
     })
+}
+
+/// Looks for everything a build would refuse, short of compiling the C#. Returns the mod id.
+pub fn check(project: &Path) -> Result<String> {
+    let project = std::path::absolute(project)?;
+    let info = mod_info(&project)?;
+    assets::check(&project.join("assets"))?;
+    let shared = shared_target(&project);
+    // As a test build, so that the tests are checked too.
+    let (wasm, _) = compile_rust(&project, shared.as_deref(), Purpose::Test)?;
+    generate(&fs::read(&wasm)?, &info.id).with_context(|| format!("in {}", info.id))?;
+    Ok(info.id)
+}
+
+/// The C# of a compiled mod: the translated module and the glue around it.
+fn generate(wasm: &[u8], id: &str) -> Result<(String, String)> {
+    let namespace = format!("VsFerris.{id}");
+    let module = translate(
+        wasm,
+        &Options {
+            namespace: &namespace,
+            class: "GuestModule",
+        },
+    )?;
+    let glue = glue::generate(&interface(wasm)?, &namespace)?;
+    Ok((module, glue))
 }
 
 /// The mod zips a project keeps in its `libs` folder.
@@ -257,16 +283,8 @@ fn write_if_changed(path: &Path, contents: &str) -> Result<()> {
 }
 
 fn write_sources(work: &Path, id: &str, wasm: &[u8]) -> Result<()> {
-    let namespace = format!("VsFerris.{id}");
-    let module = translate(
-        wasm,
-        &Options {
-            namespace: &namespace,
-            class: "GuestModule",
-        },
-    )?;
+    let (module, glue) = generate(wasm, id)?;
     let interface = interface(wasm)?;
-    let glue = glue::generate(&interface, &namespace)?;
     write_project(
         work,
         id,

@@ -4,9 +4,11 @@
 //! `vsferris new` and `vsferris init`: a mod project holding a hello world.
 
 use std::fs;
+use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
+use clap::ValueEnum;
 
 const TOOL_DIR: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -39,73 +41,121 @@ const MODINFO: &str = r#"{
   "name": "$id",
   "version": "0.1.0",
   "authors": [],
-  "description": "Says hello.",
+  "description": "$about.",
   "dependencies": { "game": "1.22.0" }
 }
 "#;
 
-const LANG: &str = r#"{
-  "greeting": "Hello, {0}!",
-  "hello-world": "Hello, world!",
-  "command-hello": "Says hello"
+macro_rules! template_files {
+    ($template:literal, $($file:literal => $to:literal),+) => {
+        &[$((
+            $to,
+            include_str!(concat!("../templates/", $template, "/", $file)),
+        )),+]
+    };
 }
-"#;
 
-const SOURCE: &str = r#"use vsferris::api::config::Lang;
-use vsferris::prelude::*;
+/// What a new project starts with.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, ValueEnum)]
+pub enum Template {
+    /// A greeting and a chat command
+    Hello,
+    /// An item written in Rust
+    Item,
+    /// A block that remembers what was done to it
+    Block,
+    /// A creature with a behavior of its own
+    Creature,
+}
 
-#[derive(Default)]
-struct MyMod;
+impl Template {
+    fn about(self) -> String {
+        self.to_possible_value()
+            .and_then(|value| value.get_help().map(ToString::to_string))
+            .unwrap_or_default()
+    }
 
-#[vsferris::class(ModSystem)]
-impl MyMod {
-    fn start_server_side(&self, api: ServerApi) {
-        info!("{}", Lang::get("$id:hello-world", &[]));
-        api.event().on_player_loaded(on(Self::greet));
-        api.chat_commands()
-            .create_with_name("hello")
-            .with_description(&Lang::get("$id:command-hello", &[]))
-            .requires_privilege("chat")
-            .handle_with(on(Self::hello));
+    /// Paths in the project, where `$id` stands for the mod id, and what goes there.
+    fn files(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            Self::Hello => template_files!(
+                "hello",
+                "src/lib.rs" => "src/lib.rs",
+                "assets/lang/en.json" => "assets/$id/lang/en.json"
+            ),
+            Self::Item => template_files!(
+                "item",
+                "src/lib.rs" => "src/lib.rs",
+                "assets/lang/en.json" => "assets/$id/lang/en.json",
+                "assets/itemtypes/gadget.json" => "assets/$id/itemtypes/gadget.json"
+            ),
+            Self::Block => template_files!(
+                "block",
+                "src/lib.rs" => "src/lib.rs",
+                "assets/lang/en.json" => "assets/$id/lang/en.json",
+                "assets/blocktypes/counter.json" => "assets/$id/blocktypes/counter.json"
+            ),
+            Self::Creature => template_files!(
+                "creature",
+                "src/lib.rs" => "src/lib.rs",
+                "assets/lang/en.json" => "assets/$id/lang/en.json",
+                "assets/entities/critter.json" => "assets/$id/entities/critter.json"
+            ),
+        }
     }
 }
 
-impl MyMod {
-    fn greet(&self, player: ServerPlayer) {
-        let greeting = Lang::get("$id:greeting", &[player.player_name().into()]);
-        player.send_message(
-            GlobalConstants::general_chat_group(),
-            &greeting,
-            ChatType::Notification,
-        );
+// The one asked for, or a question when someone is there to answer it.
+fn choose(template: Option<Template>) -> Result<Template> {
+    if let Some(template) = template {
+        return Ok(template);
     }
-
-    fn hello(&self, _: TextCommandCallingArgs) -> TextCommandResult {
-        TextCommandResult::success_with(&Lang::get("$id:hello-world", &[]), null)
+    let input = io::stdin();
+    if !input.is_terminal() || !io::stdout().is_terminal() {
+        return Ok(Template::Hello);
     }
+    ask(&mut input.lock(), &mut io::stdout().lock())
 }
 
-// `vsferris test` runs this inside the game.
-#[vsferris::test]
-async fn a_player_is_greeted_and_says_hello(test: Test) {
-    let ferris = test.join("Ferris").await;
-    ferris.hears("Hello, Ferris!").await;
-    ferris.say("/hello").await;
-    ferris.hears("Hello, world!").await;
+fn ask(input: &mut impl BufRead, output: &mut impl Write) -> Result<Template> {
+    let templates = Template::value_variants();
+    let name = |template: Template| format!("{template:?}").to_lowercase();
+    writeln!(output, "What should the mod start with?")?;
+    for (number, template) in templates.iter().enumerate() {
+        let about = template.about();
+        writeln!(output, "  {}) {:<9} {about}", number + 1, name(*template))?;
+    }
+    loop {
+        write!(output, "Choice [1]: ")?;
+        output.flush()?;
+        let mut line = String::new();
+        if input.read_line(&mut line)? == 0 {
+            return Ok(Template::Hello);
+        }
+        let answer = line.trim().to_lowercase();
+        if answer.is_empty() {
+            return Ok(Template::Hello);
+        }
+        let chosen = templates.iter().enumerate().find(|(number, template)| {
+            answer == (number + 1).to_string() || answer == name(**template)
+        });
+        if let Some((_, template)) = chosen {
+            return Ok(*template);
+        }
+    }
 }
-"#;
 
 /// `vsferris new`: a project in a folder that does not exist yet, named after its mod id.
-pub fn new(path: &Path) -> Result<()> {
+pub fn new(path: &Path, template: Option<Template>) -> Result<()> {
     let id = folder_name(path)?;
     ensure!(
         id == mod_id(&id),
         "a mod id must be lowercase letters and digits, starting with a letter"
     );
     ensure!(!path.exists(), "{} already exists", path.display());
-    write_project(path, &id)?;
+    write_project(path, &id, choose(template)?)?;
     println!(
-        "Created {}. Next: vsferris server {}",
+        "Created {}. Next: cd {} && vsferris test",
         path.display(),
         path.display()
     );
@@ -113,7 +163,7 @@ pub fn new(path: &Path) -> Result<()> {
 }
 
 /// `vsferris init`: a project in a folder that may hold other files, none of which are replaced.
-pub fn init(path: &Path, id: Option<&str>) -> Result<()> {
+pub fn init(path: &Path, id: Option<&str>, template: Option<Template>) -> Result<()> {
     fs::create_dir_all(path)?;
     let folder = path
         .canonicalize()
@@ -139,8 +189,8 @@ pub fn init(path: &Path, id: Option<&str>) -> Result<()> {
             folder.join(file).display()
         );
     }
-    write_project(&folder, &id)?;
-    println!("Created the mod \"{id}\". Next: vsferris server");
+    write_project(&folder, &id, choose(template)?)?;
+    println!("Created the mod \"{id}\". Next: vsferris test");
     Ok(())
 }
 
@@ -160,23 +210,27 @@ fn mod_id(name: &str) -> String {
         .collect()
 }
 
-fn write_project(folder: &Path, id: &str) -> Result<()> {
+fn write_project(folder: &Path, id: &str, template: Template) -> Result<()> {
     let sdk = sdk_dependency(Path::new(TOOL_DIR))?;
-    let lang = format!("assets/{id}/lang/en.json");
+    let about = template.about();
+    let fill = |text: &str| {
+        text.replace("$id", id)
+            .replace("$sdk", &sdk)
+            .replace("$about", &about)
+    };
 
-    for (file, template) in [
+    let common = [
         ("Cargo.toml", MANIFEST),
         ("modinfo.json", MODINFO),
-        (lang.as_str(), LANG),
-        ("src/lib.rs", SOURCE),
         (".gitignore", "/target/\n/dist/\n"),
-    ] {
-        let path = folder.join(file);
+    ];
+    for (file, contents) in common.iter().chain(template.files()) {
+        let path = folder.join(fill(file));
         if path.exists() {
             continue;
         }
         fs::create_dir_all(path.parent().context("a file in a folder")?)?;
-        fs::write(&path, template.replace("$id", id).replace("$sdk", &sdk))
+        fs::write(&path, fill(contents))
             .with_context(|| format!("cannot write {}", path.display()))?;
     }
     Ok(())
@@ -230,17 +284,26 @@ mod tests {
     }
 
     #[test]
+    fn a_template_is_asked_for_by_number_or_name() {
+        let answered = |text: &str| ask(&mut text.as_bytes(), &mut Vec::new()).unwrap();
+        assert_eq!(answered("\n"), Template::Hello);
+        assert_eq!(answered("3\n"), Template::Block);
+        assert_eq!(answered("nothing\ncreature\n"), Template::Creature);
+        assert_eq!(answered(""), Template::Hello);
+    }
+
+    #[test]
     fn init_keeps_what_is_there() {
         let folder = std::env::temp_dir().join(format!("vsferris-init-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join(".gitignore"), "mine").unwrap();
-        init(&folder, Some("ferris")).unwrap();
+        init(&folder, Some("ferris"), None).unwrap();
         assert_eq!(
             fs::read_to_string(folder.join(".gitignore")).unwrap(),
             "mine"
         );
         assert!(folder.join("assets/ferris/lang/en.json").is_file());
-        assert!(init(&folder, Some("ferris")).is_err());
+        assert!(init(&folder, Some("ferris"), None).is_err());
         fs::remove_dir_all(&folder).unwrap();
     }
 }

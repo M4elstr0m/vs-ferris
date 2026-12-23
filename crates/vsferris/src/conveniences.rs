@@ -8,7 +8,7 @@ use std::rc::Rc;
 use crate::api::client::ClientApi;
 use crate::api::common::entities::Entity;
 use crate::api::common::{
-    Api, AssetLocation, ChatType, ItemStack, Player, TextCommandResult, World,
+    Api, AssetLocation, ChatType, EntityPlayer, ItemStack, Player, TextCommandResult, World,
 };
 use crate::api::config::GlobalConstants;
 use crate::api::server::{ServerApi, ServerPlayer};
@@ -147,6 +147,11 @@ impl Entity {
     pub fn matches(&self, pattern: &str) -> bool {
         self.code()
             .is_some_and(|code| wildcard(pattern, &code.to_string()))
+    }
+
+    /// The player this entity is, on the server.
+    pub fn server_player(&self) -> Option<ServerPlayer> {
+        self.cast::<EntityPlayer>()?.player()?.cast()
     }
 }
 

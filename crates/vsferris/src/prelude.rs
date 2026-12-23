@@ -21,7 +21,7 @@ pub use crate::api::common::entities::Entity;
 pub use crate::api::common::entities::{EntityBehavior, EntityPos, EntityProperties};
 pub use crate::api::common::{
     AiTaskBase, BlockBehavior, BlockEntityBehavior, CollectibleBehavior, CollectibleObject,
-    DamageSource, DamageType, DespawnReason, EnumDamageSource, Handling,
+    DamageSource, DamageType, DespawnReason, EnumDamageSource, Handling, InteractMode,
 };
 pub use crate::api::common::{
     Api, AssetLocation, Block, BlockAccessor, BlockEntity, BlockSelection, EntityAgent,

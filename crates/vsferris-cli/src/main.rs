@@ -3,6 +3,7 @@
 
 //! `vsferris`: creates, builds, tests, installs and runs Vintage Story mods written in Rust.
 
+mod assets;
 mod build;
 mod doctor;
 mod game;
@@ -17,6 +18,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 use crate::build::Purpose;
+use crate::scaffold::Template;
 
 #[derive(Parser)]
 #[command(version, about)]
@@ -31,8 +33,11 @@ enum Action {
     New {
         /// Folder to create; its name becomes the mod id.
         path: PathBuf,
+        /// What the project starts with; asked when left out in a terminal.
+        #[arg(long, short)]
+        template: Option<Template>,
     },
-    /// Make the current folder, or another one, a mod project with a hello world.
+    /// Make the current folder, or another one, a mod project.
     Init {
         /// The folder; other files in it are left alone.
         #[arg(default_value = ".")]
@@ -40,6 +45,9 @@ enum Action {
         /// The mod id, if the folder's name should not be it.
         #[arg(long)]
         id: Option<String>,
+        /// What the project starts with; asked when left out in a terminal.
+        #[arg(long, short)]
+        template: Option<Template>,
     },
     /// Check that this machine can build mods.
     Doctor,
@@ -49,17 +57,22 @@ enum Action {
         #[arg(default_value = ".")]
         path: PathBuf,
     },
-    /// Run the mods' `#[vsferris::test]` functions on a throwaway headless server.
-    Test {
+    /// Look for errors without building the zip: the Rust, the overrides and the asset files.
+    Check {
         /// Mod project folders.
         #[arg(default_value = ".")]
         paths: Vec<PathBuf>,
+    },
+    /// Run the mods' `#[vsferris::test]` functions on a throwaway headless server.
+    Test {
+        /// Run only the tests whose name contains this.
+        name: Option<String>,
+        /// Mod project folder; may be repeated.
+        #[arg(long = "mod", value_name = "FOLDER", default_value = ".")]
+        mods: Vec<PathBuf>,
         /// Show everything the server says.
         #[arg(long)]
         verbose: bool,
-        /// Run only the tests whose name contains this.
-        #[arg(long, short)]
-        filter: Option<String>,
         /// Give each test a server and a world of its own, which is slower.
         #[arg(long)]
         isolated: bool,
@@ -76,8 +89,8 @@ enum Action {
         #[arg(long)]
         data_path: Option<PathBuf>,
     },
-    /// Build mods and run them on a dedicated server with its own throwaway data folder.
-    Server {
+    /// Run mods on a dedicated server of their own, restarting it when their files change.
+    Serve {
         /// Mod project folders.
         #[arg(default_value = ".")]
         paths: Vec<PathBuf>,
@@ -87,12 +100,12 @@ enum Action {
         /// Port for the test server.
         #[arg(long, default_value_t = 42421)]
         port: u16,
-        /// Rebuild and restart the server when a file of a mod changes.
+        /// Do not rebuild and restart when a file of a mod changes.
         #[arg(long)]
-        watch: bool,
+        once: bool,
     },
     /// Build mods and start the game with them.
-    Client {
+    Play {
         /// Mod project folders.
         #[arg(default_value = ".")]
         paths: Vec<PathBuf>,
@@ -110,25 +123,31 @@ enum Action {
 
 fn main() -> Result<()> {
     match Cli::parse().action {
-        Action::New { path } => scaffold::new(&path),
-        Action::Init { path, id } => scaffold::init(&path, id.as_deref()),
+        Action::New { path, template } => scaffold::new(&path, template),
+        Action::Init { path, id, template } => scaffold::init(&path, id.as_deref(), template),
         Action::Doctor => doctor::doctor(),
         Action::Build { path } => {
             let built = build::build(&path, &game::install_dir()?, Purpose::Release)?;
             println!("Built {}", built.zip.display());
             Ok(())
         }
+        Action::Check { paths } => {
+            for path in &paths {
+                println!("{} is fine", build::check(path)?);
+            }
+            Ok(())
+        }
         Action::Test {
-            paths,
+            name,
+            mods,
             verbose,
-            filter,
             isolated,
             standard_world,
         } => run::test(
-            &paths,
+            &mods,
             &run::TestOptions {
                 verbose,
-                filter,
+                filter: name,
                 isolated,
                 standard_world,
             },
@@ -140,17 +159,17 @@ fn main() -> Result<()> {
             println!("Installed {}", target.display());
             Ok(())
         }
-        Action::Server {
+        Action::Serve {
             paths,
             data_path,
             port,
-            watch,
-        } => run::serve(&paths, data_path, port, watch),
-        Action::Client {
+            once,
+        } => run::serve(&paths, data_path, port, !once),
+        Action::Play {
             paths,
             world,
             data_path,
             dry_run,
-        } => run::client(&paths, data_path, world.as_deref(), dry_run),
+        } => run::play(&paths, data_path, world.as_deref(), dry_run),
     }
 }

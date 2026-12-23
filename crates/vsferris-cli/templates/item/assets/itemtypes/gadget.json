@@ -1,0 +1,7 @@
+{
+  "code": "gadget",
+  "class": "Gadget",
+  "maxstacksize": 1,
+  "creativeinventory": { "general": ["*"], "items": ["*"] },
+  "shape": { "base": "game:item/stick" }
+}

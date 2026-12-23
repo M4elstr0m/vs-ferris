@@ -1,0 +1,14 @@
+{
+  "code": "critter",
+  "class": "EntityAgent",
+  "hitboxSize": { "x": 0.5, "y": 0.4 },
+  "client": {
+    "renderer": "Shape",
+    "shape": { "base": "game:entity/animal/invertebrate/grub" },
+    "texture": { "base": "game:entity/animal/invertebrate/grub" },
+    "behaviors": [{ "code": "controlledphysics" }, { "code": "interpolateposition" }]
+  },
+  "server": {
+    "behaviors": [{ "code": "controlledphysics" }, { "code": "Friendly" }]
+  }
+}
