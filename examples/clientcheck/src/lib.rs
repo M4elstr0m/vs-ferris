@@ -69,7 +69,7 @@ impl ClientCheck {
 
         let pressed = Rc::new(Cell::new(false));
         api.input()
-            .register_hot_key(KEY, "Client check: close the panel", GlKeys::K);
+            .register_hot_key(KEY, &t!("panel-key-name"), GlKeys::K);
         let hud = Board.instantiate(api.clone());
         let board = hud.clone();
         api.input().set_hot_key_handler(KEY, move |_| {
@@ -180,7 +180,7 @@ struct Keyed {
     seen: Cell<bool>,
 }
 
-#[vsferris::screen(key = L, name = "Client check: screen")]
+#[vsferris::screen(key = L, name = "screen-key-name")]
 impl Keyed {
     fn view(&self) -> Panel {
         Panel::new()

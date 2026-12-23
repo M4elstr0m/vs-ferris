@@ -54,3 +54,4 @@ Each record has: status, date, context, decision, consequences.
 | [0046](0046-the-website-is-a-book-and-a-reference.md) | The website is a book with the API reference beside it |
 | [0047](0047-mistakes-stop-at-check.md) | A mod's mistakes stop at `check`, and text keys are checked strings |
 | [0048](0048-releases-are-made-from-this-machine.md) | Releases are made from the maintainer's machine, without CI |
+| [0049](0049-descriptions-are-always-keys.md) | A command description and a hot key name are always text keys |

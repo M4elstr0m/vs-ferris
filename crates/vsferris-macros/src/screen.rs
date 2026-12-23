@@ -83,7 +83,7 @@ pub fn expand(arguments: Arguments, block: ItemImpl) -> syn::Result<TokenStream>
     };
     // Without a `name` the controls settings show the type's, which is no key.
     let (title, watched) = match arguments.name {
-        Some(written) => crate::text::label(&written, "a key's name")?,
+        Some(written) => crate::text::label(&written, "a hot key's name", "tracker-key-name")?,
         None => (LitStr::new(&name.to_string(), name.span()), Vec::new()),
     };
     let hot_key = match arguments.key {

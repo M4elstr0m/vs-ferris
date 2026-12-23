@@ -107,9 +107,19 @@ fn greet(player: ServerPlayer) {
     player.tell(&t!("greeting", player.name()));
 }
 
-#[vsferris::command("hello", "Says hello")]
+#[vsferris::command("hello", "hello-cmd-desc")]
 fn hello() -> String {
     t!("hello-world")
+}
+```
+
+Its `assets/<modid>/lang/en.json` holds those keys, and one that is missing is a compile error:
+
+```json
+{
+  "greeting": "Hello, {0}!",
+  "hello-world": "Hello, world!",
+  "hello-cmd-desc": "Says hello"
 }
 ```
 

@@ -43,7 +43,7 @@ impl Features {
         self.beats.set(self.beats.get() + 1);
     }
 
-    #[command("features-count", "Counts the words")]
+    #[command("features-count", "features-count-cmd-desc")]
     fn words(&self, rest: String) -> Result<String, String> {
         match rest.split_whitespace().count() {
             _ if rest == "nothing" => Err("nothing to count".into()),
@@ -86,7 +86,7 @@ fn free_beat() {
     FREE_BEATS.set(FREE_BEATS.get() + 1);
 }
 
-#[vsferris::command("features-echo", "command-echo")]
+#[vsferris::command("features-echo", "features-echo-cmd-desc")]
 fn echo(caller: ServerPlayer, word: String, times: Option<i32>) -> String {
     let said = word.repeat(times.unwrap_or(1).max(0) as usize);
     t!("echoed", caller.name(), said)

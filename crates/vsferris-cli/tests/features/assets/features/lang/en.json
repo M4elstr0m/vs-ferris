@@ -1,5 +1,6 @@
 {
   "greeting": "welcome, {0}",
-  "command-echo": "Says a word back",
+  "features-echo-cmd-desc": "Says a word back",
+  "features-count-cmd-desc": "Counts the words",
   "echoed": "{0} says {1}"
 }
