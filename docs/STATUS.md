@@ -41,7 +41,8 @@ Every generated item shows its C# declaration and, for the API assembly, links t
 - Every project template, `vsferris check` on a good and a broken mod, `serve` restarting after a change, `play --dry-run`.
 - Watch mode restarts a running server after a change; a failing test, a failing game call and a passing one are told apart.
 - On a real dedicated server (`just smoke`), from Rust: storage, config, JSON assets, collections, reflection and generic calls, chat commands with arguments, ticks and callbacks, events, block read and write, spawning, health, damage and attributes, subclasses of block, collectible and entity behaviors, a block entity that saves and loads, an interface the game calls into, an AI task that pathfinds, an entity class, a world map layer, world generation on the game's thread, background jobs and their isolation, `try_call`, `rand`, the standard library (files, directories, clock, sleep, environment, printing), generic methods and types with closures and arrays written back, a generic virtual method, native memory, all four kinds of Harmony patch (constructors included), recovery from a panic. The project `vsferris init` writes builds, loads and answers its command.
-- Against a C# mod built for the test (`crates/vsferris-cli/tests/otherlib`): deriving from its class, its events, arrays and spans it fills, a constructor taking a callback, a generic base class.
+- Against a C# mod built for the test (`crates/vsferris-cli/tests/otherlib`): deriving from its class, its events, arrays and spans it fills, a constructor taking a callback, a generic base class, a generic method taking a pointer.
+- A fresh `cargo install --git` from GitHub, then `init`, `test`, `api` and `guide` (2026-12-23).
 
 ## Not verified (needs a person in the game)
 
