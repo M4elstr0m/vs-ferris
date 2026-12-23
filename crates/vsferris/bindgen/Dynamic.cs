@@ -318,7 +318,7 @@ internal sealed partial class Emitter
         var stem = StemOf(type, method);
         if (namer.Taken(stem) && binding.MethodGenerics.Length > 0) stem += "_as";
         var signature = binding.Parameters.Select(p => (p.Name.Trim('_'), Naming.TypeToken(p.Type))).ToList();
-        binding.Name = namer.Claim(stem, signature);
+        binding.Name = namer.Claim(Keys.Method(method, declared.Length, type.Clr), stem, signature);
         // The receiver of an extension is `self`, but the game still takes it as an argument.
         if (extension) EmitExtension(type, binding, body);
         else EmitDynamic(type, binding, body);
@@ -382,7 +382,7 @@ internal sealed partial class Emitter
             Operation = Operation.GetField,
             Receiver = !field.IsStatic,
             Result = field.FieldType,
-            Name = namer.Claim(stem),
+            Name = namer.Claim(Keys.Get(field, type.Clr), stem),
             Doc = type.Docs.Member(field),
         };
         EmitDynamic(type, binding, body);
@@ -394,7 +394,7 @@ internal sealed partial class Emitter
             Operation = Operation.SetField,
             Receiver = !field.IsStatic,
             Parameters = new() { ("value_", field.FieldType, false, false, false) },
-            Name = namer.Claim("set_" + stem),
+            Name = namer.Claim(Keys.Set(field, type.Clr), "set_" + stem),
             Doc = type.Docs.Member(field),
         }, body);
     }
@@ -418,13 +418,14 @@ internal sealed partial class Emitter
         text.Append(gate).Append($"crate::cs_generic!({type.Rust}<{names}>, {parent}, {Quote(clr.FullName)}, [{string.Join(", ", ancestors)}]);\n\n");
 
         var body = new StringBuilder();
-        var namer = new Namer();
         var sources = new List<Type> { clr };
         if (clr.IsInterface)
             sources.AddRange(clr.GetInterfaces().Where(i => (i.Namespace ?? "").StartsWith("Vintagestory", StringComparison.Ordinal)));
         for (var current = clr.BaseType; current != null && current.IsGenericType
             && (current.Namespace ?? "").StartsWith("Vintagestory", StringComparison.Ordinal); current = current.BaseType)
             sources.Add(current);
+        var namer = new Namer(book, "generic:" + Keys.Scope(clr),
+            Keys.Live(sources.Select(s => s.IsGenericType ? s.GetGenericTypeDefinition() : s), clr));
 
         const BindingFlags Public = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         if (!clr.IsAbstract && !clr.IsInterface)
@@ -452,7 +453,8 @@ internal sealed partial class Emitter
                 };
                 foreach (var info in constructor.GetParameters())
                     binding.Parameters.Add((Claimed(used, info.Name ?? "value"), info.ParameterType, false, false, false));
-                binding.Name = namer.Claim("new", binding.Parameters.Select(p => (p.Name.Trim('_'), Naming.TypeToken(p.Type))).ToList());
+                binding.Name = namer.Claim(Keys.Method(constructor, binding.Parameters.Count, clr), "new",
+                    binding.Parameters.Select(p => (p.Name.Trim('_'), Naming.TypeToken(p.Type))).ToList());
                 EmitDynamic(type, binding, body);
             }
         }
@@ -481,7 +483,7 @@ internal sealed partial class Emitter
                     TypeArguments = parameters.ToList(),
                     Receiver = !add.IsStatic,
                     Parameters = new() { ("handler", handled.EventHandlerType, false, false, false) },
-                    Name = namer.Claim(stem.StartsWith("on_", StringComparison.Ordinal) ? stem : "on_" + stem),
+                    Name = namer.Claim(Keys.Event(handled, clr), stem.StartsWith("on_", StringComparison.Ordinal) ? stem : "on_" + stem),
                     Doc = type.Docs.Member(handled),
                 }, body);
             }
@@ -522,7 +524,8 @@ internal sealed partial class Emitter
                     : method.Name == "set_Item" ? "set_at"
                     : method.Name.StartsWith("get_", StringComparison.Ordinal) ? Naming.Member(method.Name[4..])
                     : "set_" + Naming.Member(method.Name[4..]);
-                binding.Name = namer.Claim(stem, binding.Parameters.Select(p => (p.Name.Trim('_'), Naming.TypeToken(p.Type))).ToList());
+                binding.Name = namer.Claim(Keys.Method(method, binding.Parameters.Count, clr), stem,
+                    binding.Parameters.Select(p => (p.Name.Trim('_'), Naming.TypeToken(p.Type))).ToList());
                 EmitDynamic(type, binding, body);
             }
         }
@@ -543,7 +546,7 @@ internal sealed partial class Emitter
             Receiver = receiver != null,
             Parameters = set ? new() { ("value_", field.FieldType, false, false, false) } : new(),
             Result = set ? null : field.FieldType,
-            Name = namer.Claim((set ? "set_" : "") + Naming.Member(name)),
+            Name = namer.Claim(set ? Keys.Set(field, type.Clr) : Keys.Get(field, type.Clr), (set ? "set_" : "") + Naming.Member(name)),
             Doc = type.Docs.Member(field),
         }, body);
     }

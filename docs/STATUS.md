@@ -19,6 +19,7 @@ Every generated item shows its C# declaration and, for the API assembly, links t
 ## The shape of a mod
 
 - Names are Rust's, chosen by the generator, with the game's as search aliases (ADR 0033).
+- Names are recorded in `bindgen/names.txt`, so a game update cannot move one (ADR 0044). After updating the game: `just names`, read the diff, then `just check`.
 - Nothing is registered by hand: classes, events, commands, timers (ADR 0034), messages and saved state (ADR 0035), screens (ADR 0036). `crates/vsferris-cli/tests/features` tests these inside the game.
 
 ## Around the API

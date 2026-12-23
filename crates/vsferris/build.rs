@@ -18,6 +18,10 @@ fn main() {
             PathBuf::from(libraries).display()
         );
     }
+    println!("cargo::rerun-if-env-changed=VSFERRIS_NAMES");
+    let names =
+        env::var_os("VSFERRIS_NAMES").map_or_else(|| "bindgen/names.txt".into(), PathBuf::from);
+    println!("cargo::rerun-if-changed={}", names.display());
     println!("cargo::rerun-if-changed=bindgen");
     println!("cargo::rerun-if-changed=locate.rs");
     let game = match locate::install_dir() {
@@ -43,7 +47,8 @@ fn main() {
             .arg(generator.join("bin/Bindgen/release/Bindgen.dll"))
             .arg(&game)
             .arg(&out)
-            .arg("bindgen/examples"),
+            .arg("bindgen/examples")
+            .arg(&names),
     );
 }
 

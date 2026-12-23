@@ -146,17 +146,31 @@ internal sealed class Model
     public static bool Usable(MemberInfo member) =>
         !IsUnusable(member) && !member.IsDefined(typeof(CompilerGeneratedAttribute)) && !member.Name.Contains('<');
 
-    public void Resolve()
+    public void Resolve(NameBook book)
     {
         // Type names double as macro names, so they are unique across all modules.
         var taken = new HashSet<string> { "Object", "Type", "Option", "Vec", "String", "Box", "Result", "Some", "None" };
         var wrappers = Wrappers.Values.OrderBy(t => t.Clr.FullName, StringComparer.Ordinal).ToList();
-        foreach (var definition in Types.Concat(Enums).Concat(wrappers)
+        var ordered = Types.Concat(Enums).Concat(wrappers)
             .OrderBy(d => Rank(d.Clr))
             .ThenByDescending(d => Naming.Chosen(d.Clr))
             .ThenByDescending(d => d.Rust == Naming.Prefixed(d.Clr))
             .ThenBy(d => d.Clr.IsEnum)
-            .ThenBy(d => d.Clr.FullName, StringComparer.Ordinal))
+            .ThenBy(d => d.Clr.FullName, StringComparer.Ordinal)
+            .ToList();
+        // A type keeps its recorded name; a new one takes what is left.
+        var recorded = book.Scope("types");
+        var named = new HashSet<TypeDef>();
+        foreach (var definition in ordered)
+        {
+            if (!recorded.TryGetValue(Keys.Scope(definition.Clr), out var name) || !taken.Add(name)) continue;
+            var numbered = name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+            if (numbered != name && (numbered == definition.Rust || numbered == Naming.Prefixed(definition.Clr) || numbered == "Engine" + definition.Rust))
+                definition.Unnumbered = numbered;
+            definition.Rust = name;
+            named.Add(definition);
+        }
+        foreach (var definition in ordered.Where(d => !named.Contains(d)))
         {
             var wanted = definition.Rust;
             if (taken.Add(wanted)) continue;
@@ -167,6 +181,7 @@ internal sealed class Model
             for (var index = 2; !taken.Add(definition.Rust); index++) definition.Rust = wanted + index;
             if (definition.Rust != unnumbered) definition.Unnumbered = unnumbered;
         }
+        foreach (var definition in ordered) book.Record("types", Keys.Scope(definition.Clr), definition.Rust);
 
         foreach (var definition in wrappers)
         {

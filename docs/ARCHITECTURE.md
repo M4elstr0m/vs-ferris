@@ -7,6 +7,7 @@ game DLLs + XML docs ──crates/vsferris/bindgen (.NET, run by build.rs)──
     bindings.rs   the Rust API
     imports.txt, exports.txt, check.rs   everything that can be bound, for `just bindings`
     coverage.md   what is bound and what is not, with reasons
+    names.txt     bindgen/names.txt with what this game adds (ADR 0044)
 ```
 
 `build.rs` finds the game (`locate.rs`, shared with the tool) and reruns the generator when the game or the generator changes. `Docs.cs` writes each item's documentation from the game's XML, its declaration (`CSharpSyntax.cs`) and the examples in `bindgen/examples`.

@@ -59,6 +59,6 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 - Survival assets are in the `game` domain (`game:entities/lore/drifter.json`).
 - Entity AI only runs near a player, so a test that expects it brings one in (`test.join`).
 - The server handles a player's packets in order, which test players rely on. A game update can change the protocol: `host/Players.cs` is then what breaks.
-- A game update changes the bindings; `just check` shows what broke.
+- A game update changes the bindings. `just names` records what it adds in `bindgen/names.txt` (read the diff), then `just check` shows what broke.
 - An entity type JSON needs `client.behaviors`, even an empty one, or the asset loader throws.
 - .NET optimises hot code late during server start-up; measure with `DOTNET_TC_CallCountingDelayMs=0` or wait.
