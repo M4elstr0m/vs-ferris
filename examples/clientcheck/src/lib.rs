@@ -98,6 +98,8 @@ impl ClientCheck {
                         });
                         note(&results, "a sound at the player", played.is_ok());
                     }
+                    let drawn = try_call(|| check_screens(&results));
+                    note(&results, "the screens raise no error", drawn.is_ok());
                     PING.send_to_server(&Ping);
 
                     let results = Rc::clone(&results);
@@ -172,6 +174,65 @@ impl Frames {
     }
 
     fn dispose(&self) {}
+}
+
+// A screen with a hot key, and one without: the game treats the two differently.
+#[derive(Default)]
+struct Keyed {
+    seen: Cell<bool>,
+}
+
+#[vsferris::screen(key = L, name = "Client check: screen")]
+impl Keyed {
+    fn view(&self) -> Panel {
+        Panel::new()
+            .title("Screen with a key")
+            .text(if self.seen.get() {
+                "Redrawn. L closes it."
+            } else {
+                "Not redrawn yet."
+            })
+            .button("Close", Self::close)
+    }
+}
+
+#[derive(Default)]
+struct Plain {
+    opened: Cell<bool>,
+}
+
+#[vsferris::screen]
+impl Plain {
+    fn view(&self) -> Panel {
+        Panel::new()
+            .title("Screen without a key")
+            .button("Close", Self::close)
+    }
+
+    fn opened(&self) {
+        self.opened.set(true);
+    }
+}
+
+fn check_screens(results: &Results) {
+    Plain::open();
+    let mut told = false;
+    Plain::update(|screen| told = screen.opened.get());
+    note(
+        results,
+        "a screen without a key opens",
+        Plain::is_open() && told,
+    );
+    Plain::close();
+    note(results, "and closes", !Plain::is_open());
+
+    Keyed::open();
+    Keyed::update(|screen| screen.seen.set(true));
+    note(
+        results,
+        "a screen with a key opens and redraws",
+        Keyed::is_open(),
+    );
 }
 
 struct Board;

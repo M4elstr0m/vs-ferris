@@ -8,7 +8,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 
 - The command is `vsferris` (never `ferris`). The project is `vs-ferris`.
 - No CI. `just check` before merging; `just smoke` after touching the host, translator or API (it needs the game).
-- Never run `just client-check` or `vsferris client` without `--dry-run`: they open the game on the author's desktop.
+- Never run `just client-check` or `vsferris play` without `--dry-run`: they open the game on the author's desktop.
 - Commit as you go, Conventional Commits, one coherent change each. Branches `type/short-description`, merged into `main` with `--no-ff`. When a piece of work is finished, checked and merged, push `main` (and `gh-pages` if it changed) without asking (ADR 0032). Co-author lines are allowed here.
 - Record every decision as a new ADR and list it in the ADR index.
 - Hand-written public API items get doc comments (generated ones carry the game's). Elsewhere, comment only what is not obvious.
@@ -22,9 +22,10 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 | Path | What |
 |---|---|
 | `crates/vsferris` | The API mod authors use; `bindgen/` generates most of it from the game |
-| `crates/vsferris-macros` | `#[class]` and `#[implements]` |
+| `crates/vsferris-macros` | The attributes: `class`, `on`, `every`, `command`, `message`, `screen`, `Saved`, `t!` |
 | `crates/vsferris-translate` | WebAssembly to C# |
-| `crates/vsferris-cli` | The `vsferris` command; `src/glue` writes each mod's C#, `host/` holds its runtime |
+| `crates/vsferris-cli` | The `vsferris` command; `src/glue` writes each mod's C#, `host/` holds its runtime, `templates/` what `new` writes |
+| `crates/vsferris-cli/tests/features` | What needs no registration, tested inside the game |
 | `examples/smoke` | Server test mod |
 | `examples/pincer` | The test case from the original request, rethemed |
 | `examples/{conch,borrowck,ferris,bugtracker}` | Small complete mods with their own end to end tests |

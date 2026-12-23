@@ -38,3 +38,8 @@ Each record has: status, date, context, decision, consequences.
 | [0030](0030-end-to-end-tests.md) | End to end tests: tests that wait, and players of their own |
 | [0031](0031-rust-themed-examples.md) | Examples themed on Rust |
 | [0032](0032-push-finished-work.md) | Finished work is pushed |
+| [0033](0033-rust-names.md) | The API is named the way Rust names things |
+| [0034](0034-nothing-registered-by-hand.md) | Nothing is registered by hand |
+| [0035](0035-messages-and-saved-state.md) | Messages and saved state are types |
+| [0036](0036-screens.md) | A screen is what it shows |
+| [0037](0037-commands-and-templates.md) | Commands for daily work, renamed, and project templates |

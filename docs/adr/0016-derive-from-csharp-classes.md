@@ -1,6 +1,6 @@
 # 0016. Rust types derive from C# classes
 
-- Status: accepted
+- Status: accepted, superseded in part by 0034 for registration and handlers
 - Date: 2026-12-22
 - Supersedes: 0007
 

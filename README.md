@@ -5,22 +5,18 @@ Write Vintage Story mods in Rust. No C# needed.
 ```rust
 use vsferris::prelude::*;
 
-#[derive(Default)]
-struct Greeter;
-
-#[vsferris::class(ModSystem)]
-impl Greeter {
-    fn start_server_side(&self, api: ICoreServerAPI) {
-        api.event().on_player_now_playing(on(Self::greet));
-    }
+#[vsferris::on(player_loaded)]
+fn greet(player: ServerPlayer) {
+    player.tell(&t!("greeting", player.name()));
 }
 
-impl Greeter {
-    fn greet(&self, player: IServerPlayer) {
-        player.tell(&format!("Hello, {}!", player.player_name()));
-    }
+#[vsferris::command("hello", "Says hello")]
+fn hello() -> String {
+    t!("hello-world")
 }
 ```
+
+That is the whole mod: nothing to register, no class to write, and the texts are in its language file.
 
 The result is an ordinary mod zip that runs wherever the game does.
 
@@ -29,7 +25,9 @@ The result is an ordinary mod zip that runs wherever the game does.
 - **Tests that run inside the game** on a headless server: `vsferris test`.
 - **Other mods too:** drop one in `libs/` and use it as typed Rust.
 - **Fast where it counts:** heavy work runs on other cores with `background`.
-- Events, commands, networking, `serde` storage and assets, reflection, Harmony patching, and Rust's standard library.
+- **Little to write:** `#[on]`, `#[command]`, `#[every]`, typed messages, `#[derive(Saved)]` for state, screens described by what they show.
+- **Rust's names:** `ServerPlayer`, `world.entities_around(..)`; the game's names still find them in the docs.
+- `serde` storage and assets, reflection, Harmony patching, and Rust's standard library.
 
 **Status: verified on a dedicated server, not yet on a client.** See [what works and what is untested](docs/STATUS.md).
 
@@ -37,10 +35,11 @@ The result is an ordinary mod zip that runs wherever the game does.
 
 ```rust
 #[vsferris::test]
-async fn a_player_is_greeted(test: Test) {
+async fn a_player_is_greeted_and_says_hello(test: Test) {
     let ferris = test.join("Ferris").await;
-    ferris.say("/greet").await;
-    ferris.hears("Hello, Ferris").await;
+    ferris.hears("Hello, Ferris!").await;
+    ferris.say("/hello").await;
+    ferris.hears("Hello, world!").await;
 }
 ```
 
@@ -69,9 +68,10 @@ From a checkout, `just install-cli` does the same, and new mods then use that ch
 vsferris doctor          # is this machine ready?
 vsferris new mymod       # or, inside a folder of your own: vsferris init
 cd mymod
+vsferris check           # errors only, fast
 vsferris test            # run its tests inside a headless game server
-vsferris server --watch  # a throwaway server that restarts as you save
-vsferris client          # the game itself, with your mod
+vsferris serve           # a throwaway server that restarts as you save
+vsferris play            # the game itself, with your mod
 vsferris install         # put it in the game
 ```
 
@@ -82,7 +82,7 @@ vsferris install         # put it in the game
 | [conch](examples/conch) | An item and its recipe |
 | [borrowck](examples/borrowck) | A block with a block entity that ticks and saves |
 | [ferris](examples/ferris) | A crab with an AI task written in Rust, hunting bugs |
-| [bugtracker](examples/bugtracker) | A screen, a hot key, the network and the save game |
+| [bugtracker](examples/bugtracker) | A screen with a hot key, messages and saved state |
 | [pincer](examples/pincer) | A blade that glows when bugs are near |
 
 Each is tested end to end by players of its tests: `just examples-test`.

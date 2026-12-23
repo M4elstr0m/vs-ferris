@@ -31,13 +31,18 @@ The names of imports and exports are descriptions (ADR 0014):
 - Import `rt.{name}`: a function of the hand-written runtime in `host/`.
 - `rt.invoke`: a generic method, a member of a generic type or one naming a non-public type (ADR 0022). Rust passes the type, member, signature and type arguments as static strings; `host/Invoke.cs` finds the member once per call site and caches it.
 - Module `wasi_snapshot_preview1`: what Rust's standard library asks of an operating system, answered by `host/Wasi.cs` (ADR 0023).
-- Export `n|..`: a Rust type that is a C# class. `o|..`: one of its overrides. `i|..`: an interface it implements. `glue/classes.rs` writes the class.
+- Export `n|..`: a Rust type that is a C# class. `o|..`: one of its overrides. `i|..`: an interface it implements. `g|..`: the name to register it under. `s|..`: what `#[derive(Saved)]` wrote. `glue/classes.rs` writes the class.
+- Export `e|when|class|name|..`: something to call once, at the start (`#[on]`, `#[command]`, `#[on_message]`, a message's channel, a screen). `r|milliseconds|class|name`: something to call repeatedly (`#[every]`). No class means a free function.
 
 An array argument's length carries a bit saying that Rust lent it as writable, so that the host copies it back. Bindings from other mods' DLLs travel as a list in a custom section of the module, which the tool turns into C# references.
 
 Type codes and value layouts are defined twice and must agree: `bindgen/Lowering.cs` with `rt/slot.rs` on the Rust side, `glue/spec.rs`, `glue/types.rs` and `host/Marshal.cs` on the C# side.
 
 Values cross as WebAssembly values or as 8-byte slots: a vector takes five, a nullable two. Strings are a pointer and a length. Objects are handles into a table in `host/Runtime.cs`.
+
+## What no mod writes by hand
+
+The glue adds one `ModSystem`, `VsfAuto`, ahead of the mod's own. It registers every class with the game under its name, registers message channels, runs the `e|` exports on their side and starts the `r|` timers. A block entity starts its own timers when it is initialised. Saved fields are written and read by wrapping the game's `ToTreeAttributes` and `FromTreeAttributes`, `Initialize` and `ToBytes`, or the save game's events, around whatever the mod overrides (ADR 0034, 0035).
 
 ## Run time
 
@@ -57,7 +62,7 @@ game ◀── Glue.g.cs method or host/*.cs  ◀────── import ─�
 |---|---|
 | `bindgen/` | The generator |
 | `src/rt/` | Handles, slots, closures, instances, logging |
-| `src/collections.rs`, `math.rs`, `reflect.rs`, `patch.rs`, `network.rs`, `storage.rs`, `task.rs`, `errors.rs`, `conveniences.rs`, `microblock.rs`, `rt/dynamic.rs`, `rt/native.rs` | Hand-written parts of the API |
+| `src/collections.rs`, `math.rs`, `reflect.rs`, `patch.rs`, `network.rs`, `messages.rs`, `commands.rs`, `saved.rs`, `screens.rs`, `ui.rs`, `storage.rs`, `task.rs`, `errors.rs`, `conveniences.rs`, `microblock.rs`, `rt/dynamic.rs`, `rt/native.rs` | Hand-written parts of the API |
 | `src/prelude.rs` | What `use vsferris::prelude::*` brings |
 
 ## Cost
@@ -74,6 +79,8 @@ Measured with `just bench` on the development laptop, after the runtime has opti
 | A list element read | 30 ns |
 | A method of a generic type | 80 ns |
 | A string returned (`ItemStack.GetName`, including the game's lookup) | 150 ns |
+| A saved number, `bool` or `String` | 10 ns |
+| A saved field of another type, as JSON | from 40 ns (250 ns for ten short strings) |
 
 In the first seconds of a server, before .NET has recompiled hot code, the same calls cost up to ten times more.
 
@@ -90,5 +97,7 @@ In the first seconds of a server, before .NET has recompiled hot code, the same 
 Test players are clients inside the server process (`host/Players.cs`): each opens a TCP connection to `127.0.0.1` with the game's own network and packet classes. Actions are followed by a mark on a channel of its own; the server handles a player's packets in order, so the mark's arrival means the action is done. `Players.cs` and `Testing.cs` are only compiled into mods that have tests.
 
 ## Builds
+
+`vsferris check` stops after the glue: cargo, the translator and the glue generator, plus a reading of the asset files with the looseness the game's JSON reader has (`assets.rs`). Project templates are plain files in `crates/vsferris-cli/templates`.
 
 A mod that is its own workspace compiles into the user's cache, shared with the user's other mods (ADR 0025). The C# project and the zip stay in the mod.

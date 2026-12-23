@@ -8,15 +8,20 @@ Every public and protected member the generator counts is bound (40,352 of 40,35
 
 Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the environment work. A mod can also bind other mods' DLLs, run work on other cores, catch game failures, patch with Harmony (prefix, postfix, finalizer, transpiler) and use `rand`.
 
-`vsferris new` and `vsferris init` write a hello world with translated strings and a test.
+`vsferris new` and `vsferris init` write one of five projects (hello, item, block, creature, screen), each with a test that passes (ADR 0037).
+
+## The shape of a mod
+
+- Names are Rust's, chosen by the generator, with the game's as search aliases (ADR 0033).
+- Nothing is registered by hand: classes, events, commands, timers (ADR 0034), messages and saved state (ADR 0035), screens (ADR 0036). `crates/vsferris-cli/tests/features` tests these inside the game.
 
 ## Around the API
 
-- `vsferris test` runs `#[vsferris::test]` functions on a headless server; `server --watch`, `client` and `doctor` serve daily work (ADR 0027).
-- Tests are end to end (ADR 0030): they can wait, have a time limit, and bring in players who join over the network, chat, use items and blocks, hit creatures and speak the mod's channels. `--filter`, `--isolated`, `--standard-world`.
+- `vsferris test` runs `#[vsferris::test]` functions on a headless server; `check`, `serve`, `play` and `doctor` serve daily work (ADR 0027, 0037).
+- Tests are end to end (ADR 0030): they can wait, have a time limit, and bring in players who join over the network, chat, use items and blocks, hit creatures and send the mod's messages. `test NAME`, `--isolated`, `--standard-world`.
 - Shortcuts for items, players, spawning, sounds, settings and simple screens (ADR 0028).
 - Examples with assets and tests, themed on Rust: `conch`, `borrowck`, `ferris`, `bugtracker`, `pincer` (ADR 0029, 0031).
-- A misspelled override names the class and the nearest method.
+- A misspelled override names the class and the nearest method; a wrong signature shows the right one.
 - Mods share one compiled API (ADR 0025): the first mod's first build takes about a minute, the next a few seconds.
 - MPL 2.0, and the four crates package for crates.io. Nothing is published there (ADR 0024).
 
@@ -25,7 +30,8 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 - Translator: native-versus-translated comparisons match.
 - Every binding and every overridable member compiles to C# against the game (`just bindings`).
 - The example mods' end to end tests (`just examples-test`): a player blows an item, places and reads a block, sends and receives on a channel, kills a creature; a creature's AI walks; a blade in hand changes.
-- A failing assertion, a time limit, a test that loops forever, `--filter` and `--isolated` (tried by hand with temporary tests).
+- A failing assertion, a time limit, a test that loops forever, choosing tests by name and `--isolated` (tried by hand with temporary tests).
+- Every project template, `vsferris check` on a good and a broken mod, `serve` restarting after a change, `play --dry-run`.
 - Watch mode restarts a running server after a change; a failing test, a failing game call and a passing one are told apart.
 - On a real dedicated server (`just smoke`), from Rust: storage, config, JSON assets, collections, reflection and generic calls, chat commands with arguments, ticks and callbacks, events, block read and write, spawning, health, damage and attributes, subclasses of block, collectible and entity behaviors, a block entity that saves and loads, an interface the game calls into, an AI task that pathfinds, an entity class, a world map layer, world generation on the game's thread, background jobs and their isolation, `try_call`, `rand`, the standard library (files, directories, clock, sleep, environment, printing), generic methods and types with closures and arrays written back, a generic virtual method, native memory, all four kinds of Harmony patch (constructors included), recovery from a panic. The project `vsferris init` writes builds, loads and answers its command.
 - Against a C# mod built for the test (`crates/vsferris-cli/tests/otherlib`): deriving from its class, its events, arrays and spans it fills, a constructor taking a callback, a generic base class.
@@ -33,7 +39,8 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 ## Not verified (needs a person in the game)
 
 - **`just client-check` has never been run.** It reports screens, keys, rendering, sound, messages and player inventory.
-- `vsferris client` has only been printed (`--dry-run`), never launched.
+- **No `#[vsferris::screen]` has ever been shown.** The server tests compile them and cannot run client code.
+- `vsferris play` has only been printed (`--dry-run`), never launched.
 - **A client at all**: single player start-up, joining, GUI dialogs, HUD, hotkeys, renderers, particles, shaders.
 - Pincer on screen: the light and the tooltip.
 - Anything a real client does with a server. Test players cover the server side only.
@@ -41,12 +48,13 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 - Bindings not exercised by the tests compile but have not run. Non-public members bind through `UnsafeAccessor`, which .NET resolves on first use.
 - Windows and macOS: the tool type-checks for both (`just cross`) and has never run on either.
 
-First thing to do: `just client-check`, wait for the `CLIENTCHECK done` line in chat, press `K`. Then `vsferris client examples/pincer --world trial`, run `/giveitem pincer:pincer-dull`, hold it, and spawn a drifter nearby.
+First thing to do: `just client-check`, wait for the `CLIENTCHECK done` line in chat, press `K`. Then `vsferris play examples/pincer --world trial`, run `/giveitem pincer:pincer-dull`, hold it, and spawn a drifter nearby. For screens, `vsferris play examples/bugtracker --world trial` and press `J`.
 
 ## Known limits
 
 - One lock per mod: calls from several game threads are serialised.
 - What C# writes into an array passed to a Rust override is not copied back.
+- A renamed `Saved` field starts from its default.
 - `std::thread::spawn` and `std::net` do not work: WASI preview 1 has neither. `background` and reflection replace them.
 - A call to a generic method or type costs about 80 ns, and a type argument the game rejects is only reported when the call runs.
 - A handle held by Rust keeps its C# object alive; a C# object held by the state of its own Rust class is never collected.
