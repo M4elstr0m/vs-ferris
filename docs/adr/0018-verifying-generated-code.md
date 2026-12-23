@@ -8,7 +8,7 @@
 
 - `just bindings` asks the tool to write the C# for every import and every class the generator offers, and compiles it against the game. It is part of `just check`.
 - `just smoke` exercises a representative of each mechanism on a real server: values, strings, collections, overrides, interfaces to the game's registries, AI, patching, reflection, failures.
-- `just bench` times the boundary. Benchmarks stay small: a few seconds, so that they are safe to run on a laptop.
+- `just bench` times the boundary. Benchmarks stay small: a few seconds.
 - Reference docs are rustdoc (0012), with the text taken from the game's XML documentation.
 
 ## Consequences

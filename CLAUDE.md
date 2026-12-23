@@ -8,12 +8,12 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 
 - The command is `vsferris` (never `ferris`). The project is `vs-ferris`.
 - No CI. `just check` before merging; `just smoke` after touching the host, translator or API (it needs the game).
-- Never run `just client-check` or `vsferris play` without `--dry-run`: they open the game on the author's desktop.
+- Never run `just client-check` or `vsferris play` without `--dry-run`: they open a game window.
 - Commit as you go, Conventional Commits, one coherent change each. Branches `type/short-description`, merged into `main` with `--no-ff`. When a piece of work is finished, checked and merged, push `main` (and `gh-pages` if it changed) without asking (ADR 0032). Co-author lines are allowed here.
 - Record every decision as a new ADR and list it in the ADR index.
 - Hand-written public API items get doc comments (generated ones carry the game's). Elsewhere, comment only what is not obvious.
 - No em dashes or spaced hyphens as sentence connectors, in prose or comments.
-- Never read or write the author's game data folder (`~/.config/VintagestoryData`) from tests.
+- Never read or write the real game data folder (`~/.config/VintagestoryData`) from tests.
 - Keep the mod-facing API free of boilerplate, lifetimes and .NET concepts.
 - Before ending a session, update `docs/STATUS.md`.
 
@@ -45,14 +45,14 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 
 ## Running things
 
-- Never open a window on the author's desktop: tests use the dedicated server only, never the client.
+- Tests never open a window: they use the dedicated server only, never the client.
 - Example mods are themed on Rust (Ferris, crabs, bugs, the borrow checker), never on someone else's fiction.
-- The author's laptop can crash under heavy load. Keep benchmarks small, and do not run heavy jobs side by side.
+- Keep benchmarks small, and do not run heavy jobs side by side.
 - A test server that outlives its test holds port 42499; stop only the process you started.
 
 ## Game facts learned the hard way
 
-- The game is at `~/Games/VintageStory/installed` (1.22.7, .NET 10). `VintagestoryAPI.xml` there documents the API.
+- The API is generated from the installed game (1.22.7, .NET 10), found through `VINTAGE_STORY` or the usual install folders. Its `VintagestoryAPI.xml` documents the API.
 - Entity behaviors run in list order. To change damage, a behavior must come before `health` (patch with `add` at `/server/behaviors/0`).
 - Timers registered during start-up all fire on the first tick once loading ends, if it took longer than their delay. Chain them.
 - `BlockBehavior.OnBlockBroken` is obsolete; the API uses `OnBlockRemoved`.

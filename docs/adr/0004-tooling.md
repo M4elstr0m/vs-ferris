@@ -5,7 +5,7 @@
 
 ## Decision
 
-- Task runner: `just`. The author uses Arch Linux; recipes must also work on Windows and macOS, so they call `cargo` and `dotnet` rather than shell scripts.
+- Task runner: `just`. Recipes must work on Linux, Windows and macOS, so they call `cargo` and `dotnet` rather than shell scripts.
 - No CI, ever. `just check` is the gate, run locally before merging.
 - Target: Vintage Story 1.22.7, .NET 10.
 - The game is found through the `VINTAGE_STORY` environment variable (the convention used by C# mod templates), falling back to common install paths.

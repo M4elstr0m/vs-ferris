@@ -67,7 +67,7 @@ game ◀── Glue.g.cs method or host/*.cs  ◀────── import ─�
 
 ## Cost
 
-Measured with `just bench` on the development laptop, after the runtime has optimised hot code:
+Measured with `just bench` on one Linux machine, after the runtime has optimised hot code:
 
 | Call | About |
 |---|---|

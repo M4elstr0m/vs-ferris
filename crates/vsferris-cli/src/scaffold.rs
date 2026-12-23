@@ -299,7 +299,7 @@ mod tests {
     #[test]
     fn mod_ids_come_from_folder_names() {
         assert_eq!(mod_id("My-Mod 2"), "mymod2");
-        assert_eq!(mod_id("1ring"), "ring");
+        assert_eq!(mod_id("1crab"), "crab");
         assert_eq!(mod_id("---"), "");
     }
 
