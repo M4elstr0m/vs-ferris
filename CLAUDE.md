@@ -32,6 +32,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 | `examples/clientcheck` | What only a client can show; a person runs it with `just client-check` |
 | `examples/tour` | The code of the guide |
 | `examples/bench` | What calls cost |
+| `site` | The website; its tutorials include `examples`, so keep their `ANCHOR` lines (ADR 0046) |
 | `crates/vsferris-cli/tests/otherlib`, `tests/bridge` | A C# mod and the Rust mod that binds it, run by `just smoke` |
 
 ## Changing the API

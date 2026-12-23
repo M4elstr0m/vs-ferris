@@ -1,0 +1,20 @@
+[book]
+title = "vs-ferris"
+description = "Write Vintage Story mods in Rust"
+language = "en"
+authors = ["M4elstr0m"]
+
+[rust]
+edition = "2024"
+
+[output.html]
+default-theme = "rust"
+no-section-label = true
+preferred-dark-theme = "coal"
+git-repository-url = "https://github.com/M4elstr0m/vs-ferris"
+site-url = "/vs-ferris/"
+# The snippets call into the game, so there is nothing for an online playground to run.
+playground = { runnable = false, copyable = true }
+
+[output.html.fold]
+enable = false

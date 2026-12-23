@@ -11,6 +11,7 @@ const RANGE: f32 = 20.0;
 const DULL: &str = "pincer:pincer-dull";
 const GLOWING: &str = "pincer:pincer-glowing";
 
+// ANCHOR: glow
 #[vsferris::every(500ms)]
 fn update_glow() {
     let Some(api) = server_api() else { return };
@@ -56,7 +57,9 @@ fn bug_near(world: &World, position: Vec3d) -> bool {
         .filter_map(|entity| entity.code())
         .any(|code| is_bug(&code.to_string()))
 }
+// ANCHOR_END: glow
 
+// ANCHOR: info
 #[derive(Default)]
 struct PincerInfo;
 
@@ -82,7 +85,9 @@ impl PincerInfo {
         description.append_line_with_value(&line);
     }
 }
+// ANCHOR_END: info
 
+// ANCHOR: test
 #[vsferris::test]
 async fn it_glows_only_while_a_bug_is_near(test: Test) {
     let player = test.join("Ferris").await;
@@ -106,6 +111,7 @@ async fn it_glows_only_while_a_bug_is_near(test: Test) {
     bug.die();
     test.until(|| holds(DULL)).await;
 }
+// ANCHOR_END: test
 
 #[cfg(test)]
 mod tests {

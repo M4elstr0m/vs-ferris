@@ -8,6 +8,7 @@ use vsferris::prelude::*;
 const SIGHT: f32 = 24.0;
 const SPEED: f32 = 0.03;
 
+// ANCHOR: task
 /// The task the entity's JSON calls `huntbugs`.
 #[derive(Default)]
 struct HuntBugs {
@@ -46,7 +47,9 @@ impl HuntBugs {
         }
     }
 }
+// ANCHOR_END: task
 
+// ANCHOR: nearest
 fn nearest_bug(crab: &EntityAgent) -> Option<Entity> {
     let here = crab.pos().xyz();
     crab.world()
@@ -59,7 +62,9 @@ fn nearest_bug(crab: &EntityAgent) -> Option<Entity> {
             distance(a).total_cmp(&distance(b))
         })
 }
+// ANCHOR_END: nearest
 
+// ANCHOR: test
 // A creature only thinks with a player near, so the test brings one.
 #[vsferris::test]
 async fn ferris_walks_up_to_a_bug(test: Test) {
@@ -76,3 +81,4 @@ async fn ferris_walks_up_to_a_bug(test: Test) {
     assert!(apart() > 5.0);
     test.until(|| apart() < 2.5).await;
 }
+// ANCHOR_END: test

@@ -68,6 +68,14 @@ docs:
 docs-open:
     cargo doc --no-deps --package vsferris --open
 
+# Build the website into target/site-out (needs the game and `cargo install mdbook`)
+site:
+    python3 site/build.py
+
+# Build the website and put it in the gh-pages worktree at target/site
+site-publish:
+    python3 site/build.py --publish
+
 # Install the vsferris command on this machine
 install-cli:
     cargo install --path crates/vsferris-cli
