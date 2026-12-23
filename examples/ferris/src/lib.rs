@@ -8,23 +8,13 @@ use vsferris::prelude::*;
 const SIGHT: f32 = 24.0;
 const SPEED: f32 = 0.03;
 
-#[derive(Default)]
-struct FerrisMod;
-
-#[vsferris::class(ModSystem)]
-impl FerrisMod {
-    fn start(&self, _api: Api) {
-        AiTaskRegistry::register::<HuntBugs>("huntbugs");
-    }
-}
-
 /// The task the entity's JSON calls `huntbugs`.
 #[derive(Default)]
 struct HuntBugs {
     until_next_path: Cell<f32>,
 }
 
-#[vsferris::class(AiTaskBase)]
+#[vsferris::class(AiTaskBase, name = "huntbugs")]
 impl HuntBugs {
     fn should_execute(&self, this: &AiTaskBase) -> bool {
         nearest_bug(&this.entity()).is_some()

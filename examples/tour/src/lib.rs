@@ -1,22 +1,36 @@
 //! The snippets of `docs/guide.md`, kept here so that they are always compiled.
-//! `just lint` checks them; nothing here is run.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
 use serde::{Deserialize, Serialize};
-use vsferris::api::client::{ElementBounds, ElementStdBounds, GlKeys, GuiElementSwitch};
+use vsferris::api::client::{ElementBounds, GlKeys, GuiElementSwitch};
 use vsferris::api::datastructures::FastSmallDictionary;
 use vsferris::api::util::ArrayExtensions;
 use vsferris::game_content::{IWorldMapManager, MapAppSide, WorldMapManager};
 use vsferris::prelude::*;
 use vsferris::{patch, storage};
 
-const WARNINGS: Channel<Warning> = Channel::new("tour:warnings");
+// Events, commands and timers as plain functions.
 
-#[derive(Serialize, Deserialize)]
-struct Warning {
-    distance: f64,
+#[vsferris::on(player_loaded)]
+fn greet(player: ServerPlayer) {
+    player.tell(&t!("welcome", player.name()));
 }
+
+#[vsferris::command("where", "Says where you stand")]
+fn whereabouts(caller: ServerPlayer) -> String {
+    match caller.entity() {
+        Some(entity) => format!("{:?}", entity.pos().xyz()),
+        None => "nowhere".into(),
+    }
+}
+
+#[vsferris::every(30s)]
+fn heartbeat() {
+    debug!("still here");
+}
+
+// The mod's own system: state that is saved, and what acts on it.
 
 #[derive(Serialize, Deserialize)]
 struct Quest {
@@ -25,40 +39,51 @@ struct Quest {
     count: u32,
 }
 
-#[derive(Default)]
+#[derive(Default, Saved)]
 struct Tour {
     broken: Cell<u32>,
 }
 
 #[vsferris::class(ModSystem)]
 impl Tour {
+    #[on(block_broken)]
+    fn count(&self, _player: ServerPlayer, _old_block: i32, _selection: BlockSelection) {
+        self.broken.set(self.broken.get() + 1);
+    }
+
+    #[command("broken", "tour:command-broken")]
+    fn report(&self) -> String {
+        t!("broken", self.broken.get())
+    }
+
+    #[command("announce", "Tells everyone", privilege = "announce")]
+    fn announce(&self, times: Option<i32>, rest: String) -> Result<String, String> {
+        let Some(api) = server_api() else {
+            return Err("no server".into());
+        };
+        for _ in 0..times.unwrap_or(1).clamp(1, 3) {
+            for player in api.world().all_online_players().iter() {
+                if let Some(player) = player.cast::<ServerPlayer>() {
+                    player.tell(&rest);
+                }
+            }
+        }
+        Ok("announced".into())
+    }
+
     fn start(&self, api: Api) {
-        api.register_item_class("Horn", &class_of::<Horn>());
-        api.register_entity_behavior_class("Morale", &class_of::<Morale>());
-        api.register_block_entity_class("Borrowck", &class_of::<Borrowck>());
-        AiTaskRegistry::register::<Stalk>("stalk");
         if let Some(maps) = api.mod_loader().mod_system_as::<WorldMapManager>() {
             maps.register_map_layer::<Realms>("realms", 0.6);
         }
-        WARNINGS.register(&api);
     }
 
     fn start_server_side(&self, api: ServerApi) {
-        api.event().on_block_broken(on(Self::count));
-        api.chat_commands()
-            .create_with_name("broken")
-            .with_description("How many blocks were broken")
-            .requires_privilege("chat")
-            .handle_with(on(Self::report));
-
         for (file, quest) in storage::load_assets::<Quest>(&api, "config/tour/quests/") {
             info!(
                 "{file}: {} ({} x{})",
                 quest.title, quest.target, quest.count
             );
         }
-        self.broken.set(storage::load("broken").unwrap_or_default());
-        api.event().on_world_save(on(Self::keep));
 
         patch::method("Vintagestory.API.Common.EntityAgent", "ReceiveDamage").prefix(|call| {
             let name = call.instance().map(|entity| entity.to_string());
@@ -68,15 +93,9 @@ impl Tour {
     }
 
     fn start_client_side(&self, api: ClientApi) {
-        WARNINGS.on_server_message(&api, |warning| {
-            if let Some(api) = client_api() {
-                api.show_chat_message(&format!("Bugs at {:.0} blocks", warning.distance));
-            }
-        });
-
         let hud = Compass.instantiate(api.clone());
         api.input()
-            .register_hot_key("compass", "Show the compass", GlKeys::K);
+            .register_hot_key("compass", &t!("hotkey-compass"), GlKeys::K);
         api.input().set_hot_key_handler("compass", move |_| {
             if !hud.try_close() {
                 hud.try_open();
@@ -86,19 +105,63 @@ impl Tour {
     }
 }
 
-impl Tour {
-    fn count(&self, _player: ServerPlayer, _old_block: i32, _selection: BlockSelection) {
-        self.broken.set(self.broken.get() + 1);
-    }
+// Messages, and a screen that shows what arrives.
 
-    fn report(&self, _call: TextCommandCallingArgs) -> TextCommandResult {
-        TextCommandResult::success_with(&format!("{} blocks", self.broken.get()), null)
-    }
+#[vsferris::message]
+struct LookAround {}
 
-    fn keep(&self) {
-        storage::save("broken", &self.broken.get());
+#[vsferris::message]
+struct Warning {
+    distance: f64,
+}
+
+#[vsferris::on_message]
+fn look_around(player: ServerPlayer, _request: LookAround) {
+    let Some(entity) = player.entity() else {
+        return;
+    };
+    let here = entity.pos().xyz();
+    let nearest = entity
+        .world()
+        .entities_around(here, 30.0, 10.0)
+        .iter()
+        .filter(|other| other.matches("game:drifter-*"))
+        .map(|bug| bug.pos().xyz().distance_to(here))
+        .min_by(f64::total_cmp);
+    if let Some(distance) = nearest {
+        Warning { distance }.send_to(&player);
     }
 }
+
+#[derive(Default)]
+struct Journal {
+    lines: RefCell<Vec<String>>,
+}
+
+#[vsferris::screen(key = J, name = "tour:hotkey-journal")]
+impl Journal {
+    fn view(&self) -> Panel {
+        let mut panel = Panel::new().title(t!("journal-title"));
+        let lines = self.lines.borrow();
+        if lines.is_empty() {
+            panel = panel.text(t!("journal-empty"));
+        }
+        for line in lines.iter() {
+            panel = panel.text(line.clone());
+        }
+        panel
+            .button(t!("journal-ask"), || LookAround {}.send_to_server())
+            .button(t!("journal-close"), Self::close)
+    }
+}
+
+#[vsferris::on_message]
+fn warned(warning: Warning) {
+    let line = t!("journal-warning", warning.distance.round());
+    Journal::update(|journal| journal.lines.borrow_mut().push(line));
+}
+
+// Classes of the game's, extended. They register themselves under their names.
 
 /// An item: `"class": "Horn"` in its JSON.
 #[derive(Default)]
@@ -123,7 +186,7 @@ impl Horn {
         for foe in world.entities_around(here, 30.0, 10.0).iter() {
             if let Some(morale) = foe
                 .behavior("Morale")
-                .and_then(|behavior| behavior.rust_state::<Morale>())
+                .and_then(|behavior| Morale::of(&behavior))
             {
                 morale.frighten();
             }
@@ -134,23 +197,13 @@ impl Horn {
 }
 
 /// An entity behavior: `{ "code": "Morale" }` in the entity's `server.behaviors`.
-#[derive(Default)]
+#[derive(Default, Saved)]
 struct Morale {
     fear: Cell<f32>,
 }
 
-impl Morale {
-    fn frighten(&self) {
-        self.fear.set(1.0);
-    }
-}
-
 #[vsferris::class(EntityBehavior)]
 impl Morale {
-    fn property_name(&self) -> String {
-        "Morale".to_owned()
-    }
-
     fn on_game_tick(&self, delta_time: f32) {
         self.fear
             .set((self.fear.get() - delta_time / 30.0).max(0.0));
@@ -159,44 +212,31 @@ impl Morale {
     fn on_entity_receive_damage(&self, _source: Option<DamageSource>, damage: &mut f32) {
         *damage *= 1.0 + self.fear.get();
     }
+
+    #[helper]
+    fn frighten(&self) {
+        self.fear.set(1.0);
+    }
 }
 
-/// A block entity: `"entityClass": "Borrowck"` in the block's JSON.
-#[derive(Default)]
-struct Borrowck {
-    seen: Cell<i32>,
+/// A block entity: `"entityClass": "Campfire"` in the block's JSON.
+#[derive(Default, Saved)]
+struct Campfire {
+    most_seen: Cell<i32>,
 }
 
 #[vsferris::class(BlockEntity)]
-impl Borrowck {
-    fn initialize(&self, this: &BlockEntity, api: Api) {
-        this.base().initialize(api.clone());
-        if api.side() == AppSide::Server {
-            let fire = this.clone();
-            this.register_game_tick_listener(
-                move |_| {
-                    let near = fire
-                        .api()
-                        .world()
-                        .entities_around(fire.pos().center(), 16.0, 8.0);
-                    debug!("{} creatures near the fire", near.len());
-                },
-                1000,
-            );
-        }
-    }
-
-    fn to_tree_attributes(&self, this: &BlockEntity, tree: Option<ITreeAttribute>) {
-        this.base().to_tree_attributes(tree.clone());
-        if let Some(tree) = tree {
-            tree.set_int("seen", self.seen.get());
-        }
-    }
-
-    fn from_tree_attributes(&self, this: &BlockEntity, tree: Option<ITreeAttribute>, world: World) {
-        this.base().from_tree_attributes(tree.clone(), world);
-        if let Some(tree) = tree {
-            self.seen.set(tree.get_int("seen"));
+impl Campfire {
+    #[every(1s)]
+    fn watch(&self, this: &BlockEntity) {
+        let near = this
+            .api()
+            .world()
+            .entities_around(this.pos().center(), 16.0, 8.0)
+            .len();
+        if near as i32 > self.most_seen.get() {
+            self.most_seen.set(near as i32);
+            this.mark_dirty();
         }
     }
 }
@@ -207,7 +247,7 @@ struct Stalk {
     cooldown: Cell<f32>,
 }
 
-#[vsferris::class(AiTaskBase)]
+#[vsferris::class(AiTaskBase, name = "stalk")]
 impl Stalk {
     fn should_execute(&self, this: &AiTaskBase) -> bool {
         prey(this).is_some()
@@ -243,10 +283,10 @@ fn prey(task: &AiTaskBase) -> Option<Entity> {
     task.world()
         .entities_around(here, 24.0, 6.0)
         .iter()
-        .find(|other| other.code().is_some_and(|code| code == "game:player"))
+        .find(|other| other.matches("game:player"))
 }
 
-/// A piece of HUD.
+/// A piece of HUD, which composes a panel itself.
 struct Compass;
 
 #[vsferris::class(HudElement)]
@@ -258,23 +298,9 @@ impl Compass {
     fn on_gui_opened(&self, this: &HudElement) {
         this.base().on_gui_opened();
         let Some(api) = client_api() else { return };
-        let (Some(dialog), Some(background)) = (
-            ElementStdBounds::autosized_main_dialog(),
-            ElementStdBounds::dialog_background(),
-        ) else {
-            return;
-        };
-        let line = ElementBounds::fixed(0, 30);
-        line.set_fixed_width(200.0);
-        line.set_fixed_height(30.0);
-        background.with_child(&line);
-        let composer = api
-            .gui()
-            .create_compo("tour:compass", &dialog)
-            .add_shaded_dialog_bg(&background)
-            .add_static_text("North", &CairoFont::white_small_text(), &line)
-            .compose();
-        this.set_single_composer(&composer);
+        if let Some(panel) = Panel::new().text("North").compose(&api, "tour:compass") {
+            this.set_single_composer(&panel);
+        }
     }
 }
 

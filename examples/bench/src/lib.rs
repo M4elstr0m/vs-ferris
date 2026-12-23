@@ -12,10 +12,6 @@ struct Bench;
 
 #[vsferris::class(ModSystem)]
 impl Bench {
-    fn start(&self, api: Api) {
-        api.register_entity_behavior_class("BenchCounter", &class_of::<Counter>());
-    }
-
     fn start_server_side(&self, api: ServerApi) {
         api.event().register_callback(on(Self::run), 3000);
     }
@@ -82,6 +78,30 @@ impl Bench {
                 counter.on_game_tick(0.05);
             }
         });
+        // What `#[derive(Saved)]` does with a field: the game's own attribute, or JSON.
+        let tree = TreeAttribute::new();
+        let attributes = tree.cast::<ITreeAttribute>().expect("a tree");
+        measure(&world, "saved number, as the game's", 100_000, |count| {
+            for i in 0..count {
+                tree.set_int("most", i as i32);
+            }
+        });
+        measure(&world, "saved number, as JSON", 100_000, |count| {
+            for i in 0..count {
+                vsferris::saved::put(&attributes, "seen", &i);
+            }
+        });
+        let names: Vec<String> = (0..10).map(|i| format!("crab number {i}")).collect();
+        measure(
+            &world,
+            "saved list of 10 strings, as JSON",
+            20_000,
+            |count| {
+                for _ in 0..count {
+                    vsferris::saved::put(&attributes, "names", &names);
+                }
+            },
+        );
         info!("BENCH done");
         api.server().shut_down();
     }
@@ -91,7 +111,7 @@ impl Bench {
 // this times several and reports the fastest.
 fn measure(world: &World, name: &str, count: u32, work: impl Fn(u32)) {
     let mut best = i64::MAX;
-    for _ in 0..8 {
+    for _ in 0..40 {
         let start = world.elapsed_milliseconds();
         work(count);
         best = best.min(world.elapsed_milliseconds() - start);
@@ -118,10 +138,6 @@ struct Counter {
 
 #[vsferris::class(EntityBehavior)]
 impl Counter {
-    fn property_name(&self) -> String {
-        "BenchCounter".to_owned()
-    }
-
     fn on_game_tick(&self, _delta_time: f32) {
         self.ticks.set(self.ticks.get().wrapping_add(1));
     }

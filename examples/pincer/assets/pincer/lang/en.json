@@ -1,4 +1,6 @@
 {
   "item-pincer-dull": "Pincer",
-  "item-pincer-glowing": "Pincer"
+  "item-pincer-glowing": "Pincer",
+  "glowing": "It glows rust orange. Something here needs debugging.",
+  "dull": "A blade shaped after a crab's claw. It warms when bugs are about."
 }

@@ -12,7 +12,17 @@ vsferris test
 vsferris install
 ```
 
-`vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one (or the one given), keeps the files already there, and takes `--id` when the folder's name should not be the mod id. Both write a hello world: a greeting for whoever joins, a `/hello` command and its strings in `assets/<modid>/lang/en.json`.
+`vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one (or the one given), keeps the files already there, and takes `--id` when the folder's name should not be the mod id. Both ask what to start with, or take `--template`:
+
+| Template | What it writes |
+|---|---|
+| `hello` | a greeting for whoever joins and a `/hello` command |
+| `item` | an item with code of its own |
+| `block` | a block that counts and remembers |
+| `creature` | a creature with a behavior |
+| `screen` | a screen with a button, and the server behind it |
+
+Each comes with its assets and a test that passes.
 
 A project is laid out like any Vintage Story mod:
 
@@ -29,118 +39,181 @@ JSON assets work as they always have. Rust only replaces the C#.
 
 ## The shape of a mod
 
-A mod is a type that derives from the game's `ModSystem`. You override what you need.
+A mod is made of functions the game calls. Mark one and it is called: nothing is registered by hand.
 
 ```rust
-use std::cell::Cell;
-
 use vsferris::prelude::*;
 
-#[derive(Default)]
+#[vsferris::on(player_loaded)]
+fn greet(player: ServerPlayer) {
+    player.tell(&t!("welcome", player.name()));
+}
+
+#[vsferris::command("where", "Says where you stand")]
+fn whereabouts(caller: ServerPlayer) -> String {
+    match caller.entity() {
+        Some(entity) => format!("{:?}", entity.pos().xyz()),
+        None => "nowhere".into(),
+    }
+}
+
+#[vsferris::every(30s)]
+fn heartbeat() {
+    debug!("still here");
+}
+```
+
+`t!("welcome", name)` is the text `welcome` of your mod's `assets/<modid>/lang/en.json`, with `{0}` filled in.
+
+## Events
+
+`#[on(event)]` takes the name of one of `api.event()`'s events without its `on_`, such as `block_placed`, `entity_death` or `save_game_loaded`. It is a server event unless written `client::level_finalize`. The arguments are those the event gives, and a wrong list is a compile error that shows the right one.
+
+The moments of a player joining are:
+
+| Event | When | The game's name |
+|---|---|---|
+| `player_first_join` | the first time ever on this world | `PlayerCreate` |
+| `player_connecting` | connecting, not yet in the world | `PlayerJoin` |
+| `player_loaded` | in the world, loading done on the server | `PlayerNowPlaying` |
+| `player_ready` | the client says it is ready | `PlayerReady` |
+
+`api.event().on_player_loaded(closure)` still works when a subscription depends on something known only while running.
+
+## Commands
+
+The parameters of a `#[command]` are what the player types:
+
+| Parameter | The player types |
+|---|---|
+| `String` | a word; all that is left when the parameter is named `rest` |
+| `i32`, `i64`, `f32`, `f64`, `bool` | a value of that kind |
+| `Option<..>` of one of those | the same, or nothing |
+
+A `ServerPlayer` is whoever typed it, and a `TextCommandCallingArgs` the whole call. The answer is a `String`, a `Result<String, String>` whose error shows as a failure, a `TextCommandResult`, or nothing. The privilege is `chat` unless `privilege = ".."` says otherwise, and a description such as `"mymod:command-help"` is translated.
+
+## State
+
+What a mod keeps lives in a type that derives from the game's `ModSystem`. Its methods take the same attributes, with `&self`.
+
+```rust
+#[derive(Default, Saved)]
 struct Tour {
     broken: Cell<u32>,
 }
 
 #[vsferris::class(ModSystem)]
 impl Tour {
-    fn start_server_side(&self, api: ICoreServerAPI) {
-        api.event().on_did_break_block(on(Self::count));
-        api.chat_commands()
-            .create_with_name("broken")
-            .with_description("How many blocks were broken")
-            .requires_privilege("chat")
-            .handle_with(on(Self::report));
-    }
-}
-
-impl Tour {
-    fn count(&self, _player: IServerPlayer, _old_block: i32, _selection: BlockSelection) {
+    #[on(block_broken)]
+    fn count(&self, _player: ServerPlayer, _old_block: i32, _selection: BlockSelection) {
         self.broken.set(self.broken.get() + 1);
     }
 
-    fn report(&self, _call: TextCommandCallingArgs) -> TextCommandResult {
-        TextCommandResult::success_with(&format!("{} blocks", self.broken.get()), null)
+    #[command("broken", "tour:command-broken")]
+    fn report(&self) -> String {
+        t!("broken", self.broken.get())
     }
 }
 ```
 
-- Methods in the `#[class]` block that take `&self` override the C# member of the same name. Helpers go in a plain `impl` block.
-- They take `&self` because the game calls back into objects while they run. Keep changing state in `Cell` or `RefCell`.
-- `on(Self::method)` turns a method into a closure for any event or callback. An ordinary closure works too.
+`#[derive(Saved)]` keeps the fields in the save: of a `ModSystem` with the world, of a `BlockEntity` with its block, of an `EntityBehavior` with its entity. Each field is a `Cell` or a `RefCell`, saved under its own name; `#[saved(skip)]` leaves one out. Numbers, `bool` and `String` are the game's own attributes; other `serde` types are saved as JSON. Methods take `&self` because the game calls back into objects while they run.
+
+- Methods in a `#[class]` block that take `&self` override the member of the game's of the same name. A name close to one it has is reported as a probable typo.
+- Your own methods go in a plain `impl` block, or in the same one marked `#[helper]`.
+- `api.system::<Tour>()` gets your mod system from anywhere.
 
 ## Finding things in the API
 
 The API is the game's own, so the [official API docs](https://apidocs.vintagestory.at/) and C# tutorials apply. `just docs-open` builds the Rust reference, with the game's documentation on every item.
 
+Names are Rust's: no `I` or `Enum` prefix, no `get_` on a getter, words written out. Every renamed item can still be searched by the game's name.
+
 | C# | Rust |
 |---|---|
 | `Vintagestory.API.Common.Block` | `vsferris::api::common::Block` (common ones are in the prelude) |
+| `ICoreAPI`, `ICoreServerAPI`, `IWorldAccessor` | `Api`, `ServerApi`, `World` |
 | `Vintagestory.GameContent.ItemSpear` | `vsferris::game_content::ItemSpear` |
 | `entity.WatchedAttributes` | `entity.watched_attributes()` |
 | `health.Health = 5` | `health.set_health(5.0)` |
 | `EnumDamageSource.Internal` | `EnumDamageSource::Internal` |
 | `GlobalConstants.GeneralChatGroup` | `GlobalConstants::general_chat_group()` |
-| `api.Event.PlayerJoin += OnJoin` | `api.event().on_player_join(on(Self::on_join))` |
+| `api.Event.PlayerNowPlaying += OnJoin` | `#[on(player_loaded)]` |
 | `new ItemStack(item, 3)` | `ItemStack::new_with_item_and_stacksize(&item, 3)` |
 | `null` | `null`, or `None` |
 | `x is EntityPlayer` / `x as EntityPlayer` | `x.is::<EntityPlayer>()` / `x.cast::<EntityPlayer>()` |
-| `entity.GetBehavior<EntityBehaviorHealth>()` | `entity.get_behavior_as::<EntityBehaviorHealth>()` |
+| `entity.GetBehavior<EntityBehaviorHealth>()` | `entity.behavior_as::<EntityBehaviorHealth>()` |
 | `List<T>`, `Dictionary<K, V>` | `List<T>`, `Map<K, V>`, or a slice or `Vec` as an argument |
 
-**Overloads** get distinct names. The one with fewest parameters keeps the plain name; the others add what differs: `set_block`, `set_block_with_layer`, `set_pos_of_vec3d`. Parameters with C# defaults give a short form and a `_with` form that takes them all. Your editor's completion is the quickest way to find the one you want.
+**Overloads** get distinct names. The one with fewest parameters keeps the plain name; the others add what differs: `set_block`, `set_block_with_layer`. Parameters with C# defaults give a short form and a `_with` form that takes them all. Your editor's completion is the quickest way to find the one you want.
 
 **Objects** are handles: cloning one is cheap and refers to the same C# object. `Vec3d`, `Vec3f`, `Vec3i` and `BlockPos` are plain Rust values.
 
 ## Deriving from game classes
 
-Any overridable class: behaviors, blocks, items, block entities, entities, AI tasks, GUI dialogs, renderers. Register it with the game exactly where C# would.
-
-```rust,ignore
-api.register_item_class("Horn", &class_of::<Horn>());
-api.register_entity_behavior_class("Morale", &class_of::<Morale>());
-api.register_block_entity_class("Borrowck", &class_of::<Borrowck>());
-AiTaskRegistry::register::<Stalk>("stalk");
-```
+Any overridable class: behaviors, blocks, items, block entities, entities, AI tasks, GUI dialogs, renderers. The mod registers each with the game under its type's name, which is what the JSON asset says; `#[vsferris::class(Base, name = "other")]` picks another.
 
 - Declare `this: &Base` as the first argument to receive the C# object, or leave it out.
 - `this.base().method(..)` calls what you override.
 - `fn new(..)` receives the constructor's arguments; without it the type implements `Default`.
-- `#[vsferris::implements(IRenderer)]` adds an interface.
-- `object.rust_state::<T>()` gets your Rust value back from a game object.
+- `#[vsferris::implements(Renderer)]` adds an interface.
+- Your Rust value from a game object: `Morale::of(&behavior)`, `world.block_entity::<Campfire>(at)`.
 - A constructor that takes a callback takes a closure: a `GuiElementSwitch` of yours is made with `Toggle.instantiate(api, |on| .., Some(bounds), 30.0, 4.0)`. `vsferris::delegates` turns a closure into a C# delegate for reflection.
 - Types that C# chooses by generic parameter accept your classes: `maps.register_map_layer::<Realms>("realms", 0.6)`.
 
 ### An entity behavior
 
 ```rust
-#[derive(Default)]
+#[derive(Default, Saved)]
 struct Morale {
     fear: Cell<f32>,
 }
 
 #[vsferris::class(EntityBehavior)]
 impl Morale {
-    fn property_name(&self) -> String {
-        "Morale".to_owned()
-    }
-
     fn on_game_tick(&self, delta_time: f32) {
-        self.fear.set((self.fear.get() - delta_time / 30.0).max(0.0));
+        self.fear
+            .set((self.fear.get() - delta_time / 30.0).max(0.0));
     }
 
     fn on_entity_receive_damage(&self, _source: Option<DamageSource>, damage: &mut f32) {
         *damage *= 1.0 + self.fear.get();
     }
+
+    #[helper]
+    fn frighten(&self) {
+        self.fear.set(1.0);
+    }
 }
 ```
 
-```rust,ignore
-let morale = entity
-    .get_behavior("Morale")
-    .and_then(|behavior| behavior.rust_state::<Morale>());
+Entities get behaviors in `server.behaviors` of the entity JSON (`{ "code": "Morale" }`), or through a JSON patch. **Order matters:** to alter damage, put yours before `health`.
+
+### A block entity
+
+```rust
+#[derive(Default, Saved)]
+struct Campfire {
+    most_seen: Cell<i32>,
+}
+
+#[vsferris::class(BlockEntity)]
+impl Campfire {
+    #[every(1s)]
+    fn watch(&self, this: &BlockEntity) {
+        let near = this
+            .api()
+            .world()
+            .entities_around(this.pos().center(), 16.0, 8.0)
+            .len();
+        if near as i32 > self.most_seen.get() {
+            self.most_seen.set(near as i32);
+            this.mark_dirty();
+        }
+    }
+}
 ```
 
-Entities get behaviors in `server.behaviors` of the entity JSON, or through a JSON patch. **Order matters:** to alter damage, put yours before `health`.
+The block's JSON says `"entityClass": "Campfire"`. `#[every]` runs on the server for as long as the block entity is loaded.
 
 ### An AI task
 
@@ -152,7 +225,7 @@ struct Stalk {
     cooldown: Cell<f32>,
 }
 
-#[vsferris::class(AiTaskBase)]
+#[vsferris::class(AiTaskBase, name = "stalk")]
 impl Stalk {
     fn should_execute(&self, this: &AiTaskBase) -> bool {
         prey(this).is_some()
@@ -194,22 +267,63 @@ let attributes: Option<Smithing> = block.attributes().and_then(|json| json.to())
 
 ## Server and client
 
-```rust,ignore
-const WARNINGS: Channel<Warning> = Channel::new("tour:warnings");
+A struct marked `#[vsferris::message]` travels between them, on a channel of its own that both sides register.
 
-// start:              WARNINGS.register(&api);
-// start_client_side:  WARNINGS.on_server_message(&api, |warning| ..);
-// on the server:      WARNINGS.send_to(&player, &Warning { distance: 4.0 });
+```rust
+#[vsferris::message]
+struct LookAround {}
+
+#[vsferris::message]
+struct Warning {
+    distance: f64,
+}
+
+#[vsferris::on_message]
+fn look_around(player: ServerPlayer, _request: LookAround) {
+    Warning { distance: 4.0 }.send_to(&player);
+}
 ```
 
-`serde` with the `derive` feature must be a dependency of your mod. In single player both sides run in the same Rust instance; on a server they do not.
+A handler with a `ServerPlayer` receives what clients send the server; one with the message alone, what the server sends a client. `send_to_server()`, `send_to(&player)` and `broadcast()` send. `vsferris::network::Channel` declares a channel by hand when a name of your choosing matters.
+
+In single player both sides run in the same Rust instance; on a server they do not.
 
 ## Screens and keys
 
-A dialog or HUD derives from `GuiDialog` or `HudElement` and builds itself with the game's composer; see `Compass` in the tour. Keys are registered as in C#:
+A screen is a type and what it shows. `#[vsferris::screen]` writes the dialog.
+
+```rust
+#[derive(Default)]
+struct Journal {
+    lines: RefCell<Vec<String>>,
+}
+
+#[vsferris::screen(key = J, name = "tour:hotkey-journal")]
+impl Journal {
+    fn view(&self) -> Panel {
+        let mut panel = Panel::new().title(t!("journal-title"));
+        for line in self.lines.borrow().iter() {
+            panel = panel.text(line.clone());
+        }
+        panel
+            .button(t!("journal-ask"), || LookAround {}.send_to_server())
+            .button(t!("journal-close"), Self::close)
+    }
+}
+
+#[vsferris::on_message]
+fn warned(warning: Warning) {
+    let line = t!("journal-warning", warning.distance.round());
+    Journal::update(|journal| journal.lines.borrow_mut().push(line));
+}
+```
+
+`key` opens and closes it, and `name` is what the controls settings call that key. `opened` and `closed` may be written beside `view`. From anywhere on the client, `Journal::open()`, `close()`, `toggle()`, `is_open()` and `update(..)`, which redraws.
+
+A `Panel` is text and buttons. For anything finer, derive from `GuiDialog` or `HudElement` and build it with the game's composer, as in C#; see `Compass` in the tour. Keys are then registered by hand:
 
 ```rust,ignore
-api.input().register_hot_key("compass", "Show the compass", GlKeys::K);
+api.input().register_hot_key("compass", &t!("hotkey-compass"), GlKeys::K);
 api.input().set_hot_key_handler("compass", move |_| hud.try_open());
 ```
 
@@ -265,7 +379,7 @@ A game call that throws is logged and answers with a default; a panic ends the c
 ```rust
 let outcome = try_call(|| {
     api.mod_loader()
-        .get_mod_system("Other.ModSystem")
+        .mod_system("Other.ModSystem")
         .and_then(|system| system.call_dynamic("Greet", &["hello".into()]))
 });
 if let Err(error) = outcome {
@@ -352,7 +466,7 @@ async fn a_player_blows_it_and_creatures_hear(test: Test) {
 }
 ```
 
-A test is a function of nothing, an `ICoreServerAPI` or a [`Test`](#waiting), `async` if it needs to wait. It fails when it panics, returns an `Err`, lets a call into the game throw outside `try_call`, or runs past its time limit: 30 seconds, or what `#[vsferris::test(timeout = 60)]` says. Errors logged outside the tests, such as a broken asset, fail the run too.
+A test is a function of nothing, a `ServerApi` or a [`Test`](#waiting), `async` if it needs to wait. It fails when it panics, returns an `Err`, lets a call into the game throw outside `try_call`, or runs past its time limit: 30 seconds, or what `#[vsferris::test(timeout = 60)]` says. Errors logged outside the tests, such as a broken asset, fail the run too.
 
 ### Waiting
 
@@ -375,7 +489,7 @@ The server keeps ticking while a test waits, so that timers fire, block entities
 | `use_item()`, `use_item_on(at)`, `use_item_for(time)` | right-click with it |
 | `place_block(at)`, `break_block(at)`, `use_block(at)` | blocks |
 | `attack(&entity)`, `interact(&entity)` | creatures within reach |
-| `send(CHANNEL, &message)`, `receive(CHANNEL)` | your mod's network channels |
+| `send(&message)`, `receive::<Reply>()` | your mod's messages |
 | `move_to(position)`, `respawn()`, `leave()` | coming and going |
 | `server()`, `entity()`, `position()` | the player as the server has it |
 
@@ -390,7 +504,8 @@ A player of a test is not the game. Screens, the HUD, hot keys, rendering, sound
 | Command | Does |
 |---|---|
 | `vsferris test` | builds, starts one server, runs every test |
-| `vsferris test --filter conch` | only tests with `conch` in their name |
+| `vsferris test conch` | only tests with `conch` in their name |
+| `vsferris test --mod path` | the tests of the mod in `path`; repeat for several |
 | `vsferris test --isolated` | a fresh server and world for each test |
 | `vsferris test --standard-world` | ordinary world generation instead of flat |
 | `vsferris test --verbose` | everything the server says |
@@ -403,15 +518,16 @@ The test server does not check who players are, so that test players can join wi
 
 | Command | Does |
 |---|---|
-| `vsferris server --watch` | a local server that rebuilds and restarts when a file changes; what you type goes to its console |
-| `vsferris client --world trial` | starts the game with the mod and opens that world, creating it in creative mode |
+| `vsferris check` | errors only, without building the zip: the code, the overrides and the asset files |
+| `vsferris serve` | a local server that rebuilds and restarts when a file changes (`--once` not to); what you type goes to its console |
+| `vsferris play --world trial` | starts the game with the mod and opens that world, creating it in creative mode |
 | `vsferris doctor` | checks the game, .NET and the Rust target |
 
 The compiled API is shared by all your mods, in `~/.cache/vsferris` (safe to delete), so only the first one takes long.
 
 ## Shortcuts
 
-The API keeps the game's names. A few everyday things have short forms:
+A few everyday things have short forms:
 
 | Short | For |
 |---|---|
@@ -419,10 +535,10 @@ The API keeps the game's names. A few everyday things have short forms:
 | `world.item_stack("game:stick", 4)` | a stack of an item or block by code |
 | `world.spawn_creature("game:drifter-normal", at)` | creating, placing and spawning an entity |
 | `world.drop_stack(&stack, at)`, `world.sound_at(sound, at)` | dropping and sounding |
-| `player.tell("..")`, `player.give(&stack)`, `player.held_stack()` | chat and inventory |
+| `player.name()`, `player.tell("..")`, `player.give(&stack)`, `player.held_stack()` | the player, chat and inventory |
+| `entity.matches("game:drifter-*")`, `entity.server_player()` | what an entity is |
 | `storage::config_or_default("mymod.json")` | settings, written out for players the first time |
-| `Panel::new("mymod:x").title("..").text("..").button("..", ..)` | a simple dialog or HUD |
 
 ## Complete examples
 
-[`conch`](../examples/conch) is an item, [`borrowck`](../examples/borrowck) a block with a block entity, [`ferris`](../examples/ferris) a creature with AI and [`bugtracker`](../examples/bugtracker) a screen with networking. Each has its assets and end to end tests.
+[`conch`](../examples/conch) is an item, [`borrowck`](../examples/borrowck) a block with a block entity, [`ferris`](../examples/ferris) a creature with AI and [`bugtracker`](../examples/bugtracker) a screen with messages and saved state. Each has its assets and end to end tests.

@@ -6,16 +6,6 @@ const REACH: f32 = 30.0;
 const HEARD: &str = "conch:heard";
 const CALL: &str = "game:sounds/creature/drifter-aggro";
 
-#[derive(Default)]
-struct ConchMod;
-
-#[vsferris::class(ModSystem)]
-impl ConchMod {
-    fn start(&self, api: Api) {
-        api.register_item_class("Conch", &class_of::<Conch>());
-    }
-}
-
 /// The item whose JSON says `"class": "Conch"`.
 #[derive(Default)]
 struct Conch;

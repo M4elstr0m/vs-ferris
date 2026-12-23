@@ -11,51 +11,35 @@ const RANGE: f32 = 20.0;
 const DULL: &str = "pincer:pincer-dull";
 const GLOWING: &str = "pincer:pincer-glowing";
 
-#[derive(Default)]
-struct Pincer;
-
-#[vsferris::class(ModSystem)]
-impl Pincer {
-    fn start(&self, api: Api) {
-        api.register_collectible_behavior_class("PincerInfo", &class_of::<PincerInfo>());
-    }
-
-    fn start_server_side(&self, api: ServerApi) {
-        api.event()
-            .register_game_tick_listener(on(Self::update_glow), 500);
-    }
-}
-
-impl Pincer {
-    fn update_glow(&self, _delta_time: f32) {
-        let Some(api) = server_api() else { return };
-        let world = api.world();
-        for player in world.all_online_players().iter() {
-            let Some(slot) = player.inventory_manager().active_hotbar_slot() else {
-                continue;
-            };
-            let Some(held) = slot.itemstack() else {
-                continue;
-            };
-            let code = held.code();
-            if code != DULL && code != GLOWING {
-                continue;
-            }
-            let Some(entity) = player.entity() else {
-                continue;
-            };
-            let wanted = if bug_near(&world, entity.pos().xyz()) {
-                GLOWING
-            } else {
-                DULL
-            };
-            if code != wanted
-                && let Some(replacement) = world.item_stack(wanted, 1)
-            {
-                replacement.set_attributes(&held.attributes());
-                slot.set_itemstack(&replacement);
-                slot.mark_dirty();
-            }
+#[vsferris::every(500ms)]
+fn update_glow() {
+    let Some(api) = server_api() else { return };
+    let world = api.world();
+    for player in world.all_online_players().iter() {
+        let Some(slot) = player.inventory_manager().active_hotbar_slot() else {
+            continue;
+        };
+        let Some(held) = slot.itemstack() else {
+            continue;
+        };
+        let code = held.code();
+        if code != DULL && code != GLOWING {
+            continue;
+        }
+        let Some(entity) = player.entity() else {
+            continue;
+        };
+        let wanted = if bug_near(&world, entity.pos().xyz()) {
+            GLOWING
+        } else {
+            DULL
+        };
+        if code != wanted
+            && let Some(replacement) = world.item_stack(wanted, 1)
+        {
+            replacement.set_attributes(&held.attributes());
+            slot.set_itemstack(&replacement);
+            slot.mark_dirty();
         }
     }
 }
@@ -90,11 +74,12 @@ impl PincerInfo {
         else {
             return;
         };
-        description.append_line_with_value(if stack.code() == GLOWING {
-            "It glows rust orange. Something here needs debugging."
+        let line = if stack.code() == GLOWING {
+            t!("glowing")
         } else {
-            "A blade shaped after a crab's claw. It warms when bugs are about."
-        });
+            t!("dull")
+        };
+        description.append_line_with_value(&line);
     }
 }
 
