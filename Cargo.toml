@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/vsferris", "crates/vsferris-macros", "crates/vsferris-translate", "crates/vsferris-cli", "examples/smoke", "examples/pincer", "examples/bench", "examples/tour", "examples/conch", "examples/borrowck", "examples/ferris", "examples/bugtracker", "examples/clientcheck"]
+members = ["crates/vsferris", "crates/vsferris-macros", "crates/vsferris-translate", "crates/vsferris-cli", "examples/smoke", "examples/pincer", "examples/bench", "examples/tour", "examples/conch", "examples/borrowck", "examples/ferris", "examples/bugtracker", "examples/clientcheck", "crates/vsferris-cli/tests/features"]
 exclude = ["crates/vsferris-cli/tests/bridge"]
 
 [workspace.package]

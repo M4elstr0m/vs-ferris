@@ -545,10 +545,12 @@ internal sealed partial class Emitter
 
     private static string Macro(string type) => type.Replace("crate::", "$crate::");
 
-    private static string Stem(Member member)
+    private string Stem(Member member)
     {
         if (member.Kind is "xg" or "xs") return member.Kind == "xg" ? "get_at" : "set_at";
-        var name = Names.Snake(member.Name.Split('<')[0]);
+        var name = member.Kind is "g" or "s"
+            ? Naming.Member(member.Name)
+            : Naming.Method(member.Declaring, member.Name.Split('<')[0], family);
         return member.Kind is "s" or "is" ? "set_" + name : name;
     }
 
@@ -587,7 +589,7 @@ internal sealed partial class Emitter
         var used = new HashSet<string> { "this", "value" };
         var parameters = generics.Select(g => new Param
         {
-            Name = Claim("type_" + Names.Snake(g.Name)),
+            Name = Claim("type_" + Naming.Member(g.Name)),
             Kind = new Kind { Shape = Shape.Object, Clr = typeof(Type), Open = "t{" + g.Name + "}" },
         }).ToList();
         foreach (var info in method.GetParameters())
@@ -597,7 +599,7 @@ internal sealed partial class Emitter
                 : model.Parameter(info, type, out _);
             if (param == null || param.Kind.Span) return null;
             if (param.Kind.Shape == Shape.Delegate) param.Kind = new Kind { Shape = Shape.Object, Clr = param.Kind.Clr };
-            param.Name = Claim(Names.Identifier(Names.Snake(info.Name ?? "value")));
+            param.Name = Claim(Names.Identifier(Naming.Member(info.Name ?? "value")));
             parameters.Add(param);
         }
         var result = method.ReturnType.ContainsGenericParameters ? Open(method.ReturnType) : model.Classify(method.ReturnType, type, out _);
@@ -668,8 +670,13 @@ internal sealed partial class Emitter
     private static string ParameterType(Param param) =>
         (param.ByRef || param.Out || param.Kind.WritableSpan ? "&mut " : "") + CallbackArgument(param);
 
+    // The game takes null here to mean that no key toggles the dialog.
+    private static string Returned(Member member) => member.Name == "ToggleKeyCombinationCode"
+        ? "Option<String>"
+        : Types.Owned(member.Result, Types.IsService(member.Result.Clr));
+
     private static string ResultType(Member member) =>
-        member.Result.Shape == Shape.Void ? "" : " -> " + Types.Owned(member.Result, Types.IsService(member.Result.Clr));
+        member.Result.Shape == Shape.Void ? "" : " -> " + Returned(member);
 
     private static string Tail(Member member)
     {
@@ -723,7 +730,7 @@ internal sealed partial class Emitter
         Import(spec);
         Doc(text, member.Doc, $"`base.{member.Name}`.", "    ");
         text.Append("    #[inline]\n    pub fn ").Append(member.Rust).Append('(').Append(string.Join(", ", arguments)).Append(')')
-            .Append(ResultType(member)).Append(" {\n");
+            .Append(member.Result.Shape == Shape.Void ? "" : " -> " + resultType).Append(" {\n");
         text.Append(lowering.Build(spec, member.Result, resultType, Array.Empty<(string, string)>(), $"{type.Rust}::{member.Rust}"));
         text.Append("    }\n\n");
     }
@@ -738,6 +745,7 @@ internal sealed partial class Emitter
         var index = 1;
         var passed = new StringBuilder();
         var writeback = new StringBuilder();
+        var signature = new List<string>();
         for (var i = 0; i < member.Parameters.Count; i++)
         {
             var param = member.Parameters[i];
@@ -745,6 +753,7 @@ internal sealed partial class Emitter
             arms.Append("                        let ").Append(byReference ? "mut " : "").Append('a').Append(i).Append(" = <")
                 .Append(Macro(CallbackArgument(param))).Append(" as $crate::rt::Slot>::load(slots.add(").Append(index).Append("));\n");
             passed.Append(byReference ? ", &mut a" : ", a").Append(i);
+            signature.Add((byReference ? "&mut " : "") + Macro(CallbackArgument(param)));
             if (byReference) writeback.Append("                        $crate::rt::Slot::store(a").Append(i).Append(", slots.add(").Append(index).Append("));\n");
             index += param.Kind.Width;
         }
@@ -753,6 +762,9 @@ internal sealed partial class Emitter
         arms.Append(writeback);
         if (member.Result.Shape != Shape.Void)
             arms.Append("                        $crate::rt::Slot::store(result, slots.add(").Append(index).Append("));\n");
-        arms.Append("                    })\n                }\n            }\n        };\n    };\n");
+        arms.Append("                    })\n                }\n            }\n");
+        // Says what the method should look like when it does not.
+        arms.Append("            #[allow(dead_code)]\n            fn signature() {\n                $crate::__vs_signature!($mode, $t, $at, (")
+            .Append(string.Join(", ", signature)).Append("));\n            }\n        };\n    };\n");
     }
 }

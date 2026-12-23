@@ -1,0 +1,5 @@
+{
+  "greeting": "Hello, {0}!",
+  "hello-world": "Hello, world!",
+  "command-hello": "Says hello"
+}

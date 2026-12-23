@@ -42,7 +42,7 @@ struct Bridge;
 
 #[vsferris::class(ModSystem)]
 impl Bridge {
-    fn start_server_side(&self, _api: ICoreServerAPI) {
+    fn start_server_side(&self, _api: ServerApi) {
         let seen = Rc::new(Cell::new(false));
         let heard = seen.clone();
         Races::on_registered(move |race| heard.set(race.is_some()));

@@ -128,7 +128,7 @@ internal sealed partial class Emitter
 
     private static string Claimed(HashSet<string> used, string name)
     {
-        name = Names.Identifier(Names.Snake(name));
+        name = Names.Identifier(Naming.Member(name));
         while (!used.Add(name)) name += "_";
         return name;
     }
@@ -226,6 +226,7 @@ internal sealed partial class Emitter
         var bounded = binding.TypeArguments.Select(t => t.Name).ToList();
         var methodGenerics = binding.MethodGenerics.Select(t => t.Name).ToList();
         Doc(body, binding.Doc, $"`{binding.Declaring.Name.Split('`')[0]}.{binding.Member}`.", "    ");
+        Alias(body, binding.Name, binding.Member);
         if (binding.Deprecated) body.Append("    #[deprecated]\n");
         body.Append("    pub fn ").Append(binding.Name);
         if (methodGenerics.Count > 0)
@@ -314,9 +315,9 @@ internal sealed partial class Emitter
                 info.ParameterType.IsByRef && !info.IsOut && !info.IsIn,
                 info.HasDefaultValue && !info.ParameterType.IsValueType && !info.ParameterType.IsByRef && info.RawDefaultValue == null));
         }
-        var stem = Names.Snake(method.Name);
+        var stem = StemOf(type, method);
         if (namer.Taken(stem) && binding.MethodGenerics.Length > 0) stem += "_as";
-        var signature = binding.Parameters.Select(p => (p.Name.Trim('_'), Names.Snake(p.Type.Name.Split('`')[0].Replace("[]", "s").TrimEnd('&')))).ToList();
+        var signature = binding.Parameters.Select(p => (p.Name.Trim('_'), Naming.TypeToken(p.Type))).ToList();
         binding.Name = namer.Claim(stem, signature);
         // The receiver of an extension is `self`, but the game still takes it as an argument.
         if (extension) EmitExtension(type, binding, body);
@@ -370,7 +371,8 @@ internal sealed partial class Emitter
     private void EmitDynamicField(TypeDef type, FieldInfo field, StringBuilder body, Namer namer)
     {
         Count(field.DeclaringType, true);
-        var stem = Names.Snake(field.Name);
+        var stem = Naming.Member(field.Name);
+        if (namer.Taken(Names.Identifier(stem))) stem += "_field";
         var binding = new Late
         {
             Declaring = field.DeclaringType,
@@ -448,7 +450,7 @@ internal sealed partial class Emitter
                 };
                 foreach (var info in constructor.GetParameters())
                     binding.Parameters.Add((Claimed(used, info.Name ?? "value"), info.ParameterType, false, false, false));
-                binding.Name = namer.Claim("new", binding.Parameters.Select(p => (p.Name.Trim('_'), Names.Snake(p.Type.Name.Split('`')[0].Replace("[]", "s")))).ToList());
+                binding.Name = namer.Claim("new", binding.Parameters.Select(p => (p.Name.Trim('_'), Naming.TypeToken(p.Type))).ToList());
                 EmitDynamic(type, binding, body);
             }
         }
@@ -468,7 +470,7 @@ internal sealed partial class Emitter
                 var add = handled.GetAddMethod();
                 if (add == null) continue;
                 Count(declaring, true);
-                var stem = Names.Snake(handled.Name);
+                var stem = Naming.Event(handled.DeclaringType, handled.Name);
                 EmitDynamic(type, new Late
                 {
                     Declaring = declaring,
@@ -513,12 +515,12 @@ internal sealed partial class Emitter
                         info.ParameterType.IsByRef && !info.IsOut && !info.IsIn, false));
                 }
                 // Properties and indexers read like the rest of the API.
-                var stem = !method.IsSpecialName ? Names.Snake(method.Name)
+                var stem = !method.IsSpecialName ? StemOf(type, method)
                     : method.Name == "get_Item" ? "get_at"
                     : method.Name == "set_Item" ? "set_at"
-                    : method.Name.StartsWith("get_", StringComparison.Ordinal) ? Names.Snake(method.Name[4..])
-                    : "set_" + Names.Snake(method.Name[4..]);
-                binding.Name = namer.Claim(stem, binding.Parameters.Select(p => (p.Name.Trim('_'), Names.Snake(p.Type.Name.Split('`')[0].Replace("[]", "s").TrimEnd('&')))).ToList());
+                    : method.Name.StartsWith("get_", StringComparison.Ordinal) ? Naming.Member(method.Name[4..])
+                    : "set_" + Naming.Member(method.Name[4..]);
+                binding.Name = namer.Claim(stem, binding.Parameters.Select(p => (p.Name.Trim('_'), Naming.TypeToken(p.Type))).ToList());
                 EmitDynamic(type, binding, body);
             }
         }
@@ -539,7 +541,7 @@ internal sealed partial class Emitter
             Receiver = receiver != null,
             Parameters = set ? new() { ("value_", field.FieldType, false, false, false) } : new(),
             Result = set ? null : field.FieldType,
-            Name = namer.Claim((set ? "set_" : "") + Names.Snake(name)),
+            Name = namer.Claim((set ? "set_" : "") + Naming.Member(name)),
             Doc = type.Docs.Member(field),
         }, body);
     }

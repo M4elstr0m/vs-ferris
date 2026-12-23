@@ -8,27 +8,16 @@ use vsferris::prelude::*;
 const SIGHT: f32 = 24.0;
 const SPEED: f32 = 0.03;
 
-#[derive(Default)]
-struct FerrisMod;
-
-#[vsferris::class(ModSystem)]
-impl FerrisMod {
-    fn start(&self, _api: ICoreAPI) {
-        AiTaskRegistry::register::<HuntBugs>("huntbugs");
-    }
-}
-
 /// The task the entity's JSON calls `huntbugs`.
 #[derive(Default)]
 struct HuntBugs {
     until_next_path: Cell<f32>,
 }
 
-#[vsferris::class(AiTaskBase)]
+#[vsferris::class(AiTaskBase, name = "huntbugs")]
 impl HuntBugs {
     fn should_execute(&self, this: &AiTaskBase) -> bool {
-        this.entity()
-            .is_some_and(|crab| nearest_bug(&crab).is_some())
+        nearest_bug(&this.entity()).is_some()
     }
 
     fn start_execute(&self, this: &AiTaskBase) {
@@ -37,9 +26,7 @@ impl HuntBugs {
     }
 
     fn continue_execute(&self, this: &AiTaskBase, delta_time: f32) -> bool {
-        let Some(crab) = this.entity() else {
-            return false;
-        };
+        let crab = this.entity();
         let (Some(bug), Some(path)) = (nearest_bug(&crab), this.path_traverser()) else {
             return false;
         };
@@ -63,14 +50,10 @@ impl HuntBugs {
 fn nearest_bug(crab: &EntityAgent) -> Option<Entity> {
     let here = crab.pos().xyz();
     crab.world()
-        .get_entities_around(here, SIGHT, 8.0)
+        .entities_around(here, SIGHT, 8.0)
         .iter()
         .filter(|other| other.alive())
-        .filter(|other| {
-            other
-                .code()
-                .is_some_and(|code| code.to_string().starts_with("game:drifter-"))
-        })
+        .filter(|other| other.matches("game:drifter-*"))
         .min_by(|a, b| {
             let distance = |entity: &Entity| entity.pos().xyz().distance_to(here);
             distance(a).total_cmp(&distance(b))

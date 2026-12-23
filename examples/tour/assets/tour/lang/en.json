@@ -1,0 +1,12 @@
+{
+  "welcome": "Welcome, {0}!",
+  "broken": "{0} blocks broken",
+  "command-broken": "How many blocks were broken",
+  "hotkey-compass": "Show the compass",
+  "hotkey-journal": "Open the journal",
+  "journal-title": "Journal",
+  "journal-empty": "Nothing to report.",
+  "journal-warning": "Bugs at {0} blocks",
+  "journal-ask": "Look around",
+  "journal-close": "Close"
+}

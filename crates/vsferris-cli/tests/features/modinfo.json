@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "features",
+  "name": "features",
+  "version": "0.1.0",
+  "authors": ["vs-ferris"],
+  "description": "Tests of what the API does on the mod's behalf.",
+  "dependencies": { "game": "1.22.0" }
+}

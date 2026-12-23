@@ -3,38 +3,183 @@
 
 //! The attributes of `vsferris`; use them through that crate.
 
+mod class;
+mod data;
+mod hooks;
+mod screen;
+
 use proc_macro::TokenStream;
-use proc_macro2::Span;
-use quote::{format_ident, quote, quote_spanned};
-use syn::{
-    FnArg, Ident, ImplItem, ImplItemFn, ItemFn, ItemImpl, Pat, Path, Type, parse_macro_input,
-};
+use quote::quote;
+use syn::{ItemFn, ItemImpl, ItemStruct, Path, parse_macro_input};
+
+use hooks::Kind;
 
 /// Makes a Rust type a subclass of a C# class: `#[class(Block)] impl Lantern { ... }`.
 ///
-/// Every method in the block that takes `&self` overrides the C# member of the same name. Declare
+/// A method that takes `&self` and has the name of a C# member overrides it. Declare
 /// `this: &Block` as the first argument to receive the C# object, or leave it out. A function
 /// named `new` receives the arguments of the C# constructor; without one the type must implement
-/// `Default`. Helper methods belong in a separate `impl` block.
+/// `Default`. Every other method is the mod's own; mark it `#[helper]` if its name is close to
+/// that of an overridable one.
+///
+/// Blocks, items, entities, block entities, behaviors and AI tasks are registered with the game
+/// under the type's name, or under what `#[class(Block, name = "Lantern")]` says.
+///
+/// Methods of a `ModSystem` can also be marked [`macro@on`], [`macro@command`],
+/// [`macro@on_message`] and [`macro@every`]; those of a `BlockEntity`, [`macro@every`].
 #[proc_macro_attribute]
 pub fn class(arguments: TokenStream, item: TokenStream) -> TokenStream {
-    let base = if arguments.is_empty() {
-        format_ident!("Object")
-    } else {
-        last_segment(parse_macro_input!(arguments as Path))
-    };
+    let arguments = parse_macro_input!(arguments as class::Arguments);
     let block = parse_macro_input!(item as ItemImpl);
-    expand(&block, &base, true).into()
+    let base = match arguments.base {
+        Some(path) => class::last_segment(path),
+        None => quote::format_ident!("Object"),
+    };
+    class::expand(block, &base, true, arguments.name).into()
 }
 
-/// Implements a C# interface: `#[implements(IRenderer)] impl Outline { ... }`.
+/// Implements a C# interface: `#[implements(Renderer)] impl Outline { ... }`.
 ///
 /// The type also needs `#[class]` or `#[class(SomeBase)]` on one of its `impl` blocks.
 #[proc_macro_attribute]
 pub fn implements(arguments: TokenStream, item: TokenStream) -> TokenStream {
-    let interface = last_segment(parse_macro_input!(arguments as Path));
+    let interface = class::last_segment(parse_macro_input!(arguments as Path));
     let block = parse_macro_input!(item as ItemImpl);
-    expand(&block, &interface, false).into()
+    class::expand(block, &interface, false, None).into()
+}
+
+fn hook(kind: Kind, arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let function = parse_macro_input!(item as ItemFn);
+    match hooks::free(kind, arguments.into(), &function) {
+        Ok(shim) => quote! { #function #shim }.into(),
+        Err(error) => {
+            let error = error.to_compile_error();
+            quote! { #function #error }.into()
+        }
+    }
+}
+
+/// Calls a function when something happens in the game.
+///
+/// On a free function, or on a method of a `ModSystem`, both without any registration:
+///
+/// ```ignore
+/// #[vsferris::on(player_loaded)]
+/// fn greet(player: ServerPlayer) {
+///     player.tell("Welcome");
+/// }
+/// ```
+///
+/// The event is one of `api.event()`'s, without its `on_`: the server's, or the client's when
+/// written `client::name`. The arguments are those the event gives.
+#[proc_macro_attribute]
+pub fn on(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    hook(Kind::Event, arguments, item)
+}
+
+/// Calls a function again and again on the server: `#[every(500ms)]` or `#[every(2s)]`.
+///
+/// On a free function, a method of a `ModSystem`, or a method of a `BlockEntity`, which then runs
+/// for as long as that block entity is loaded.
+#[proc_macro_attribute]
+pub fn every(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    hook(Kind::Every, arguments, item)
+}
+
+/// A chat command, on a free function or a method of a `ModSystem`.
+///
+/// ```ignore
+/// #[vsferris::command("give-conch", "Hands out conches", privilege = "give")]
+/// fn conches(caller: ServerPlayer, count: Option<i32>) -> String {
+///     format!("{} conches for {}", count.unwrap_or(1), caller.name())
+/// }
+/// ```
+///
+/// The parameters are what the player types: `String` for a word (all that is left when named
+/// `rest`), `i32`, `i64`, `f32`, `f64`, `bool`, or an `Option` of one for an argument that may be
+/// left out. A `ServerPlayer` is whoever typed the command, a `TextCommandCallingArgs` the whole
+/// call. It answers with a `String`, a `Result<String, String>`, a `TextCommandResult` or
+/// nothing. The privilege is `chat` unless said otherwise, and a description such as
+/// `"modid:key"` is translated.
+#[proc_macro_attribute]
+pub fn command(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    hook(Kind::Command, arguments, item)
+}
+
+/// Calls a function when a [`macro@message`] arrives, on a free function or a method of a
+/// `ModSystem`. With `(player: ServerPlayer, message: T)` it handles what clients send the server;
+/// with `(message: T)`, what the server sends a client.
+#[proc_macro_attribute]
+pub fn on_message(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    hook(Kind::Message, arguments, item)
+}
+
+/// A struct that travels between server and clients, on a channel of its own.
+///
+/// ```ignore
+/// #[vsferris::message]
+/// struct Tally {
+///     squashed: u32,
+/// }
+///
+/// Tally { squashed: 3 }.send_to(&player);
+/// ```
+#[proc_macro_attribute]
+pub fn message(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let item = parse_macro_input!(item as ItemStruct);
+    data::message(&item)
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
+}
+
+/// A dialog of the client's, shown with what its `view` returns.
+///
+/// ```ignore
+/// #[derive(Default)]
+/// struct Tracker {
+///     squashed: Cell<u32>,
+/// }
+///
+/// #[vsferris::screen(key = J, name = "mymod:hotkey")]
+/// impl Tracker {
+///     fn view(&self) -> Panel {
+///         Panel::new()
+///             .title("Tracker")
+///             .text(t!("squashed", self.squashed.get()))
+///             .button("Close", Self::close)
+///     }
+/// }
+/// ```
+///
+/// `key` is the hot key that opens and closes it, and `name` what the controls settings call that
+/// key. Besides `view`, `opened` and `closed` may be written; the block may hold other methods.
+/// The type is `Default`, and gets the methods of `vsferris::Screen`.
+#[proc_macro_attribute]
+pub fn screen(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let arguments = parse_macro_input!(arguments as screen::Arguments);
+    let block = parse_macro_input!(item as ItemImpl);
+    screen::expand(arguments, block)
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
+}
+
+/// Keeps the `Cell` and `RefCell` fields of a `BlockEntity`, an `EntityBehavior` or a
+/// `ModSystem` in the save, each under its own name. `#[saved(skip)]` leaves a field out.
+#[proc_macro_derive(Saved, attributes(saved))]
+pub fn saved(item: TokenStream) -> TokenStream {
+    let item = parse_macro_input!(item as ItemStruct);
+    data::saved(&item)
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
+}
+
+/// A text of the mod's language files, with its arguments: `t!("greeting", player.name())`.
+/// A key without a domain is the mod's own.
+#[proc_macro]
+pub fn t(input: TokenStream) -> TokenStream {
+    data::translate(input.into())
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
 }
 
 /// Marks a function to run inside the game by `vsferris test`: a headless server loads the mod,
@@ -42,7 +187,7 @@ pub fn implements(arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// with `assert!`, by returning an `Err`, when a call into the game throws outside `try_call`, or
 /// by taking longer than its time limit: 30 seconds, or what `timeout = 60` says.
 ///
-/// The function takes nothing, an `ICoreServerAPI` or a `vsferris::testing::Test`, and may be
+/// The function takes nothing, a `ServerApi` or a `vsferris::testing::Test`, and may be
 /// `async`. The server keeps ticking while it waits, and `Test::join` brings in players: see the
 /// `vsferris::testing` module. It is left out of the mods you ship.
 ///
@@ -75,7 +220,7 @@ pub fn test(arguments: TokenStream, item: TokenStream) -> TokenStream {
         _ => {
             return syn::Error::new_spanned(
                 &function.sig.inputs,
-                "a test takes nothing, an ICoreServerAPI or a Test",
+                "a test takes nothing, a ServerApi or a Test",
             )
             .to_compile_error()
             .into();
@@ -100,99 +245,4 @@ pub fn test(arguments: TokenStream, item: TokenStream) -> TokenStream {
         };
     }
     .into()
-}
-
-fn last_segment(path: Path) -> Ident {
-    match path.segments.into_iter().next_back() {
-        Some(segment) => segment.ident,
-        None => Ident::new("Object", Span::call_site()),
-    }
-}
-
-fn expand(block: &ItemImpl, base: &Ident, is_class: bool) -> proc_macro2::TokenStream {
-    let self_type = &block.self_ty;
-    let name = match self_type.as_ref() {
-        Type::Path(path) => path.path.segments.last().map(|s| s.ident.to_string()),
-        _ => None,
-    };
-    let Some(name) = name else {
-        return syn::Error::new_spanned(self_type, "expected `impl` of a named type")
-            .to_compile_error();
-    };
-    if block.trait_.is_some() || !block.generics.params.is_empty() {
-        return syn::Error::new_spanned(block, "expected a plain `impl Type` block")
-            .to_compile_error();
-    }
-
-    let dispatch = format_ident!("__vs_{}", base);
-    let methods: Vec<&ImplItemFn> = block
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            ImplItem::Fn(method) => Some(method),
-            _ => None,
-        })
-        .collect();
-
-    let overrides = methods
-        .iter()
-        .filter(|method| method.sig.receiver().is_some())
-        .map(|method| {
-            let method_name = &method.sig.ident;
-            let mode = if takes_this(method) {
-                format_ident!("with_this")
-            } else {
-                format_ident!("bare")
-            };
-            let wanted = method_name.to_string();
-            let check = quote_spanned! {method_name.span()=>
-                const _: () = ::vsferris::#dispatch!(@overrides).check(#wanted);
-            };
-            quote! {
-                #check
-                ::vsferris::#dispatch!(@fn #method_name #mode #self_type, #name, #method_name);
-            }
-        });
-
-    let declaration = if is_class {
-        let constructed = methods
-            .iter()
-            .any(|method| method.sig.ident == "new" && method.sig.receiver().is_none());
-        let arm = format_ident!(
-            "{}",
-            if constructed {
-                "class"
-            } else {
-                "class_default"
-            }
-        );
-        quote! {
-            impl ::vsferris::rt::RustClass for #self_type {
-                const ID: &'static str = #name;
-            }
-            impl ::vsferris::rt::TypeArgument for #self_type {
-                const NAME: &'static str = ::core::concat!("rust:", #name);
-            }
-            ::vsferris::#dispatch!(@#arm #self_type, #name);
-        }
-    } else {
-        quote! { ::vsferris::#dispatch!(@implements #self_type, #name); }
-    };
-
-    quote! {
-        // Names and signatures of overrides are the game's to choose.
-        #[allow(clippy::wrong_self_convention, clippy::too_many_arguments)]
-        #block
-        #declaration
-        #(#overrides)*
-    }
-}
-
-fn takes_this(method: &ImplItemFn) -> bool {
-    let second = method.sig.inputs.iter().nth(1);
-    matches!(
-        second,
-        Some(FnArg::Typed(typed))
-            if matches!(typed.pat.as_ref(), Pat::Ident(pattern) if pattern.ident == "this" || pattern.ident == "_this")
-    )
 }

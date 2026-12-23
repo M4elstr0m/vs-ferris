@@ -86,7 +86,8 @@ fn mods_work_on_a_real_server() {
     let mut server = Command::new(env!("CARGO_BIN_EXE_vsferris"))
         .current_dir(&root)
         .args([
-            "server",
+            "serve",
+            "--once",
             "examples/smoke",
             "examples/pincer",
             "examples/tour",
@@ -182,7 +183,6 @@ fn mods_work_on_a_real_server() {
         "SMOKE ok: no stack of nothing",
         "SMOKE ok: a creature spawned by code",
         "SMOKE ok: settings with defaults",
-        "[hellomod] Hello, world!",
     ] {
         assert!(
             log.iter().any(|line| line.contains(expected)),

@@ -6,8 +6,8 @@
 use std::sync::Once;
 
 use super::{ObjectType, rt_import, str_parts};
-use crate::api::client::ICoreClientAPI;
-use crate::api::server::ICoreServerAPI;
+use crate::api::client::ClientApi;
+use crate::api::server::ServerApi;
 
 #[doc(hidden)]
 #[track_caller]
@@ -37,12 +37,12 @@ fn api<T: ObjectType>(side: i32) -> Option<T> {
 }
 
 /// The server API, once a mod system has started on the server.
-pub fn server_api() -> Option<ICoreServerAPI> {
+pub fn server_api() -> Option<ServerApi> {
     api(0)
 }
 
 /// The client API, once a mod system has started on the client.
-pub fn client_api() -> Option<ICoreClientAPI> {
+pub fn client_api() -> Option<ClientApi> {
     api(1)
 }
 

@@ -21,6 +21,338 @@ struct Class {
     required: Vec<Required>,
     stubs: BTreeSet<String>,
     overrides: Vec<Override>,
+    registered: Option<String>,
+    // The exports of `#[derive(Saved)]`.
+    save: Option<String>,
+    load: Option<String>,
+}
+
+impl Class {
+    fn derives(&self, kind: &str) -> bool {
+        self.base
+            .iter()
+            .chain(&self.ancestors)
+            .any(|level| level.trim_start_matches("global::") == kind)
+    }
+
+    fn name_in_game<'a>(&'a self, id: &'a str) -> &'a str {
+        self.registered.as_deref().unwrap_or(id)
+    }
+
+    // An entity behavior names itself unless the mod says otherwise.
+    fn named_by_default(&self, required: &Required) -> bool {
+        required.member == "PropertyName" && self.derives(ENTITY_BEHAVIOR)
+    }
+}
+
+const ENTITY_BEHAVIOR: &str = "Vintagestory.API.Common.Entities.EntityBehavior";
+
+// What the game looks up by name, and how it is told. A block behavior is also a collectible
+// behavior, so it comes first.
+const REGISTRIES: &[(&str, &str)] = &[
+    ("Vintagestory.API.Common.Item", "api.RegisterItemClass"),
+    ("Vintagestory.API.Common.Block", "api.RegisterBlockClass"),
+    (
+        "Vintagestory.API.Common.BlockEntity",
+        "api.RegisterBlockEntityClass",
+    ),
+    (
+        "Vintagestory.API.Common.Entities.Entity",
+        "api.RegisterEntity",
+    ),
+    (
+        "Vintagestory.API.Common.BlockBehavior",
+        "api.RegisterBlockBehaviorClass",
+    ),
+    (
+        "Vintagestory.API.Common.BlockEntityBehavior",
+        "api.RegisterBlockEntityBehaviorClass",
+    ),
+    (
+        "Vintagestory.API.Common.CollectibleBehavior",
+        "api.RegisterCollectibleBehaviorClass",
+    ),
+    (ENTITY_BEHAVIOR, "api.RegisterEntityBehaviorClass"),
+    (
+        "Vintagestory.API.Common.CropBehavior",
+        "api.RegisterCropBehavior",
+    ),
+];
+
+const AI_TASK: &str = "Vintagestory.API.Common.AiTaskBase";
+
+/// An export the game calls on its own: the fields its name carries, and where it is.
+struct Hook {
+    // The side of an event, or the period of a repeated call in milliseconds.
+    when: String,
+    class: String,
+    name: String,
+    export: String,
+}
+
+fn hooks(exports: &[(String, &str)], tag: &str) -> Result<Vec<Hook>> {
+    exports
+        .iter()
+        .filter_map(|(export, name)| name.strip_prefix(tag).map(|rest| (export, rest)))
+        .map(|(export, rest)| {
+            let mut fields = rest.split('|');
+            let (Some(when), Some(class), Some(name)) =
+                (fields.next(), fields.next(), fields.next())
+            else {
+                bail!("malformed export {tag}{rest}");
+            };
+            Ok(Hook {
+                when: when.to_owned(),
+                class: class.to_owned(),
+                name: name.to_owned(),
+                export: export.clone(),
+            })
+        })
+        .collect()
+}
+
+impl Hook {
+    fn label(&self) -> String {
+        if self.class.is_empty() {
+            self.name.clone()
+        } else {
+            format!("{}.{}", self.class, self.name)
+        }
+    }
+
+    /// The mod system holding the method, as a condition that also names it.
+    fn system(&self) -> String {
+        format!(
+            "if (api.ModLoader.GetModSystem<Rs_{}>() is IVsfObject {{ Instance: not 0 }} {})",
+            self.class, self.export
+        )
+    }
+
+    fn call(&self) -> String {
+        let Hook { class, export, .. } = self;
+        let label = self.label();
+        if class.is_empty() {
+            format!("        Vsf.Run(\"{label}\", () => Vsf.Guest.{export}());\n")
+        } else {
+            format!(
+                "        {}\n            Vsf.Run(\"{label}\", () => Vsf.Guest.{export}({export}.Instance));\n",
+                self.system()
+            )
+        }
+    }
+
+    fn repeated(&self) -> String {
+        let Hook {
+            when,
+            class,
+            export,
+            ..
+        } = self;
+        let label = self.label();
+        if class.is_empty() {
+            format!(
+                "        api.Event.RegisterGameTickListener(_ => Vsf.Run(\"{label}\", () => Vsf.Guest.{export}()), {when});\n"
+            )
+        } else {
+            format!(
+                "        {}\n            api.Event.RegisterGameTickListener(_ => Vsf.Run(\"{label}\", {export}, \
+                 slots => Vsf.Guest.{export}({export}.Instance, slots)), {when});\n",
+                self.system()
+            )
+        }
+    }
+}
+
+/// The mod system that registers the mod's classes and calls what it declared, if anything.
+fn automatic_system(
+    classes: &BTreeMap<String, Class>,
+    events: &[Hook],
+    repeated: &[Hook],
+) -> String {
+    let mut registrations = String::new();
+    let mut behaviors = String::new();
+    for (id, class) in classes {
+        let name = class.name_in_game(id);
+        let call = REGISTRIES
+            .iter()
+            .find(|(kind, _)| class.derives(kind))
+            .map(|(_, call)| format!("{call}(\"{name}\", typeof(Rs_{id}))"))
+            .or_else(|| {
+                class.derives(AI_TASK).then(|| {
+                    format!(
+                        "global::Vintagestory.GameContent.AiTaskRegistry.Register<Rs_{id}>(\"{name}\")"
+                    )
+                })
+            });
+        if let Some(call) = call {
+            // The game keeps one name per entity behavior and ignores a second one, so this
+            // waits until the mod has had its own say.
+            let into = if class.derives(ENTITY_BEHAVIOR) {
+                &mut behaviors
+            } else {
+                &mut registrations
+            };
+            let _ = writeln!(into, "        {call};");
+        }
+    }
+
+    let on = |side: &str| -> String {
+        events
+            .iter()
+            .filter(|event| event.when == side)
+            .map(Hook::call)
+            .collect()
+    };
+
+    // Messages get their channels before anything can send one.
+    let (server, client) = (on("register_server"), on("register_client"));
+    if !server.is_empty() {
+        let _ = write!(
+            registrations,
+            "        if (api.Side == global::Vintagestory.API.Common.EnumAppSide.Server)\n        {{\n{server}        }}\n        \
+             else\n        {{\n{client}        }}\n"
+        );
+    }
+
+    let mut server = on("server");
+    for hook in repeated {
+        let in_block_entity = classes
+            .get(&hook.class)
+            .is_some_and(|class| class.derives(BLOCK_ENTITY));
+        if !in_block_entity {
+            server.push_str(&hook.repeated());
+        }
+    }
+    for (id, class) in classes {
+        if let (true, Some(save), Some(load)) =
+            (class.derives(MOD_SYSTEM), &class.save, &class.load)
+        {
+            let _ = write!(
+                server,
+                "        if (api.ModLoader.GetModSystem<Rs_{id}>() is IVsfObject {{ Instance: not 0 }} {save})\n            \
+                 Vsf.Keep(api, \"{id}\",\n                \
+                 tree => Vsf.Run(\"{id} save\", tree, slots => Vsf.Guest.{save}({save}.Instance, slots)),\n                \
+                 tree => Vsf.Run(\"{id} load\", tree, slots => Vsf.Guest.{load}({save}.Instance, slots)));\n"
+            );
+        }
+    }
+
+    let mut methods = String::new();
+    for (signature, body) in [
+        (
+            "Start(global::Vintagestory.API.Common.ICoreAPI api)",
+            registrations,
+        ),
+        (
+            "AssetsFinalize(global::Vintagestory.API.Common.ICoreAPI api)",
+            behaviors,
+        ),
+        (
+            "StartServerSide(global::Vintagestory.API.Server.ICoreServerAPI api)",
+            server,
+        ),
+        (
+            "StartClientSide(global::Vintagestory.API.Client.ICoreClientAPI api)",
+            on("client"),
+        ),
+    ] {
+        if !body.is_empty() {
+            let _ = write!(
+                methods,
+                "    public override void {signature}\n    {{\n{body}    }}\n\n"
+            );
+        }
+    }
+
+    if methods.is_empty() {
+        return String::new();
+    }
+    // Before the mod's own systems (0.1), so that what they register themselves replaces this.
+    format!(
+        "public sealed class VsfAuto : global::Vintagestory.API.Common.ModSystem\n{{\n    \
+         public override double ExecuteOrder() => 0;\n\n{methods}}}\n\n"
+    )
+}
+
+/// Something to do after a method of the game's, whether or not the mod overrides it too.
+struct After {
+    member: &'static str,
+    declarations: &'static str,
+    arguments: &'static str,
+    statements: String,
+}
+
+const BLOCK_ENTITY: &str = "Vintagestory.API.Common.BlockEntity";
+const MOD_SYSTEM: &str = "Vintagestory.API.Common.ModSystem";
+
+fn afterwards(id: &str, class: &Class, repeated: &[Hook]) -> Result<Vec<After>> {
+    let mut after = Vec::new();
+    let call = |what: &str, export: &str, tree: &str| {
+        format!("Vsf.Run(\"{id} {what}\", {tree}, slots => Vsf.Guest.{export}(instance, slots));")
+    };
+    if class.derives(BLOCK_ENTITY) {
+        let ticks: String = repeated
+            .iter()
+            .filter(|hook| hook.class == id)
+            .map(|hook| {
+                format!(
+                    "            RegisterGameTickListener(_ => Vsf.Run(\"{}\", this, slots => Vsf.Guest.{}(instance, slots)), {});\n",
+                    hook.label(),
+                    hook.export,
+                    hook.when
+                )
+            })
+            .collect();
+        if !ticks.is_empty() {
+            after.push(After {
+                member: "Initialize",
+                declarations: "global::Vintagestory.API.Common.ICoreAPI a0",
+                arguments: "a0",
+                statements: format!(
+                    "if (instance != 0 && a0.Side == global::Vintagestory.API.Common.EnumAppSide.Server)\n        {{\n{ticks}        }}"
+                ),
+            });
+        }
+    }
+    let (Some(save), Some(load)) = (&class.save, &class.load) else {
+        return Ok(after);
+    };
+    if class.derives(BLOCK_ENTITY) {
+        after.push(After {
+            member: "ToTreeAttributes",
+            declarations: "global::Vintagestory.API.Datastructures.ITreeAttribute a0",
+            arguments: "a0",
+            statements: format!("if (instance != 0) {}", call("save", save, "a0")),
+        });
+        after.push(After {
+            member: "FromTreeAttributes",
+            declarations: "global::Vintagestory.API.Datastructures.ITreeAttribute a0, global::Vintagestory.API.Common.IWorldAccessor a1",
+            arguments: "a0, a1",
+            statements: format!("if (instance != 0) {}", call("load", load, "a0")),
+        });
+    } else if class.derives(ENTITY_BEHAVIOR) {
+        let tree = format!(
+            "entity.Attributes.GetOrAddTreeAttribute(\"{}:{id}\")",
+            "vsf"
+        );
+        after.push(After {
+            member: "Initialize",
+            declarations: "global::Vintagestory.API.Common.Entities.EntityProperties a0, global::Vintagestory.API.Datastructures.JsonObject a1",
+            arguments: "a0, a1",
+            statements: format!("if (instance != 0) {}", call("load", load, &tree)),
+        });
+        after.push(After {
+            member: "ToBytes",
+            declarations: "bool a0",
+            arguments: "a0",
+            statements: format!("if (instance != 0 && !a0) {}", call("save", save, &tree)),
+        });
+    } else if !class.derives(MOD_SYSTEM) {
+        bail!(
+            "`{id}` derives `Saved`, which only a BlockEntity, an EntityBehavior or a ModSystem can use"
+        );
+    }
+    Ok(after)
 }
 
 struct Required {
@@ -92,7 +424,11 @@ pub fn test_export(export: &str) -> Option<(u32, &str)> {
 fn parse(exports: &[(String, &str)]) -> Result<BTreeMap<String, Class>> {
     let mut classes: BTreeMap<String, Class> = BTreeMap::new();
     for (export, name) in exports {
-        if !name.contains('|') || name.starts_with(TEST_PREFIX) {
+        if !name.contains('|')
+            || name.starts_with(TEST_PREFIX)
+            || name.starts_with("e|")
+            || name.starts_with("r|")
+        {
             continue;
         }
         // Stubs are C# and may contain anything but the separators, so split from the ends.
@@ -102,6 +438,9 @@ fn parse(exports: &[(String, &str)]) -> Result<BTreeMap<String, Class>> {
         };
         let class = classes.entry(id.to_owned()).or_default();
         match tag {
+            "g" => class.registered = Some(rest.to_owned()),
+            "s" if rest == "save" => class.save = Some(export.clone()),
+            "s" => class.load = Some(export.clone()),
             "n" => {
                 let (base, rest) = rest.split_once('|').context("malformed class export")?;
                 let (constructor, rest) = rest.split_once('|').context("malformed class export")?;
@@ -153,7 +492,9 @@ fn check(classes: &BTreeMap<String, Class>) -> Result<()> {
             );
         }
         for required in &class.required {
-            if !class.overrides.iter().any(|o| o.satisfies(required)) {
+            if !class.overrides.iter().any(|o| o.satisfies(required))
+                && !class.named_by_default(required)
+            {
                 let _ = writeln!(
                     problems,
                     "`{id}` must define `fn {}(&self, ..)`: {} requires it",
@@ -274,7 +615,7 @@ fn body(id: &str, method: &Override, parameters: &[Param], fallback: &str) -> St
     )
 }
 
-fn method(id: &str, class: &Class, method: &Override) -> String {
+fn method(id: &str, class: &Class, method: &Override, wrapped: bool) -> String {
     let is_abstract = method.explicit() || class.required.iter().any(|r| method.satisfies(r));
     let void = method.result == Code::Void;
     let fallback = match (is_abstract, void) {
@@ -301,6 +642,15 @@ fn method(id: &str, class: &Class, method: &Override) -> String {
             types::name(&method.result),
             method.member
         )
+    };
+    let head = if wrapped {
+        format!(
+            "private {} Vsf{}",
+            types::name(&method.result),
+            method.member
+        )
+    } else {
+        head
     };
     format!(
         "    {head}({})\n    {}\n\n",
@@ -483,6 +833,7 @@ fn base_interface(index: usize, call: &BaseCall) -> BaseInterface {
 pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<String> {
     let classes = parse(exports)?;
     check(&classes)?;
+    let repeated = hooks(exports, "r|")?;
 
     let interfaces: Vec<BaseInterface> = base_calls
         .iter()
@@ -519,10 +870,22 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
         };
 
         let mut members = constructor(id, class)?;
+        let after = afterwards(id, class, &repeated)?;
+        let mut wrapped = vec![false; after.len()];
         let mut properties: BTreeMap<(String, String, String), Vec<&Override>> = BTreeMap::new();
         for overridden in &class.overrides {
             match overridden.kind.as_str() {
-                "m" | "im" => members.push_str(&method(id, class, overridden)),
+                "m" | "im" => {
+                    let wrapper = after.iter().position(|after| {
+                        overridden.kind == "m"
+                            && overridden.member == after.member
+                            && overridden.parameters.len() == after.arguments.split(',').count()
+                    });
+                    if let Some(at) = wrapper {
+                        wrapped[at] = true;
+                    }
+                    members.push_str(&method(id, class, overridden, wrapper.is_some()));
+                }
                 _ => {
                     let indexes = match overridden.kind.as_str() {
                         "xg" => format!("{:?}", overridden.parameters),
@@ -543,8 +906,31 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
                 }
             }
         }
+        for (after, wrapped) in after.iter().zip(wrapped) {
+            let inner = if wrapped {
+                format!("Vsf{}", after.member)
+            } else {
+                format!("base.{}", after.member)
+            };
+            let _ = write!(
+                members,
+                "    public override void {}({})\n    {{\n        {inner}({});\n        {}\n    }}\n\n",
+                after.member, after.declarations, after.arguments, after.statements
+            );
+        }
         for accessors in properties.values() {
             members.push_str(&property(id, class, accessors));
+        }
+        if class
+            .required
+            .iter()
+            .any(|r| class.named_by_default(r) && !class.overrides.iter().any(|o| o.satisfies(r)))
+        {
+            let _ = writeln!(
+                members,
+                "    public override string PropertyName() => \"{}\";\n",
+                class.name_in_game(id)
+            );
         }
         for stub in &class.stubs {
             let _ = writeln!(members, "    {stub}\n");
@@ -571,5 +957,10 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
          public static object Construct(string id, int state, int slots) => id switch\n    {{\n{constructions}        \
          _ => throw new ArgumentException($\"no class {{id}}\"),\n    }};\n}}\n"
     );
+    source.push_str(&automatic_system(
+        &classes,
+        &hooks(exports, "e|")?,
+        &repeated,
+    ));
     Ok(source)
 }

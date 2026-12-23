@@ -29,8 +29,11 @@ internal sealed partial class Emitter
         this.output = output;
     }
 
+    private Family family;
+
     public void Run()
     {
+        family = new Family(model.Types.Select(t => t.Clr).Concat(model.Wrappers.Keys));
         CollectExtensions();
         foreach (var type in model.Types) Guard(type.Clr.FullName, () => EmitType(type));
         foreach (var type in model.Enums) EmitEnum(type);
@@ -98,6 +101,15 @@ internal sealed partial class Emitter
         }
     }
 
+    // The game's name stays searchable where Rust's says it differently.
+    private static void Alias(StringBuilder text, string rust, string game, string indent = "    ")
+    {
+        var plain = Names.Snake(game);
+        var name = rust.StartsWith("r#", StringComparison.Ordinal) ? rust[2..] : rust;
+        if (name == game || name.StartsWith(plain, StringComparison.Ordinal) || name.StartsWith("set_" + plain, StringComparison.Ordinal)) return;
+        text.Append(indent).Append("#[doc(alias = \"").Append(game).Append("\")]\n");
+    }
+
     private void Import(string spec) => imports.Add(spec);
 
     private static string SpecFlags(bool hidden, bool onStruct) => (hidden ? "!" : "") + (onStruct ? "%" : "");
@@ -129,6 +141,7 @@ internal sealed partial class Emitter
             var parent = type.Base?.Path ?? "crate::rt::Object";
             var ancestors = type.Ancestors.Where(a => a != type).Select(a => a.Path).Distinct().ToList();
             text.Append(gate).Append("#[derive(Clone, Debug, PartialEq, Eq, Hash)]\n#[repr(transparent)]\n");
+            if (type.Rust != Names.TypeName(type.Clr)) text.Append("#[doc(alias = \"").Append(Names.TypeName(type.Clr)).Append("\")]\n");
             text.Append("pub struct ").Append(type.Rust).Append("(pub(crate) ").Append(parent).Append(");\n\n");
             text.Append(gate).Append("crate::cs_class!(").Append(type.Rust).Append(", ").Append(parent)
                 .Append(", \"").Append(cs).Append("\", [").Append(string.Join(", ", ancestors)).Append("]);\n\n");
@@ -197,6 +210,7 @@ internal sealed partial class Emitter
         var repr = underlying == typeof(long) || underlying == typeof(ulong) ? "i64" : "i32";
         Doc(text, type.Docs.Type(type.Clr), $"`{type.Clr.FullName}`.", "");
         text.Append(gate).Append("#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]\n");
+        if (type.Rust != Names.TypeName(type.Clr)) text.Append("#[doc(alias = \"").Append(Names.TypeName(type.Clr)).Append("\")]\n");
         text.Append("pub struct ").Append(type.Rust).Append("(pub ").Append(repr).Append(");\n\n");
         text.Append(gate).Append("#[allow(non_upper_case_globals)]\nimpl ").Append(type.Rust).Append(" {\n");
         var seen = new HashSet<string>();
@@ -230,8 +244,7 @@ internal sealed partial class Emitter
         {
             var param = model.Parameter(info, type, out reason);
             if (param == null) return null;
-            var name = Names.Snake(param.Name);
-            name = Names.Identifier(name);
+            var name = Names.Identifier(Naming.Member(param.Name));
             while (!used.Add(name)) name += "_";
             param.Name = name;
             list.Add(param);
@@ -240,7 +253,7 @@ internal sealed partial class Emitter
     }
 
     private static List<(string, string)> Signature(IEnumerable<Param> parameters) =>
-        parameters.Select(p => (p.Name.Trim('_'), Names.Snake(p.Kind.Clr.Name.Split('`')[0].Replace("[]", "s")))).ToList();
+        parameters.Select(p => (p.Name.Trim('_'), Naming.TypeToken(p.Kind.Clr))).ToList();
 
     // ---- Calls ----
 
@@ -329,6 +342,7 @@ internal sealed partial class Emitter
         };
 
         Doc(body, call.Doc, $"`{call.Declaring.Name}.{call.Member}`.", "    ");
+        Alias(body, call.Name, call.Member);
         if (call.Deprecated) body.Append("    #[deprecated]\n");
         body.Append("    #[inline]\n    pub fn ").Append(call.Name);
         if (call.Generics.Length > 0)
@@ -438,7 +452,7 @@ internal sealed partial class Emitter
                 Skip(field, "constant of an unsupported type");
                 continue;
             }
-            var name = namer.Claim(Names.Snake(field.Name)).ToUpperInvariant().Replace("R#", "");
+            var name = namer.Claim(Naming.Member(field.Name)).ToUpperInvariant().Replace("R#", "");
             Doc(body, type.Docs.Member(field), $"`{source.Name}.{field.Name}`.", "    ");
             body.Append("    pub const ").Append(name).Append(": ").Append(rust).Append(" = ").Append(literal).Append(";\n\n");
             Count(source, true);
@@ -530,7 +544,7 @@ internal sealed partial class Emitter
             }
             var isStatic = accessor.IsStatic;
             var indexed = indexes.Length > 0;
-            var stem = indexed ? "at" : Names.Snake(property.Name);
+            var stem = indexed ? "at" : Naming.Member(property.Name);
             Count(source, true);
 
             if (getter != null)
@@ -544,7 +558,7 @@ internal sealed partial class Emitter
                     Instance = !isStatic,
                     Parameters = parameters,
                     Result = kind,
-                    ResultRequired = Types.PresentInReturns(property.PropertyType, source, ""),
+                    ResultRequired = Types.PresentInReturns(property.PropertyType, source, "", property.Name),
                     Name = namer.Claim(indexed ? "get_at" : stem, Signature(parameters)),
                     Doc = type.Docs.Member(property),
                     Deprecated = Model.IsDeprecated(property),
@@ -589,7 +603,9 @@ internal sealed partial class Emitter
                 continue;
             }
             Count(source, true);
-            var stem = Names.Snake(field.Name);
+            var stem = Naming.Member(field.Name);
+            // A field behind a property of the same name.
+            if (namer.Taken(Names.Identifier(stem))) stem += "_field";
             var hidden = !field.IsPublic;
             var writable = !field.IsInitOnly;
 
@@ -601,7 +617,7 @@ internal sealed partial class Emitter
                 Flags = SpecFlags(hidden, type.IsStruct) + (hidden ? "f" : ""),
                 Instance = !field.IsStatic,
                 Result = kind.Shape == Shape.Delegate ? new Kind { Shape = Shape.Object, Clr = field.FieldType } : kind,
-                ResultRequired = Types.PresentInReturns(field.FieldType, source, ""),
+                ResultRequired = Types.PresentInReturns(field.FieldType, source, "", field.Name),
                 Name = namer.Claim(stem),
                 Doc = type.Docs.Member(field),
                 Deprecated = Model.IsDeprecated(field),
@@ -641,7 +657,7 @@ internal sealed partial class Emitter
                 continue;
             }
             Count(source, true);
-            var stem = Names.Snake(handled.Name);
+            var stem = Naming.Event(source, handled.Name);
             if (!stem.StartsWith("on_", StringComparison.Ordinal)) stem = "on_" + stem;
             EmitSubscription(type, source, handled.Name, kind, add.IsStatic, namer.Claim(stem), type.Docs.Member(handled), body);
         }
@@ -652,6 +668,7 @@ internal sealed partial class Emitter
         var spec = Spec(isStatic ? "a" : "A", source, member, new[] { kind.Code }, "o{global::System.Object}", SpecFlags(false, type.IsStruct));
         Import(spec);
         Doc(body, doc, $"Subscribes to `{source.Name}.{member}`.", "    ");
+        Alias(body, name, member);
         body.Append("    #[inline]\n    pub fn ").Append(name).Append('(').Append(isStatic ? "" : "&self, ")
             .Append("handler: ").Append(ClosureBound(kind)).Append(") -> crate::rt::Subscription {\n");
         body.Append("        let host = crate::import!(\"").Append(spec).Append("\", fn(")
@@ -674,6 +691,10 @@ internal sealed partial class Emitter
             .ThenBy(m => !m.IsPublic)
             // A plain overload keeps the plain name over its generic twin.
             .ThenBy(m => m.IsGenericMethodDefinition)
+            // `WithDescription` is named before its `WithDesc` shorthand.
+            .ThenBy(m => Naming.Member(m.Name) != Names.Snake(m.Name))
+            // Operators read `vector * scalar` before `scalar * vector`.
+            .ThenBy(m => m.Name.StartsWith("op_", StringComparison.Ordinal) && m.GetParameters()[0].ParameterType != m.DeclaringType)
             .ThenBy(m => m.GetParameters().Count(p => !p.IsOptional))
             .ThenBy(m => m.GetParameters().Count(p => p.ParameterType.IsPrimitive || p.ParameterType == typeof(string)))
             .ThenBy(m => m.ToString(), StringComparer.Ordinal)
@@ -718,7 +739,12 @@ internal sealed partial class Emitter
             receiver = true;
         }
 
-        var stem = Names.Snake(method.Name);
+        var stem = StemOf(type, method);
+        var plain = Names.Snake(method.Name);
+        if (stem != plain && namer.Taken(stem) && !namer.Taken(plain) && !plain.StartsWith("get_", StringComparison.Ordinal) && !method.IsSpecialName)
+            stem = plain;
+        if (namer.Taken(stem) && stem.StartsWith("set_", StringComparison.Ordinal) && method.ReturnType == method.DeclaringType)
+            stem = "with_" + stem[4..];
         if (!extension) Count(method.DeclaringType, true);
         // An array overload already serves the same calls.
         if (spans && siblings != null && siblings.Any(other => other != method && SameButSpans(method, other))) return;
@@ -749,6 +775,11 @@ internal sealed partial class Emitter
             }, body);
         }
     }
+
+    private string StemOf(TypeDef type, MethodInfo method) =>
+        method.Name is "op_Implicit" or "op_Explicit"
+            ? Naming.Conversion(method)
+            : Naming.Method(method.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute)) ? type.Clr : method.DeclaringType, method.Name, family);
 
     private static bool SameButSpans(MethodInfo spans, MethodInfo arrays)
     {

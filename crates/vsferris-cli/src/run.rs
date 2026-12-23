@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 M4elstr0m
 
-//! `vsferris server`, `test` and `client`: building mods and running them.
+//! `vsferris serve`, `test` and `play`: building mods and running them.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -423,7 +423,7 @@ fn client_command(
 }
 
 /// Builds the mods and starts the game with them, in your own data folder and account.
-pub fn client(
+pub fn play(
     paths: &[PathBuf],
     data_path: Option<PathBuf>,
     world: Option<&str>,

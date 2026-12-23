@@ -12,7 +12,9 @@ mod object;
 mod overrides;
 mod slot;
 
-pub use callbacks::{Handler, RustClass, class_of, closure, create, instantiate, invoke, on, this};
+pub use callbacks::{
+    Handler, RustClass, class_of, closure, create, current, instantiate, invoke, on, this,
+};
 pub use dynamic::{
     Items, Value, boxed, callback, dynamic, no_value, optional_string_arg, out_value, string_arg,
     subscription, value_arg, value_of,
@@ -74,6 +76,17 @@ macro_rules! __vs_call {
     };
     (bare, $method:expr, $object:ident, $slots:ident $(, $argument:expr)*) => {
         $method($object $(, $argument)*)
+    };
+}
+
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __vs_signature {
+    (with_this, $t:ty, $at:ident, ($($argument:ty),*)) => {
+        let _: fn(&$t, &_ $(, $argument)*) -> _ = <$t>::$at;
+    };
+    (bare, $t:ty, $at:ident, ($($argument:ty),*)) => {
+        let _: fn(&$t $(, $argument)*) -> _ = <$t>::$at;
     };
 }
 

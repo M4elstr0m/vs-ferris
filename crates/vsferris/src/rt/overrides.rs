@@ -14,11 +14,18 @@ const LONGEST: usize = 80;
 const ROOM: usize = 256;
 
 impl Overrides {
-    /// Fails the build unless `wanted` can be overridden, naming the nearest method that can.
+    /// Fails the build when `wanted` looks like a misspelling of an overridable method. Any other
+    /// name is a method of the mod's own.
     pub const fn check(&self, wanted: &str) {
         let wanted = wanted.as_bytes();
+        let prefixed = matches!(wanted, [b'g', b'e', b't', b'_', ..]);
         let mut nearest: &str = "";
-        let mut best = wanted.len() / 3 + 2;
+        // Short names are a few letters from anything, so only long ones can be typos.
+        let mut best = match wanted.len() {
+            0..=4 => 1,
+            5..=8 => 2,
+            _ => 3,
+        };
         let mut class = Some(self);
         while let Some(current) = class {
             let mut index = 0;
@@ -27,7 +34,10 @@ impl Overrides {
                 if same(wanted, name.as_bytes()) {
                     return;
                 }
-                let distance = distance(wanted, name.as_bytes());
+                let mut distance = distance(wanted, name.as_bytes());
+                if prefixed && same(wanted.split_at(4).1, name.as_bytes()) {
+                    distance = 0;
+                }
                 if distance < best {
                     best = distance;
                     nearest = name;
@@ -35,6 +45,9 @@ impl Overrides {
                 index += 1;
             }
             class = current.parent;
+        }
+        if nearest.is_empty() {
+            return;
         }
 
         let mut message = Message {
@@ -45,15 +58,9 @@ impl Overrides {
         message.push(self.class.as_bytes());
         message.push(b"` has no overridable method named `");
         message.push(wanted);
-        message.push(b"`");
-        if !nearest.is_empty() {
-            message.push(b"; did you mean `");
-            message.push(nearest.as_bytes());
-            message.push(b"`?");
-        } else {
-            message.push(b".");
-        }
-        message.push(b" Helper methods belong in a separate `impl` block.");
+        message.push(b"`; did you mean `");
+        message.push(nearest.as_bytes());
+        message.push(b"`? If it is a method of your own, mark it `#[helper]`.");
         let (text, _) = message.bytes.split_at(message.length);
         match core::str::from_utf8(text) {
             Ok(text) => panic!("{}", text),

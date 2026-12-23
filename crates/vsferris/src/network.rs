@@ -8,8 +8,8 @@ use std::marker::PhantomData;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::api::common::ICoreAPI;
-use crate::api::server::IServerPlayer;
+use crate::api::common::Api;
+use crate::api::server::ServerPlayer;
 use crate::rt::{Arg, Slot, closure, raw, rt_import, str_parts};
 
 /// A named channel carrying one type of message.
@@ -42,7 +42,7 @@ impl<T: Serialize + DeserializeOwned + 'static> Channel<T> {
     }
 
     /// Call once on each side, when it starts.
-    pub fn register(self, api: impl Arg<ICoreAPI>) {
+    pub fn register(self, api: impl Arg<Api>) {
         let host = rt_import!("net_register", fn(api: u32, name: u32, length: u32));
         let api = api.arg();
         let name = str_parts(self.name);
@@ -67,15 +67,15 @@ impl<T: Serialize + DeserializeOwned + 'static> Channel<T> {
     /// Handles messages arriving on the server, with the player who sent each one.
     pub fn on_client_message(
         self,
-        api: impl Arg<ICoreAPI>,
-        handler: impl Fn(IServerPlayer, T) + 'static,
+        api: impl Arg<Api>,
+        handler: impl Fn(ServerPlayer, T) + 'static,
     ) {
         let api = api.arg();
         self.receive(api.raw(), move |slots| {
             // SAFETY: the host writes the player and the message.
             let (player, text) = unsafe {
                 (
-                    <IServerPlayer as Slot>::load(slots),
+                    <ServerPlayer as Slot>::load(slots),
                     <String as Slot>::load(slots.add(1)),
                 )
             };
@@ -86,7 +86,7 @@ impl<T: Serialize + DeserializeOwned + 'static> Channel<T> {
     }
 
     /// Handles messages arriving on a client from the server.
-    pub fn on_server_message(self, api: impl Arg<ICoreAPI>, handler: impl Fn(T) + 'static) {
+    pub fn on_server_message(self, api: impl Arg<Api>, handler: impl Fn(T) + 'static) {
         let api = api.arg();
         self.receive(api.raw(), move |slots| {
             // SAFETY: the host writes the message.
@@ -113,7 +113,7 @@ impl<T: Serialize + DeserializeOwned + 'static> Channel<T> {
     }
 
     /// Sends to one player. Server side only.
-    pub fn send_to(self, player: &IServerPlayer, message: &T) {
+    pub fn send_to(self, player: &ServerPlayer, message: &T) {
         self.send(0, raw(player), message);
     }
 

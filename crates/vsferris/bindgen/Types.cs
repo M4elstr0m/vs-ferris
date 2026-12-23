@@ -89,8 +89,16 @@ internal static class Types
         || type.Name.EndsWith("Args", StringComparison.Ordinal)
         || type.Name is "Entity" or "EntityAgent" or "BlockSelection";
 
-    public static bool PresentInReturns(Type returned, Type declaring, string member)
+    // Set by the constructor the game calls, so never missing while a mod can see them.
+    private static readonly HashSet<string> AlwaysSet = new()
     {
+        "AiTaskBase.entity", "EntityBehavior.entity", "BlockEntity.Block", "BlockEntityBehavior.Block",
+        "BlockBehavior.block", "CollectibleBehavior.collObj",
+    };
+
+    public static bool PresentInReturns(Type returned, Type declaring, string member, string read = null)
+    {
+        if (read != null && AlwaysSet.Contains(declaring.Name + "." + read)) return true;
         if (returned == declaring && !member.StartsWith("Get", StringComparison.Ordinal)) return true;
         if (IsService(returned)) return true;
         if (returned.Name is "EntityPos" or "SyncedTreeAttribute") return true;

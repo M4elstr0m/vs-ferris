@@ -68,6 +68,15 @@ thread_local! {
 /// A Rust type that is a C# class; implemented by `#[vsferris::class]`.
 pub trait RustClass: 'static {
     const ID: &'static str;
+
+    /// Your value behind one of the game's objects, if it was made from this class:
+    /// `Limbs::of(&entity.behavior("limbs")?)`.
+    fn of(object: &super::Object) -> Option<Rc<Self>>
+    where
+        Self: Sized,
+    {
+        object.rust_state()
+    }
 }
 
 /// The C# `Type` of a class written in Rust, for the game's registration methods.
@@ -131,7 +140,7 @@ pub fn closure(run: impl Fn(*mut u64) + 'static) -> u32 {
     })
 }
 
-fn current<M: 'static>() -> Rc<M> {
+pub fn current<M: 'static>() -> Rc<M> {
     let instance = CURRENT.with_borrow(|current| current.last().cloned());
     match instance.and_then(|instance| instance.downcast().ok()) {
         Some(typed) => typed,
@@ -176,7 +185,7 @@ handlers!(A, B, C, D, E);
 handlers!(A, B, C, D, E, F2);
 
 /// Turns a method of the current object into a closure, for events and callbacks:
-/// `api.event().on_player_join(on(Self::greet))`.
+/// `api.event().on_player_connecting(on(Self::greet))`.
 pub fn on<M: 'static, Arguments, Result, F: Handler<M, Arguments, Result>>(
     method: F,
 ) -> F::Closure {

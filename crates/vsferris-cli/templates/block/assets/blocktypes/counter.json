@@ -1,0 +1,10 @@
+{
+  "code": "counter",
+  "class": "Counter",
+  "entityClass": "Count",
+  "blockmaterial": "Stone",
+  "resistance": 3,
+  "creativeinventory": { "general": ["*"] },
+  "drawtype": "cube",
+  "textures": { "all": { "base": "game:block/stone/rock/granite1" } }
+}

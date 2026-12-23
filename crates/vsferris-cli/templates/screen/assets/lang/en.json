@@ -1,0 +1,7 @@
+{
+  "title": "Counter",
+  "total": "Pressed {0} times",
+  "press": "Press",
+  "close": "Close",
+  "hotkey": "Open the counter"
+}

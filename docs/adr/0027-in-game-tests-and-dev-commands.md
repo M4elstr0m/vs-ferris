@@ -1,6 +1,6 @@
 # 0027. Tests that run inside the game, and commands for daily work
 
-- Status: accepted
+- Status: accepted, superseded in part by 0037 for command names
 - Date: 2026-12-22
 
 ## Context

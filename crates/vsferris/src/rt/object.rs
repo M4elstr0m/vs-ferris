@@ -140,7 +140,7 @@ impl<T: ObjectType> TypeArgument for T {
 
 impl Object {
     /// The Rust value behind an object made from a `#[vsferris::class]` of this mod, such as
-    /// your behavior on an entity: `entity.get_behavior_by_name("limbs")?.rust_state::<Limbs>()`.
+    /// your behavior on an entity: `Limbs::of(&entity.behavior("limbs")?)`.
     pub fn rust_state<T: crate::rt::RustClass>(&self) -> Option<std::rc::Rc<T>> {
         let host = rt_import!("instance_of", fn(object: u32) -> u32);
         super::callbacks::state(unsafe { host(self.handle()) })

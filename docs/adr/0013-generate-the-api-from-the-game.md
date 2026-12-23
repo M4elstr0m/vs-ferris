@@ -1,6 +1,6 @@
 # 0013. Generate the whole API from the game's assemblies
 
-- Status: accepted
+- Status: accepted, superseded in part by 0033 for names
 - Date: 2026-12-22
 - Supersedes: 0007, 0010
 

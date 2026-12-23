@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
-use vsferris::api::client::{EnumRenderStage, GlKeys, IRenderer};
+use vsferris::api::client::{GlKeys, RenderStage, Renderer};
 use vsferris::prelude::*;
 
 const PING: Channel<Ping> = Channel::new("clientcheck:ping");
@@ -32,12 +32,12 @@ struct ClientCheck;
 
 #[vsferris::class(ModSystem)]
 impl ClientCheck {
-    fn start(&self, api: ICoreAPI) {
+    fn start(&self, api: Api) {
         PING.register(&api);
         PONG.register(&api);
     }
 
-    fn start_server_side(&self, api: ICoreServerAPI) {
+    fn start_server_side(&self, api: ServerApi) {
         PING.on_client_message(&api, |player, Ping| {
             PONG.send_to(
                 &player,
@@ -48,18 +48,17 @@ impl ClientCheck {
         });
     }
 
-    fn start_client_side(&self, api: ICoreClientAPI) {
+    fn start_client_side(&self, api: ClientApi) {
         let results = Results::default();
 
         let frames = Rc::new(Cell::new(0u32));
         let renderer = Frames {
             drawn: Rc::clone(&frames),
         };
-        let renderer = renderer.instantiate().cast::<IRenderer>();
+        let renderer = renderer.instantiate().cast::<Renderer>();
         note(&results, "a renderer made in Rust", renderer.is_some());
         if let Some(renderer) = renderer {
-            api.event()
-                .register_renderer(&renderer, EnumRenderStage::Ortho);
+            api.event().register_renderer(&renderer, RenderStage::Ortho);
         }
 
         let answers = Rc::clone(&results);
@@ -99,6 +98,8 @@ impl ClientCheck {
                         });
                         note(&results, "a sound at the player", played.is_ok());
                     }
+                    let drawn = try_call(|| check_screens(&results));
+                    note(&results, "the screens raise no error", drawn.is_ok());
                     PING.send_to_server(&Ping);
 
                     let results = Rc::clone(&results);
@@ -119,7 +120,7 @@ impl ClientCheck {
 }
 
 // The server's half of what needs a player.
-fn check_player(player: &IServerPlayer) -> Vec<(String, bool)> {
+fn check_player(player: &ServerPlayer) -> Vec<(String, bool)> {
     let results = Results::default();
     let told = try_call(|| player.tell("Client check: the server says hello."));
     note(&results, "a chat line from the server", told.is_ok());
@@ -136,7 +137,7 @@ fn check_player(player: &IServerPlayer) -> Vec<(String, bool)> {
     results.take()
 }
 
-fn report(api: &ICoreClientAPI, results: &[(String, bool)]) {
+fn report(api: &ClientApi, results: &[(String, bool)]) {
     for (name, passed) in results {
         if *passed {
             info!("CLIENTCHECK ok: {name}");
@@ -158,9 +159,9 @@ struct Frames {
 #[vsferris::class]
 impl Frames {}
 
-#[vsferris::implements(IRenderer)]
+#[vsferris::implements(Renderer)]
 impl Frames {
-    fn on_render_frame(&self, _delta_time: f32, _stage: EnumRenderStage) {
+    fn on_render_frame(&self, _delta_time: f32, _stage: RenderStage) {
         self.drawn.set(self.drawn.get().saturating_add(1));
     }
 
@@ -175,21 +176,80 @@ impl Frames {
     fn dispose(&self) {}
 }
 
+// A screen with a hot key, and one without: the game treats the two differently.
+#[derive(Default)]
+struct Keyed {
+    seen: Cell<bool>,
+}
+
+#[vsferris::screen(key = L, name = "Client check: screen")]
+impl Keyed {
+    fn view(&self) -> Panel {
+        Panel::new()
+            .title("Screen with a key")
+            .text(if self.seen.get() {
+                "Redrawn. L closes it."
+            } else {
+                "Not redrawn yet."
+            })
+            .button("Close", Self::close)
+    }
+}
+
+#[derive(Default)]
+struct Plain {
+    opened: Cell<bool>,
+}
+
+#[vsferris::screen]
+impl Plain {
+    fn view(&self) -> Panel {
+        Panel::new()
+            .title("Screen without a key")
+            .button("Close", Self::close)
+    }
+
+    fn opened(&self) {
+        self.opened.set(true);
+    }
+}
+
+fn check_screens(results: &Results) {
+    Plain::open();
+    let mut told = false;
+    Plain::update(|screen| told = screen.opened.get());
+    note(
+        results,
+        "a screen without a key opens",
+        Plain::is_open() && told,
+    );
+    Plain::close();
+    note(results, "and closes", !Plain::is_open());
+
+    Keyed::open();
+    Keyed::update(|screen| screen.seen.set(true));
+    note(
+        results,
+        "a screen with a key opens and redraws",
+        Keyed::is_open(),
+    );
+}
+
 struct Board;
 
 #[vsferris::class(HudElement)]
 impl Board {
-    fn new(_api: ICoreClientAPI) -> Self {
+    fn new(_api: ClientApi) -> Self {
         Self
     }
 
     fn on_gui_opened(&self, this: &HudElement) {
         this.base().on_gui_opened();
         let Some(api) = client_api() else { return };
-        let panel = Panel::new("clientcheck:board")
+        let panel = Panel::new()
             .title("Client check")
             .text("If you can read this, screens work. K closes it.")
-            .compose(&api);
+            .compose(&api, "clientcheck:board");
         if let Some(panel) = panel {
             this.set_single_composer(&panel);
         }
