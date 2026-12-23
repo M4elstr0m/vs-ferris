@@ -73,6 +73,13 @@ internal static class Names
     // Full names two assemblies both define; C# then needs to be told which one is meant.
     public static readonly HashSet<string> Ambiguous = new();
 
+    // The extern alias of an assembly, as the glue declares it.
+    private static string Alias(string assembly)
+    {
+        var name = string.Concat(assembly.Select(c => char.IsLetterOrDigit(c) ? c : '_'));
+        return char.IsDigit(name[0]) ? "_" + name : name;
+    }
+
     public static string CSharp(Type type)
     {
         if (type.IsByRef) return CSharp(type.GetElementType());
@@ -94,7 +101,7 @@ internal static class Names
         for (var current = type; current != null; current = current.DeclaringType) chain.Insert(0, current);
         var arguments = type.IsGenericType ? type.GetGenericArguments() : Type.EmptyTypes;
         var used = 0;
-        var text = new StringBuilder(Ambiguous.Contains(chain[0].FullName) ? type.Assembly.GetName().Name.Replace('-', '_') + "::" : "global::");
+        var text = new StringBuilder(Ambiguous.Contains(chain[0].FullName) ? Alias(type.Assembly.GetName().Name) + "::" : "global::");
         if (!string.IsNullOrEmpty(type.Namespace)) text.Append(type.Namespace).Append('.');
         for (var i = 0; i < chain.Count; i++)
         {

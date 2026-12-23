@@ -45,6 +45,13 @@ public static class Races
         for (var i = 0; i < values.Length; i++) values[i] = -values[i];
     }
 
+    // A generic method taking a pointer, as OpenGL's bindings have.
+    public static unsafe int Tally<T>(T[] labels, int* counter)
+    {
+        *counter += labels.Length;
+        return *counter;
+    }
+
     public static void Refuse() => throw new InvalidOperationException("no more races");
 }
 

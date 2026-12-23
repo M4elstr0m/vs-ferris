@@ -336,6 +336,12 @@ pub(crate) fn write_project(
 // Bindings may name any type the game ships with, so every assembly is referenced.
 fn project_file(id: &str, libraries: &[String]) -> String {
     let others: String = libraries.iter().map(|path| reference(path)).collect();
+    // A library of the game's that a mod also binds is referenced once, as the mod's.
+    let bound: String = libraries
+        .iter()
+        .filter_map(|path| Path::new(path).file_name()?.to_str())
+        .map(|file| format!(";$(VintageStory)/Lib/{}", xml(file)))
+        .collect();
     format!(
         r#"<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -350,7 +356,7 @@ fn project_file(id: &str, libraries: &[String]) -> String {
     <MSBuildWarningsAsMessages>MSB3246;MSB3277;MSB3243</MSBuildWarningsAsMessages>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="$(VintageStory)/*.dll;$(VintageStory)/Lib/*.dll" Exclude="$(VintageStory)/Lib/CairoSharp.dll;$(VintageStory)/VintagestoryAPI.dll;$(VintageStory)/VintagestoryLib.dll">
+    <Reference Include="$(VintageStory)/*.dll;$(VintageStory)/Lib/*.dll" Exclude="$(VintageStory)/Lib/CairoSharp.dll;$(VintageStory)/VintagestoryAPI.dll;$(VintageStory)/VintagestoryLib.dll{bound}">
       <Private>false</Private>
     </Reference>
     <Reference Include="$(VintageStory)/VintagestoryAPI.dll;$(VintageStory)/VintagestoryLib.dll;$(VintageStory)/Mods/*.dll">
@@ -366,17 +372,33 @@ fn project_file(id: &str, libraries: &[String]) -> String {
 
 // Another mod's DLL: the game loads it with that mod, so it is not copied into this one.
 fn reference(path: &str) -> String {
-    let escaped = path
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('"', "&quot;");
-    let name = Path::new(path)
-        .file_stem()
-        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
     format!(
-        "    <Reference Include=\"{escaped}\">\n      <Private>false</Private>\n      \
-         <Aliases>global,{name}</Aliases>\n    </Reference>\n"
+        "    <Reference Include=\"{}\">\n      <Private>false</Private>\n      \
+         <Aliases>global,{}</Aliases>\n    </Reference>\n",
+        xml(path),
+        alias(path)
     )
+}
+
+fn xml(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('"', "&quot;")
+}
+
+/// The C# name that tells a bound library's types apart, as the binding generator spells it.
+pub fn alias(path: &str) -> String {
+    let name: String = Path::new(path)
+        .file_stem()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned())
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { '_' })
+        .collect();
+    if name.starts_with(|c: char| c.is_ascii_digit()) {
+        format!("_{name}")
+    } else {
+        name
+    }
 }
 
 pub(crate) fn compile_csharp(work: &Path, id: &str, game: &Path) -> Result<PathBuf> {

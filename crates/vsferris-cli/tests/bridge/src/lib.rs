@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use vsferris::mods::otherlib::{Button, NumberBox, Race, Races};
 use vsferris::prelude::*;
+use vsferris::rt::NativeBuffer;
 
 fn check(name: &str, passed: bool) {
     if passed {
@@ -60,6 +61,13 @@ impl Bridge {
         let mut signs = vec![3, -4];
         Races::negate(&mut signs);
         check("a writable span", signs == [-3, 4]);
+
+        let counter = NativeBuffer::from_slice(&[40_i32]);
+        let labels = ["shell", "claw"];
+        check(
+            "a generic method taking a pointer",
+            Races::tally(&labels[..], counter.ptr()) == 42 && counter.to_vec() == [42],
+        );
 
         let pressed = Rc::new(Cell::new(0));
         let count = pressed.clone();

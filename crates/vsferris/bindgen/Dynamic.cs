@@ -347,8 +347,10 @@ internal sealed partial class Emitter
 
     private static bool Unbuildable(Type type)
     {
+        // Reflection takes an address for a pointer, but hands none back through `ref` or `out`.
+        if (type.IsByRef && type.GetElementType().IsPointer) return true;
         if (type.IsByRef) type = type.GetElementType();
-        if (type.IsPointer) return true;
+        if (type.IsPointer) return type.ContainsGenericParameters;
         if (!type.IsByRefLike) return false;
         if (!type.IsGenericType) return true;
         var open = type.GetGenericTypeDefinition();
