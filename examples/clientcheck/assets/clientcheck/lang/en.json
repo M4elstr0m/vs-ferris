@@ -1,4 +1,5 @@
 {
   "panel-key-name": "Client check: close the panel",
-  "screen-key-name": "Client check: screen"
+  "screen-key-name": "Client check: screen",
+  "show-key-name": "Client check: particles and a block dialog"
 }

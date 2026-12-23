@@ -6,13 +6,15 @@
 
 mod classes;
 mod delegates;
+mod exports;
 mod imports;
 pub(crate) mod spec;
 pub(crate) mod types;
 
 use anyhow::{Context, Result};
 use vsferris_translate::{
-    DESCRIBED_MODULE, Interface, RUNTIME_MODULE, Signature, export_member, import_member,
+    DESCRIBED_MODULE, EVENT_MODULE, Interface, RUNTIME_MODULE, Signature, export_member,
+    import_member,
 };
 
 use delegates::Delegates;
@@ -60,6 +62,16 @@ pub fn generate(interface: &Interface, namespace: &str) -> Result<String> {
         .collect();
     let classes = classes::generate(&exports, &imports.base_calls)?;
     let tests = tests_system(&exports);
+    // The namespace is `VsFerris.<modid>`.
+    let id = namespace.rsplit('.').next().unwrap_or(namespace);
+    let fired: Vec<(String, &str)> = interface
+        .imports
+        .iter()
+        .enumerate()
+        .filter(|(_, (module, _))| module == EVENT_MODULE)
+        .map(|(index, (module, name))| (import_member(index, module, name), name.as_str()))
+        .collect();
+    let api = exports::generate(id, &interface.api, &exports, &fired)?;
 
     let aliases: String = interface
         .libraries
@@ -72,11 +84,17 @@ pub fn generate(interface: &Interface, namespace: &str) -> Result<String> {
          extern alias VintagestoryAPI;\nextern alias VintagestoryLib;\nextern alias VSEssentials;\n\
          extern alias VSSurvivalMod;\nextern alias VSCreativeMod;\n\
          using System;\n\
-         using System.Runtime.CompilerServices;\n\nnamespace {namespace};\n\n\
-         internal sealed unsafe partial class GuestModule\n{{\n{}{guards}}}\n\n\
-         internal static unsafe class Delegates\n{{\n{}}}\n\n{classes}{tests}",
+         using System.Runtime.CompilerServices;\n\nnamespace {namespace}\n{{\n\n\
+         internal sealed unsafe partial class GuestModule\n{{\n{}{guards}{}}}\n\n\
+         internal static unsafe class Delegates\n{{\n{}}}\n\n{}{}{tests}}}\n\n\
+         // The mod's own classes, apart so that their names cannot hide the host's.\n\
+         namespace {namespace}.Classes\n{{\n\n{}}}\n",
         imports.methods,
+        api.host,
         delegates.source(),
+        classes.host,
+        api.public,
+        classes.own,
     ))
 }
 

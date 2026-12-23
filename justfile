@@ -52,9 +52,9 @@ smoke: examples-test
 examples-test:
     {{ vsferris }} test {{ examples }}
 
-# Open the game on the client self-check, in a world named vsferris-check (opens a window)
-client-check:
-    {{ vsferris }} play examples/clientcheck --world vsferris-check
+# What only a client can show, in one game session (docs/client-test.md; opens a window)
+client-check *options:
+    python3 scripts/client_check.py {{ options }}
 
 # Check that this machine can build mods
 doctor:

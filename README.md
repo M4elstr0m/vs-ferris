@@ -31,7 +31,7 @@
 > [!warning]
 > vs-ferris is young and **unofficial**. It is not affiliated with, endorsed by or connected to Anego Studios. Vintage Story is theirs.
 >
-> It is developed and tested on Linux. See [what works and what is untested](docs/STATUS.md).
+> It is developed and tested on Linux. See [what works](docs/STATUS.md).
 
 ## Table of Contents
 
@@ -54,6 +54,7 @@
 - **Mistakes found while compiling**: misspelled overrides, unknown text keys and class names that match nothing.
 - **Tests that run inside the game** on a headless server, with simulated players: `vsferris test`.
 - **Other mods too**: drop one in `libs/` and use it as typed Rust.
+- **Libraries**: other mods, C# ones included, call your `#[vsferris::export]` functions and subscribe to your `#[vsferris::event]`s.
 - **Fast where it counts**: heavy work runs on other cores with `background`.
 - **Rust's names**: `ServerPlayer`, `world.entities_around(..)`; the game's names still find them in the docs.
 - `serde` storage and assets, reflection, Harmony patching, and Rust's standard library.

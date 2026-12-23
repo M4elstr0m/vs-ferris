@@ -4,6 +4,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use vsferris::mods::otherlib::{Button, NumberBox, Race, Races};
+use vsferris::mods::rockpool::vs_ferris::rockpool::RockpoolApi;
 use vsferris::prelude::*;
 use vsferris::rt::NativeBuffer;
 
@@ -44,16 +45,31 @@ struct Bridge;
 #[vsferris::class(ModSystem)]
 impl Bridge {
     fn start_server_side(&self, _api: ServerApi) {
+        RockpoolApi::empty_the_pool();
+        check(
+            "a rust mod calls what another exports",
+            RockpoolApi::add_crab("Ferris") == 1 && RockpoolApi::crab_names() == ["Ferris"],
+        );
+        check(
+            "and is told of its errors",
+            try_call(RockpoolApi::sink).is_err(),
+        );
         let seen = Rc::new(Cell::new(false));
         let heard = seen.clone();
         Races::on_registered(move |race| heard.set(race.is_some()));
         Races::register(&Crab.instantiate("crab".to_owned()));
-        check("a rust class derives from the other mod's", Races::describe_all() == "crab of strength 14");
+        check(
+            "a rust class derives from the other mod's",
+            Races::describe_all() == "crab of strength 14",
+        );
         check("the other mod's event reaches rust", seen.get());
 
         let mut filled = [0.0_f32; 4];
         Races::fill(&mut filled);
-        check("an array the other mod fills", filled == [0.0, 2.0, 4.0, 6.0]);
+        check(
+            "an array the other mod fills",
+            filled == [0.0, 2.0, 4.0, 6.0],
+        );
         let untouched = vec![1.0_f32; 3];
         Races::fill(&untouched);
         check("a shared array stays", untouched == [1.0; 3]);
@@ -76,11 +92,16 @@ impl Bridge {
         check("a base constructor taking a callback", pressed.get() == 30);
         check(
             "the override ran too",
-            button.rust_state::<Loud>().is_some_and(|loud| loud.presses.get() == 3),
+            button
+                .rust_state::<Loud>()
+                .is_some_and(|loud| loud.presses.get() == 3),
         );
 
         let numbers = NumberBox::new();
         numbers.set_value(42);
-        check("members of a generic base class", numbers.value() == 42 && numbers.take() == 42);
+        check(
+            "members of a generic base class",
+            numbers.value() == 42 && numbers.take() == 42,
+        );
     }
 }

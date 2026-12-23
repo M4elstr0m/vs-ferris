@@ -74,9 +74,8 @@ pub fn label(written: &LitStr, what: &str, like: &str) -> syn::Result<(LitStr, V
     if value.is_empty() || value.contains(char::is_whitespace) {
         return Err(explain("this is the text itself: "));
     }
-    let text = lookup(&value, 0, written.span()).map_err(|error| {
-        syn::Error::new(error.span(), format!("{error}: {}", explain("")))
-    })?;
+    let text = lookup(&value, 0, written.span())
+        .map_err(|error| syn::Error::new(error.span(), format!("{error}: {}", explain(""))))?;
     Ok((LitStr::new(&text.key, written.span()), text.files))
 }
 

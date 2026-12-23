@@ -10,7 +10,9 @@ Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the 
 
 `vsferris new` and `vsferris init` write one of five projects (hello, item, block, creature, screen), each with a test that passes (ADR 0037).
 
-The game's libraries (OpenGL, OpenAL, GLFW, SQLite, protobuf, Harmony) bind through `libs/`: 136,487 of 136,498 with all of them, the rest returning a reference or a `Span`. SQLite has run inside the server; no OpenGL, OpenAL or GLFW call has ever run, only compiled.
+The game's libraries (OpenGL, OpenAL, GLFW, SQLite, protobuf, Harmony) bind through `libs/`: 136,487 of 136,498 with all of them, the rest returning a reference or a `Span`.
+
+A mod can be a library: `#[vsferris::export]` gives the built DLL a public C# method and `#[vsferris::event]` a C# event, which C# mods reference and Rust mods bind through `libs/` (ADR 0050).
 
 ## Reference documentation
 
@@ -31,6 +33,7 @@ Every generated item shows its C# declaration and, for the API assembly, links t
 - Examples with assets and tests, themed on Rust: `conch`, `borrowck`, `ferris`, `bugtracker`, `pincer` (ADR 0029, 0031).
 - A `&self` method of a `#[class]` block that the class does not have is an error, naming the nearest one if it looks misspelled. Overrides name only the parameters they use (ADR 0047).
 - `check` catches unknown own-domain text keys (at compile time) and class names in asset types that match nothing.
+- A command's description and a screen's key name are text keys (ADR 0049).
 - `vsferris check` and builds say what a game update removed, changed or deprecated, from the `vsferris.lock` a release build keeps (ADR 0045). Tried with `otherlib` as the updated game (`tests/update.rs`), not across two real game versions.
 - Mods share one compiled API (ADR 0025): the first mod's first build takes about a minute, the next a few seconds.
 - MPL 2.0, and the four crates package for crates.io. Nothing is published there (ADR 0024).
@@ -50,20 +53,19 @@ About half of the main API's items have a description, because the game document
 - Every project template, `vsferris check` on a good and a broken mod, `serve` restarting after a change, `play --dry-run`.
 - Watch mode restarts a running server after a change; a failing test, a failing game call and a passing one are told apart.
 - On a real dedicated server (`just smoke`), from Rust: storage, config, JSON assets, collections, reflection and generic calls, chat commands with arguments, ticks and callbacks, events, block read and write, spawning, health, damage and attributes, subclasses of block, collectible and entity behaviors, a block entity that saves and loads, an interface the game calls into, an AI task that pathfinds, an entity class, a world map layer, world generation on the game's thread, background jobs and their isolation, `try_call`, `rand`, the standard library (files, directories, clock, sleep, environment, printing), generic methods and types with closures and arrays written back, a generic virtual method, native memory, all four kinds of Harmony patch (constructors included), recovery from a panic. The project `vsferris init` writes builds, loads and answers its command.
+- A C# mod (`tests/caller`) and a Rust one (`tests/bridge`) call what the library mod `tests/rockpool` exports, and the C# one subscribes to its events, inside the server (`just smoke`).
 - Against a C# mod built for the test (`crates/vsferris-cli/tests/otherlib`): deriving from its class, its events, arrays and spans it fills, a constructor taking a callback, a generic base class, a generic method taking a pointer.
 - A fresh `cargo install --git` from GitHub, then `init`, `test`, `api` and `guide` (2026-12-23). A mod it creates is pinned to the tool's commit and warns when the two differ (ADR 0043).
 - In a real client on Linux (`just client-check`, 12 of 12, 2026-12-23): a renderer receives frames, a HUD element and screens with and without a key open, redraw and close, a sound is played, messages go to the server and back, and the server writes to chat, gives an item and reads the held one. A person watching confirmed the panels, the sound and the keys.
 
-## Not verified (needs a person in the game)
+## Not verified
 
-- Joining a server with a real client, GUI dialogs over blocks, particles, shaders.
-- Pincer on screen: the light and the tooltip.
-- `microblock::generate_cuboid_mesh`, which needs a client.
+- `microblock::generate_cuboid_mesh`, which needs a chiselled block built by hand.
 - Bindings not exercised by the tests compile but have not run. Non-public members bind through `UnsafeAccessor`, which .NET resolves on first use.
 - Windows and macOS: the tool type-checks for both (`just cross`) and has never run on either.
 - Game 1.22.8: nothing has been built or tested against it.
 
-Next by hand: `vsferris play examples/pincer --world trial`, run `/giveitem pincer:pincer-dull`, hold it, and spawn a drifter nearby. For screens, `vsferris play examples/bugtracker --world trial` and press `J`.
+What a person checks at the game, step by step: [client-test.md](client-test.md).
 
 ## Known limits
 
@@ -82,7 +84,7 @@ Next by hand: `vsferris play examples/pincer --world trial`, run `/giveitem pinc
 
 ## Next
 
-1. Play the examples in a real client; fix what they show.
+1. Run [client-test.md](client-test.md) and fix what it shows.
 2. Publish to crates.io, when the author wants to.
 3. Run it on Windows and macOS.
 4. Worldgen from Rust, tried for real.

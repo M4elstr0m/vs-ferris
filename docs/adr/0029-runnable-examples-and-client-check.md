@@ -15,4 +15,4 @@ The only examples were test mods and snippets without assets. A game client cann
 
 ## Consequences
 
-The examples' screens, rendering and player behaviour stay unproven until a person has run the client check.
+The examples' screens, rendering and player behaviour are a person's to check, with the client check.

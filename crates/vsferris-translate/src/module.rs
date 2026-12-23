@@ -10,6 +10,7 @@ use wasmparser::{
 };
 
 const LIBRARIES_SECTION: &str = "vsferris.libraries";
+const EXPORTS_SECTION: &str = "vsferris.exports";
 
 #[derive(Default)]
 pub struct Module<'a> {
@@ -27,6 +28,8 @@ pub struct Module<'a> {
     pub names: HashMap<u32, &'a str>,
     /// Paths of the DLLs the module's bindings were generated from, besides the game's.
     pub libraries: Vec<String>,
+    /// The records of the functions other mods may call, as the module's attributes wrote them.
+    pub api: String,
 }
 
 pub struct Import<'a> {
@@ -183,6 +186,9 @@ impl<'a> Module<'a> {
             Payload::CustomSection(custom) if custom.name() == LIBRARIES_SECTION => {
                 let list = std::str::from_utf8(custom.data())?;
                 self.libraries.extend(list.lines().map(str::to_owned));
+            }
+            Payload::CustomSection(custom) if custom.name() == EXPORTS_SECTION => {
+                self.api.push_str(std::str::from_utf8(custom.data())?);
             }
             Payload::CustomSection(custom) => {
                 if let KnownCustom::Name(reader) = custom.as_known() {

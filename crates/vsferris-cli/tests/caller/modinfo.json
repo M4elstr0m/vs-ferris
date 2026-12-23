@@ -1,0 +1,9 @@
+{
+  "type": "code",
+  "modid": "caller",
+  "name": "caller",
+  "version": "1.0.0",
+  "authors": ["vs-ferris"],
+  "description": "A C# mod that calls a Rust one",
+  "dependencies": { "game": "1.22.0", "rockpool": "0.1.0" }
+}

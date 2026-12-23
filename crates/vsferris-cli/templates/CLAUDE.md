@@ -55,6 +55,7 @@ impl Horn {
 
 - In a `#[class]` block, every `&self` method overrides one of the game's; your own are marked `#[helper]` or go in a plain `impl`. A type that overrides nothing is `#[vsferris::class(BlockEntity)] struct Name { .. }`.
 - Nothing is registered by hand: classes go by their type's name (`"class": "Horn"` in the JSON), and `#[on]`, `#[command]`, `#[every]`, `#[on_message]` and `#[screen]` are found by the build.
+- To offer something to other mods, C# ones included: `#[vsferris::export]` on a free function, `#[vsferris::event]` on a struct you then `fire()`. A mod's own code needs neither.
 - Names are Rust's: `Api`, `ServerApi`, `World`, `ServerPlayer`, no `I` or `Enum` prefix, no `get_`.
 - There is no null. What may be missing is an `Option`.
 - State of a class goes in `Cell` or `RefCell` fields; `#[derive(Saved)]` keeps them in the save.

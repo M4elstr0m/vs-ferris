@@ -28,6 +28,32 @@ fn scaffold_a_mod(root: &Path) -> std::path::PathBuf {
     folder
 }
 
+// The Rust library mod that `bridge` binds and `caller`, a C# mod, references.
+fn build_the_library_and_its_callers(root: &Path, data: &Path) {
+    let library = root.join("crates/vsferris-cli/tests/rockpool");
+    let built = Command::new(env!("CARGO_BIN_EXE_vsferris"))
+        .arg("build")
+        .arg(&library)
+        .status()
+        .expect("cannot run vsferris");
+    assert!(built.success(), "the library mod did not build");
+    let zip = "rockpool_0.1.0.zip";
+    std::fs::copy(
+        library.join("dist").join(zip),
+        root.join("crates/vsferris-cli/tests/bridge/libs").join(zip),
+    )
+    .expect("the library's zip");
+    let dll = std::path::absolute(library.join("target/vsferris/rockpool/out/rockpool.dll"))
+        .expect("a path");
+    common::build_csharp(
+        root,
+        "Caller",
+        "1.0.0",
+        &[("Library", &dll.display().to_string())],
+        &data.join("Mods"),
+    );
+}
+
 #[test]
 #[ignore = "needs a Vintage Story install"]
 fn mods_work_on_a_real_server() {
@@ -41,6 +67,7 @@ fn mods_work_on_a_real_server() {
         &root.join("crates/vsferris-cli/tests/bridge/libs"),
         "",
     );
+    build_the_library_and_its_callers(&root, &data);
     let hello = scaffold_a_mod(&root);
     let mut server = Command::new(env!("CARGO_BIN_EXE_vsferris"))
         .current_dir(&root)
@@ -88,10 +115,18 @@ fn mods_work_on_a_real_server() {
     };
 
     let mut finished = wait_for("SMOKE done", &mut log);
-    // Nothing has gone wrong on purpose yet.
+    let called =
+        log.iter().any(|line| line.contains("CALLER done")) || wait_for("CALLER done", &mut log);
+    // Nothing has gone wrong on purpose yet, but for the panic `caller` asks for.
     let errors: Vec<String> = log
         .iter()
-        .filter(|line| line.contains("[Server Error]"))
+        .filter(|line| {
+            line.contains("[Server Error]")
+                && !line.contains("[rockpool] panicked")
+                && !line.contains("[rockpool] pinch failed")
+                && !line.contains("[rockpool] a subscriber of CrabAdded threw")
+                && !line.contains("[bridge] RockpoolApi.Sink threw")
+        })
         .cloned()
         .collect();
     let refused = finished && wait_for("a background job cannot use the game", &mut log);
@@ -120,10 +155,18 @@ fn mods_work_on_a_real_server() {
     assert!(refused, "a background job was not kept away from the game");
     let failures: Vec<&String> = log
         .iter()
-        .filter(|line| line.contains("SMOKE FAIL") || line.contains("BRIDGE FAIL"))
+        .filter(|line| {
+            ["SMOKE FAIL", "BRIDGE FAIL", "CALLER FAIL"]
+                .iter()
+                .any(|failure| line.contains(failure))
+        })
         .collect();
     assert!(failures.is_empty(), "{failures:#?}");
+    assert!(called, "the C# caller never reported back");
     for expected in [
+        "CALLER ok: a panic is an exception",
+        "CALLER ok: an event carries objects",
+        "BRIDGE ok: a rust mod calls what another exports",
         "block behavior placed",
         "block behavior removed",
         "entity behavior spawn",

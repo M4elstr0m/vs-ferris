@@ -78,6 +78,13 @@ pub fn expand(
             continue;
         };
         let helper = take_attribute(method, "helper").is_some();
+        if let Some(export) = take_attribute(method, "export") {
+            errors.push(syn::Error::new_spanned(
+                export,
+                "`#[export]` belongs on a free function, not on a method of a class",
+            ));
+            continue;
+        }
         let hooked: Vec<(Kind, Attribute)> = Kind::ALL
             .into_iter()
             .flat_map(|kind| {

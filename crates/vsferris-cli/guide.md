@@ -387,6 +387,70 @@ database.open();
 
 A colour, a rectangle or another struct that is not a position or a vector is an object here, so the overload that takes numbers is often the handy one (`Gl::clear_color_with_red_green(r, g, b, a)`). OpenGL only answers on the client's main thread, as in C#.
 
+## Libraries for other mods
+
+A mod can offer functions and events to other mods, C# ones included. Mark a free function `#[vsferris::export]`:
+
+```rust,ignore
+thread_local! {
+    static CRABS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Puts a crab in the pool and says how many live there.
+#[vsferris::export]
+fn add_crab(name: &str) -> i32 {
+    CRABS.with_borrow_mut(|crabs| {
+        crabs.push(name.to_owned());
+        crabs.len() as i32
+    })
+}
+```
+
+The built DLL then has `public static int AddCrab(string name)`, with the doc comment, in a class named after the mod id. A C# mod references the DLL from your zip, names your mod under `dependencies`, and calls it:
+
+```csharp
+int living = VsFerris.rockpool.RockpoolApi.AddCrab("Ferris");
+```
+
+Numbers, `bool`, text, game objects and enums, positions and vectors, `Option`s of them and `Vec`s of numbers or text cross. A `Result`'s error, or a panic, reaches the caller as an `InvalidOperationException`. The `vsferris::exports` module has the table. Call from `StartServerSide`, `StartClientSide` or later.
+
+### Events
+
+An export is a call into your mod. For your mod to tell others that something happened, mark a struct `#[vsferris::event]` and `fire()` it:
+
+```rust,ignore
+/// A crab arrived in the pool.
+#[vsferris::event]
+struct CrabAdded {
+    name: String,
+    total: i32,
+}
+
+CrabAdded { name, total }.fire();
+```
+
+C# sees an ordinary event, and names the values as the fields:
+
+```csharp
+VsFerris.rockpool.RockpoolApi.CrabAdded += (name, total) => { /* .. */ };
+```
+
+Every subscriber runs before `fire` returns, and may call back into your mod, so let go of any `RefCell` borrow first. They only listen: they cannot change or cancel anything. Inside your own mod you need no event, just call a function.
+
+### From another Rust mod
+
+It puts your zip in its `libs/` and uses the same class:
+
+```rust,ignore
+use vsferris::mods::rockpool::vs_ferris::rockpool::RockpoolApi;
+
+RockpoolApi::add_crab("Corro");
+```
+
+It sees the C# signatures as it does any mod's, so a text that may be null arrives empty, and a position that may be null fails the call.
+
+Your `#[class]` types are public C# classes too, in `VsFerris.<modid>.Classes`: any mod's JSON can name them.
+
 ## Arrays
 
 Where C# fills an array you pass, pass it `&mut`: `Races::fill(&mut values)`. A shared one (`&values`, `&[1.0, 2.0]`) is only copied in.

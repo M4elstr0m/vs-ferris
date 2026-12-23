@@ -124,6 +124,12 @@ macro_rules! cs_class {
 #[macro_export]
 macro_rules! cs_enum {
     ($name:ident, $repr:ty, $cs:literal, [$(($value:expr, $member:literal)),*]) => {
+        impl $crate::exports::Argument for $name {
+            const CODE: [&'static str; 4] = ["", "", <$name as $crate::rt::Slot>::CODE, ""];
+        }
+        impl $crate::exports::Argument for ::core::option::Option<$name> {
+            const CODE: [&'static str; 4] = ["?", "", <$name as $crate::rt::Slot>::CODE, ""];
+        }
         impl ::core::fmt::Debug for $name {
             fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                 const NAMES: &[($repr, &str)] = &[$(($value, $member)),*];
@@ -191,6 +197,7 @@ macro_rules! cs_generic {
         }
         impl<$($parameter: $crate::rt::Value),+> $crate::rt::ObjectType for $name<$($parameter),+> {
             const CS_NAME: &'static str = $cs;
+            const GENERIC: bool = true;
             fn from_object(object: $crate::rt::Object) -> Self {
                 Self(
                     <$parent as $crate::rt::ObjectType>::from_object(object),

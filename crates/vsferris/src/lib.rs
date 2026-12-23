@@ -37,6 +37,8 @@
 //! | add an item, block, creature behavior or AI task | [`#[class(Base)]`](macro@class) on an `impl` |
 //! | implement a C# interface | [`#[implements(Interface)]`](macro@implements) |
 //! | talk between server and client | [`#[message]`](macro@message) and [`#[on_message]`](macro@on_message) |
+//! | let other mods, C# ones included, call you | [`#[export]`](macro@export), see [`exports`] |
+//! | tell other mods that something happened | [`#[event]`](macro@event), see [`exports`] |
 //! | show a dialog | [`#[screen]`](macro@screen), see [`screens`] |
 //! | keep state in the save | [`#[derive(Saved)]`](derive@Saved), see [`saved`] |
 //! | translate a text | [`t!`] |
@@ -104,6 +106,7 @@ pub mod collections;
 pub mod commands;
 mod conveniences;
 mod errors;
+pub mod exports;
 pub mod math;
 pub mod messages;
 #[cfg(feature = "survival")]
@@ -133,7 +136,8 @@ pub use saved::Saved;
 pub use screens::Screen;
 pub use task::background;
 pub use vsferris_macros::{
-    Saved, class, command, every, implements, message, on, on_message, screen, t, test,
+    Saved, class, command, event, every, export, implements, message, on, on_message, screen, t,
+    test,
 };
 
 // What the macros name, so that a mod depends on nothing else.

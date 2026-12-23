@@ -1,0 +1,17 @@
+# A library mod: the server test has a C# mod and `bridge` call what it exports.
+[package]
+name = "rockpool"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+vsferris = { path = "../../../vsferris" }
+
+[profile.release]
+panic = "abort"
+
+[workspace]
