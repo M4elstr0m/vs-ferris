@@ -2,6 +2,7 @@
 // Copyright (c) 2026 M4elstr0m
 
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Bindgen;
 
@@ -33,10 +34,35 @@ internal sealed partial class Emitter
         WriteModule(text, root);
         WriteDelegates(text);
         WriteLibraries(text);
+        WriteEventNames(text, "__ServerEvents", "ServerEventApi", "EventApi");
+        WriteEventNames(text, "__ClientEvents", "ClientEventApi", "EventApi");
         text.Append(macros);
         text.Append(baseCalls);
         File.WriteAllText(Path.Combine(output, "bindings.rs"), text.ToString());
     }
+
+    // What `#[on]` can name, for editors to complete: enum variants are offered nowhere else.
+    private void WriteEventNames(StringBuilder text, string name, params string[] sources)
+    {
+        var events = new SortedDictionary<string, (string Docs, string Handler)>(StringComparer.Ordinal);
+        foreach (var type in model.Types.Where(t => sources.Contains(t.Rust)))
+        {
+            foreach (Match found in Subscriber.Matches(code[type].ToString()))
+                events.TryAdd(found.Groups["name"].Value, (found.Groups["docs"].Value, found.Groups["handler"].Value));
+        }
+
+        text.Append("#[doc(hidden)]\n#[allow(non_camel_case_types)]\npub enum ").Append(name).Append(" {\n");
+        foreach (var (event_, (docs, handler)) in events)
+        {
+            var shown = Regex.Replace(handler, @"crate::(\w+::)*", "").Replace(" + 'static", "");
+            text.Append("    /// Handler: `").Append(shown).Append("`\n    ///\n").Append(docs).Append("    ").Append(event_).Append(",\n");
+        }
+        if (name == "__ServerEvents") text.Append("    /// The client's events, written `client::name`.\n    client,\n");
+        text.Append("}\n\n");
+    }
+
+    private static readonly Regex Subscriber = new(
+        @"(?<docs>(?:    ///.*\n)*)(?:    #\[.*\n)*    pub fn on_(?<name>\w+)\(&self, handler: (?<handler>.*)\) -> crate::rt::Subscription \{");
 
     // The list travels inside the compiled mod, so that the tool references the same files.
     private void WriteLibraries(StringBuilder text)

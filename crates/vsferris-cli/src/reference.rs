@@ -185,7 +185,7 @@ fn declared(line: &str, in_trait: bool) -> Option<Item> {
         .chars()
         .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '#')
         .collect();
-    (!name.is_empty()).then(|| Item {
+    (!name.is_empty() && !name.starts_with("__")).then(|| Item {
         name,
         signature: short(line.trim_end_matches([' ', '{', ';'])),
         ..Item::default()

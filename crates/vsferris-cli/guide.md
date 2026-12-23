@@ -12,7 +12,7 @@ vsferris test
 vsferris install
 ```
 
-`vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one (or the one given), keeps the files already there, and takes `--id` when the folder's name should not be the mod id. Both ask what to start with, showing each template's code (arrows or a number, then Enter), or take `--template`:
+`vsferris new <folder>` creates a folder; `vsferris init [folder]` sets up the current one (or the one given), keeps the files already there, and takes `--id` when the folder's name should not be the mod id. As `cargo new` does, both start a git repository unless the folder is already in one. Both ask what to start with, showing each template's code (arrows or a number, then Enter), or take `--template`:
 
 | Template | What it writes |
 |---|---|
@@ -68,6 +68,8 @@ fn heartbeat() {
 `t!("welcome", name)` is the text `welcome` of your mod's `assets/<modid>/lang/en.json`, with `{0}` filled in.
 
 ## Events
+
+In an editor with rust-analyzer, the names complete inside `#[vsferris::on(..)]`, and hovering one shows what it does and what the handler takes.
 
 `#[on(event)]` takes the name of one of `api.event()`'s events without its `on_`, such as `block_placed`, `entity_death` or `save_game_loaded`. It is a server event unless written `client::level_finalize`. The arguments are those the event gives, and a wrong list is a compile error that shows the right one.
 

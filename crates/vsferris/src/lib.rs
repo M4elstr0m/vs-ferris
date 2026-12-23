@@ -146,5 +146,6 @@ pub use vsferris_macros::{
 pub mod __private {
     pub use serde;
     pub use serde_json;
+    pub use crate::{__ClientEvents, __ServerEvents};
     pub use vsferris_macros::__override_call;
 }
