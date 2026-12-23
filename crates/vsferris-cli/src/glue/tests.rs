@@ -67,6 +67,7 @@ fn every_binding_compiles() {
         signatures: Vec::new(),
         exports: read("exports.txt"),
         libraries: Vec::new(),
+        api: String::new(),
     };
     let namespace = "VsFerris.everything";
     let glue = super::generate(&interface, namespace).expect("glue for every binding");
@@ -80,6 +81,7 @@ fn every_binding_compiles() {
             ("Glue.g.cs", glue),
         ],
         &[],
+        false,
         false,
     )
     .expect("the sources are written");

@@ -403,7 +403,8 @@ fn command(
         privilege,
     } = command;
     let like = format!("{}-cmd-desc", name.value());
-    let (description, watched) = crate::text::label(&description, "a command's description", &like)?;
+    let (description, watched) =
+        crate::text::label(&description, "a command's description", &like)?;
     let privilege = privilege.unwrap_or_else(|| LitStr::new("chat", Span::call_site()));
     let function = &signature.ident;
     let (state, call) = match owner {

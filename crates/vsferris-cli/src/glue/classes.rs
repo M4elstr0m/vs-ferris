@@ -123,7 +123,7 @@ impl Hook {
     /// The mod system holding the method, as a condition that also names it.
     fn system(&self) -> String {
         format!(
-            "if (api.ModLoader.GetModSystem<Rs_{}>() is IVsfObject {{ Instance: not 0 }} {})",
+            "if (api.ModLoader.GetModSystem<Classes.{}>() is IVsfObject {{ Instance: not 0 }} {})",
             self.class, self.export
         )
     }
@@ -176,11 +176,11 @@ fn automatic_system(
         let call = REGISTRIES
             .iter()
             .find(|(kind, _)| class.derives(kind))
-            .map(|(_, call)| format!("{call}(\"{name}\", typeof(Rs_{id}))"))
+            .map(|(_, call)| format!("{call}(\"{name}\", typeof(Classes.{id}))"))
             .or_else(|| {
                 class.derives(AI_TASK).then(|| {
                     format!(
-                        "global::Vintagestory.GameContent.AiTaskRegistry.Register<Rs_{id}>(\"{name}\")"
+                        "global::Vintagestory.GameContent.AiTaskRegistry.Register<Classes.{id}>(\"{name}\")"
                     )
                 })
             });
@@ -229,7 +229,7 @@ fn automatic_system(
         {
             let _ = write!(
                 server,
-                "        if (api.ModLoader.GetModSystem<Rs_{id}>() is IVsfObject {{ Instance: not 0 }} {save})\n            \
+                "        if (api.ModLoader.GetModSystem<Classes.{id}>() is IVsfObject {{ Instance: not 0 }} {save})\n            \
                  Vsf.Keep(api, \"{id}\",\n                \
                  tree => Vsf.Run(\"{id} save\", tree, slots => Vsf.Guest.{save}({save}.Instance, slots)),\n                \
                  tree => Vsf.Run(\"{id} load\", tree, slots => Vsf.Guest.{load}({save}.Instance, slots)));\n"
@@ -435,6 +435,7 @@ fn parse(exports: &[(String, &str)]) -> Result<BTreeMap<String, Class>> {
             || name.starts_with(TEST_PREFIX)
             || name.starts_with("e|")
             || name.starts_with("r|")
+            || name.starts_with("x|")
         {
             continue;
         }
@@ -492,6 +493,9 @@ fn parse(exports: &[(String, &str)]) -> Result<BTreeMap<String, Class>> {
 fn check(classes: &BTreeMap<String, Class>) -> Result<()> {
     let mut problems = String::new();
     for (id, class) in classes {
+        if reserved(id) {
+            let _ = writeln!(problems, "`{id}` is a name vs-ferris uses: rename the type");
+        }
         if class.base.is_none() {
             let _ = writeln!(
                 problems,
@@ -615,7 +619,7 @@ fn body(id: &str, method: &Override, parameters: &[Param], fallback: &str) -> St
         "{{\n{defaults}        if (instance != 0)\n        {{\n            lock (Vsf.Gate)\n            {{\n                \
          var call = Vsf.Begin({slots});\n                try\n                {{\n{writes}                        \
          Vsf.Guest.{}(instance, call.Slots);\n{reads}                        {returned}\n                }}\n                \
-         catch (Exception e)\n                {{\n                    Vsf.Fail(call, \"{id}.{}\", e);\n                }}\n                \
+         catch (global::System.Exception e)\n                {{\n                    Vsf.Fail(call, \"{id}.{}\", e);\n                }}\n                \
          finally\n                {{\n                    Vsf.End(call);\n                }}\n            }}\n        }}\n        \
          {fallback}\n        }}",
         method.export, method.member
@@ -784,16 +788,16 @@ fn constructor(id: &str, class: &Class) -> Result<String> {
         format!(" : base({passed})")
     };
     Ok(format!(
-        "    private readonly int instance;\n    [ThreadStatic] private static int pending;\n\n    \
-         int IVsfObject.Instance => instance;\n\n    public Rs_{id}({}){base}\n    {{\n        lock (Vsf.Gate)\n        {{\n            \
+        "    private readonly int instance;\n    [global::System.ThreadStatic] private static int pending;\n\n    \
+         int IVsfObject.Instance => instance;\n\n    public {id}({}){base}\n    {{\n        lock (Vsf.Gate)\n        {{\n            \
          // Rust made this object itself when a state is already waiting.\n            \
          if (pending != 0)\n            {{\n                instance = pending;\n                pending = 0;\n                \
          return;\n            }}\n            var call = Vsf.Begin({});\n            try\n            {{\n{writes}                \
-         instance = Vsf.Guest.{export}(call.Slots);\n            }}\n            catch (Exception e)\n            {{\n                \
+         instance = Vsf.Guest.{export}(call.Slots);\n            }}\n            catch (global::System.Exception e)\n            {{\n                \
          Vsf.Fail(call, \"new {id}\", e);\n            }}\n            finally\n            {{\n                Vsf.End(call);\n            \
-         }}\n        }}\n    }}\n\n    ~Rs_{id}()\n    {{\n        if (instance != 0) Vsf.QueueRelease(false, instance);\n    }}\n\n    \
+         }}\n        }}\n    }}\n\n    ~{id}()\n    {{\n        if (instance != 0) Vsf.QueueRelease(false, instance);\n    }}\n\n    \
          internal static object Construct(int state, int slots)\n    {{\n        pending = state;\n        try\n        {{\n            \
-         return new Rs_{id}({});\n        }}\n        finally\n        {{\n            pending = 0;\n        }}\n    }}\n\n",
+         return new {id}({});\n        }}\n        finally\n        {{\n            pending = 0;\n        }}\n    }}\n\n",
         declarations(parameters),
         at.max(1),
         reads.join(", "),
@@ -837,7 +841,23 @@ fn base_interface(index: usize, call: &BaseCall) -> BaseInterface {
     }
 }
 
-pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<String> {
+/// The C# of a mod's classes: the classes themselves, and what the host needs around them.
+pub struct Generated {
+    pub host: String,
+    pub own: String,
+}
+
+// Names the code around a mod's classes uses for itself.
+fn reserved(id: &str) -> bool {
+    matches!(
+        id,
+        "Vsf" | "IVsfObject" | "GuestModule" | "Delegates" | "Construct"
+    ) || id
+        .strip_prefix("IB")
+        .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()))
+}
+
+pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<Generated> {
     let classes = parse(exports)?;
     check(&classes)?;
     let repeated = hooks(exports, "r|")?;
@@ -848,6 +868,7 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
         .map(|(i, call)| base_interface(i, call))
         .collect();
     let mut source: String = interfaces.iter().map(|i| i.declaration.as_str()).collect();
+    let mut own = String::new();
     let mut types_by_id = String::new();
     let mut constructions = String::new();
 
@@ -947,13 +968,13 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
         }
 
         let _ = write!(
-            source,
-            "public unsafe class Rs_{id}{parents}\n{{\n{members}}}\n\n"
+            own,
+            "public unsafe class {id}{parents}\n{{\n{members}}}\n\n"
         );
-        let _ = writeln!(types_by_id, "        \"{id}\" => typeof(Rs_{id}),");
+        let _ = writeln!(types_by_id, "        \"{id}\" => typeof(Classes.{id}),");
         let _ = writeln!(
             constructions,
-            "        \"{id}\" => Rs_{id}.Construct(state, slots),"
+            "        \"{id}\" => Classes.{id}.Construct(state, slots),"
         );
     }
 
@@ -969,5 +990,5 @@ pub fn generate(exports: &[(String, &str)], base_calls: &[BaseCall]) -> Result<S
         &hooks(exports, "e|")?,
         &repeated,
     ));
-    Ok(source)
+    Ok(Generated { host: source, own })
 }

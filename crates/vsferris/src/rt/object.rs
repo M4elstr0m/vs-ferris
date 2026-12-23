@@ -119,6 +119,9 @@ impl fmt::Debug for Object {
 pub trait ObjectType: Sized {
     /// The C# name, as source code spells it.
     const CS_NAME: &'static str;
+    /// Whether the C# type takes type arguments, which `CS_NAME` leaves out.
+    #[doc(hidden)]
+    const GENERIC: bool = false;
     #[doc(hidden)]
     fn from_object(object: Object) -> Self;
     #[doc(hidden)]

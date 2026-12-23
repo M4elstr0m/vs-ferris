@@ -5,5 +5,5 @@
   "version": "0.1.0",
   "authors": ["vs-ferris"],
   "description": "Exercises bindings of another mod",
-  "dependencies": { "game": "1.22.0", "otherlib": "1.0.0" }
+  "dependencies": { "game": "1.22.0", "otherlib": "1.0.0", "rockpool": "0.1.0" }
 }

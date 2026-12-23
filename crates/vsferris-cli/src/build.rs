@@ -348,6 +348,8 @@ fn write_sources(work: &Path, id: &str, wasm: &[u8]) -> Result<()> {
             .exports
             .iter()
             .any(|name| glue::test_export(name).is_some()),
+        // C# mods that call this one see the doc comments of what it exports.
+        !interface.api.is_empty(),
     )
 }
 
@@ -358,6 +360,7 @@ pub(crate) fn write_project(
     mut sources: Vec<(&'static str, String)>,
     libraries: &[String],
     tests: bool,
+    documented: bool,
 ) -> Result<()> {
     fs::create_dir_all(work)?;
     let namespace = format!("VsFerris.{id}");
@@ -383,12 +386,17 @@ pub(crate) fn write_project(
     }
     write_if_changed(
         &work.join(format!("{id}.csproj")),
-        &project_file(id, libraries),
+        &project_file(id, libraries, documented),
     )
 }
 
 // Bindings may name any type the game ships with, so every assembly is referenced.
-fn project_file(id: &str, libraries: &[String]) -> String {
+fn project_file(id: &str, libraries: &[String], documented: bool) -> String {
+    let documentation = if documented {
+        "\n    <GenerateDocumentationFile>true</GenerateDocumentationFile>\n    <NoWarn>CS1591</NoWarn>"
+    } else {
+        ""
+    };
     let others: String = libraries.iter().map(|path| reference(path)).collect();
     // A library of the game's that a mod also binds is referenced once, as the mod's.
     let bound: String = libraries
@@ -407,7 +415,7 @@ fn project_file(id: &str, libraries: &[String]) -> String {
     <DebugType>none</DebugType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <MSBuildWarningsAsMessages>MSB3246;MSB3277;MSB3243</MSBuildWarningsAsMessages>
+    <MSBuildWarningsAsMessages>MSB3246;MSB3277;MSB3243</MSBuildWarningsAsMessages>{documentation}
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(VintageStory)/*.dll;$(VintageStory)/Lib/*.dll" Exclude="$(VintageStory)/Lib/CairoSharp.dll;$(VintageStory)/VintagestoryAPI.dll;$(VintageStory)/VintagestoryLib.dll{bound}">
@@ -503,6 +511,10 @@ fn package(zip_path: &Path, project: &Path, dll: &Path, id: &str) -> Result<()> 
     // The licence of the runtime inside the DLL asks that players can find its source.
     add("vsferris.txt", &notice)?;
     add(&format!("{id}.dll"), dll)?;
+    let documentation = dll.with_extension("xml");
+    if documentation.is_file() {
+        add(&format!("{id}.xml"), &documentation)?;
+    }
     let icon = project.join("modicon.png");
     if icon.is_file() {
         add("modicon.png", &icon)?;

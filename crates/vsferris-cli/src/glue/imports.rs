@@ -113,7 +113,7 @@ struct Argument {
     copy_back: Option<String>,
 }
 
-fn verbatim(name: &str) -> String {
+pub(super) fn verbatim(name: &str) -> String {
     const KEYWORDS: &[&str] = &[
         "abstract",
         "as",

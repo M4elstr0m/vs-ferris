@@ -23,7 +23,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 | Path | What |
 |---|---|
 | `crates/vsferris` | The API mod authors use; `bindgen/` generates most of it from the game |
-| `crates/vsferris-macros` | The attributes: `class`, `on`, `every`, `command`, `message`, `screen`, `Saved`, `t!` |
+| `crates/vsferris-macros` | The attributes: `class`, `on`, `every`, `command`, `message`, `screen`, `export`, `event`, `Saved`, `t!` |
 | `crates/vsferris-translate` | WebAssembly to C# |
 | `crates/vsferris-cli` | The `vsferris` command; `src/glue` writes each mod's C#, `host/` holds its runtime, `templates/` what `new` writes |
 | `crates/vsferris-cli/tests/features` | What needs no registration, tested inside the game |
@@ -36,6 +36,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 | `scripts/release.py` | `just release`: the packages and the GitHub release (ADR 0048) |
 | `site` | The website; its tutorials include `examples`, so keep their `ANCHOR` lines (ADR 0046) |
 | `crates/vsferris-cli/tests/otherlib`, `tests/bridge` | A C# mod and the Rust mod that binds it, run by `just smoke` |
+| `crates/vsferris-cli/tests/rockpool`, `tests/caller` | A Rust library mod and the C# mod that calls it, run by `just smoke` |
 | `crates/vsferris-cli/tests/update.rs` | `otherlib` as an updated game: names stay, `check` reports, run by `just smoke` |
 
 ## Changing the API

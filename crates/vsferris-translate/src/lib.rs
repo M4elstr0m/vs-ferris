@@ -30,6 +30,9 @@ pub const DESCRIBED_MODULE: &str = "cs";
 /// host also provides, so that a C# exception is logged instead of unwinding the guest.
 pub const RUNTIME_MODULE: &str = "rt";
 
+/// Imports from this module raise the mod's own events; each is named after its event.
+pub const EVENT_MODULE: &str = "ev";
+
 /// The member the host class must provide for the import at `index`.
 pub fn import_member(index: usize, module: &str, name: &str) -> String {
     if module == DESCRIBED_MODULE {
@@ -63,6 +66,8 @@ pub struct Interface {
     pub exports: Vec<String>,
     /// DLLs besides the game's that the module's C# must reference.
     pub libraries: Vec<String>,
+    /// The records of the functions other mods may call.
+    pub api: String,
 }
 
 /// The C# types of one imported function.
@@ -99,6 +104,7 @@ pub fn interface(wasm: &[u8]) -> Result<Interface> {
             .map(|(name, _)| (*name).to_owned())
             .collect(),
         libraries: module.libraries,
+        api: module.api,
     })
 }
 

@@ -6,6 +6,7 @@
 mod call;
 mod class;
 mod data;
+mod exports;
 mod hooks;
 mod relaxed;
 mod screen;
@@ -127,6 +128,63 @@ pub fn command(arguments: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro_attribute]
 pub fn on_message(arguments: TokenStream, item: TokenStream) -> TokenStream {
     hook(Kind::Message, arguments, item)
+}
+
+/// A function other mods can call, C# ones included: it becomes a `public static` method of the
+/// built mod.
+///
+/// ```ignore
+/// /// How many crabs live here.
+/// #[vsferris::export]
+/// fn crabs_near(position: BlockPos, radius: i32) -> i32 {
+///     // ..
+/// }
+/// ```
+///
+/// From C#, in a mod whose id is `rockpool`:
+/// `VsFerris.rockpool.RockpoolApi.CrabsNear(pos, 8)`. The `vsferris::exports` module says which
+/// types cross and how a caller sees an error.
+#[proc_macro_attribute]
+pub fn export(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let function = parse_macro_input!(item as ItemFn);
+    match exports::expand(arguments.into(), &function) {
+        Ok(export) => quote! { #function #export }.into(),
+        Err(error) => {
+            let error = error.to_compile_error();
+            quote! { #function #error }.into()
+        }
+    }
+}
+
+/// Something the mod announces and other mods subscribe to: a C# `event` of the built mod. Fire it
+/// with `fire()`.
+///
+/// ```ignore
+/// /// A crab arrived.
+/// #[vsferris::event]
+/// struct CrabAdded {
+///     name: String,
+///     total: i32,
+/// }
+///
+/// CrabAdded { name, total }.fire();
+/// ```
+///
+/// From C#, in a mod whose id is `rockpool`:
+/// `VsFerris.rockpool.RockpoolApi.CrabAdded += (name, total) => ..;`. The fields may hold what an
+/// exported function takes: see the `vsferris::exports` module. Subscribers only listen.
+///
+/// For the mod's own code to hear of something, call a function: this is for other mods.
+#[proc_macro_attribute]
+pub fn event(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let item = parse_macro_input!(item as ItemStruct);
+    match exports::event(arguments.into(), &item) {
+        Ok(event) => quote! { #item #event }.into(),
+        Err(error) => {
+            let error = error.to_compile_error();
+            quote! { #item #error }.into()
+        }
+    }
 }
 
 /// A struct that travels between server and clients, on a channel of its own.
