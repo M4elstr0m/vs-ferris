@@ -24,6 +24,7 @@ fmt-check:
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
     cargo clippy --target wasm32-wasip1 --package vsferris --package pincer --package smoke --package bench --package tour --package conch --package borrowck --package ferris --package bugtracker --package clientcheck --package features -- -D warnings
+    cargo check --target wasm32-wasip1 --package vsferris --no-default-features
 
 # Type check the tool for Windows and macOS (needs `rustup target add` for both)
 cross:
