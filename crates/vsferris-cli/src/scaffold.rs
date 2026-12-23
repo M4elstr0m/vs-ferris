@@ -186,10 +186,7 @@ fn ask(input: &mut impl BufRead, output: &mut impl Write) -> Result<Template> {
 /// `vsferris new`: a project in a folder that does not exist yet, named after its mod id.
 pub fn new(path: &Path, template: Option<Template>) -> Result<()> {
     let id = folder_name(path)?;
-    ensure!(
-        id == mod_id(&id),
-        "a mod id must be lowercase letters and digits, starting with a letter"
-    );
+    ensure_valid(&id)?;
     ensure!(!path.exists(), "{} already exists", path.display());
     write_project(path, &id, choose(template, &id)?)?;
     println!(
@@ -208,10 +205,7 @@ pub fn init(path: &Path, id: Option<&str>, template: Option<Template>) -> Result
         .with_context(|| format!("cannot open {}", path.display()))?;
     let id = match id {
         Some(id) => {
-            ensure!(
-                !id.is_empty() && id == mod_id(id),
-                "a mod id must be lowercase letters and digits, starting with a letter"
-            );
+            ensure_valid(id)?;
             id.to_owned()
         }
         None => mod_id(&folder_name(&folder)?),
@@ -237,6 +231,20 @@ fn folder_name(path: &Path) -> Result<String> {
         .and_then(|name| name.to_str())
         .map(str::to_owned)
         .context("give the folder a name")
+}
+
+fn ensure_valid(id: &str) -> Result<()> {
+    let suggestion = mod_id(id);
+    let advice = if suggestion.is_empty() {
+        String::new()
+    } else {
+        format!("; try `{suggestion}`")
+    };
+    ensure!(
+        !id.is_empty() && id == suggestion,
+        "a mod id must be lowercase letters and digits, starting with a letter{advice}"
+    );
+    Ok(())
 }
 
 // "My-Mod 2" becomes "mymod2".

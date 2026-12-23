@@ -50,8 +50,13 @@ struct ModInfo {
 
 fn mod_info(project: &Path) -> Result<ModInfo> {
     let path = project.join("modinfo.json");
-    let text = fs::read_to_string(&path)
-        .with_context(|| format!("{} is required in a mod project", path.display()))?;
+    let text = fs::read_to_string(&path).with_context(|| {
+        format!(
+            "{} is not a mod's folder, as it has no modinfo.json. Run this in one, name one, or \
+             make one with `vsferris new <id>`",
+            project.display()
+        )
+    })?;
     let json: Value = serde_json::from_str(&text).context("modinfo.json is not valid JSON")?;
     let field = |name: &str| {
         json.as_object()
@@ -96,6 +101,7 @@ pub enum Purpose {
 pub fn build(project: &Path, game: &Path, purpose: Purpose) -> Result<Built> {
     let project = std::path::absolute(project)?;
     let info = mod_info(&project)?;
+    let references = assets::check(&project.join("assets"))?;
     let shared = shared_target(&project);
     let (wasm, target_dir, now) = compile_reporting(&project, shared.as_deref(), purpose)?;
 
@@ -107,7 +113,14 @@ pub fn build(project: &Path, game: &Path, purpose: Purpose) -> Result<Built> {
     };
     let work = own.join(folder).join(&info.id);
     let wasm = fs::read(&wasm)?;
-    let tests = interface(&wasm)?
+    let exports = interface(&wasm)?;
+    assets::check_classes(
+        &references,
+        &glue::registered_names(&exports)?,
+        &project,
+        game,
+    )?;
+    let tests = exports
         .exports
         .iter()
         .filter_map(|name| glue::test_export(name).map(|(_, test)| test.to_owned()))
@@ -133,11 +146,18 @@ pub fn build(project: &Path, game: &Path, purpose: Purpose) -> Result<Built> {
 pub fn check(project: &Path) -> Result<String> {
     let project = std::path::absolute(project)?;
     let info = mod_info(&project)?;
-    assets::check(&project.join("assets"))?;
+    let references = assets::check(&project.join("assets"))?;
     let shared = shared_target(&project);
     // As a test build, so that the tests are checked too.
     let (wasm, _, _) = compile_reporting(&project, shared.as_deref(), Purpose::Test)?;
-    generate(&fs::read(&wasm)?, &info.id).with_context(|| format!("in {}", info.id))?;
+    let wasm = fs::read(&wasm)?;
+    generate(&wasm, &info.id).with_context(|| format!("in {}", info.id))?;
+    assets::check_classes(
+        &references,
+        &glue::registered_names(&interface(&wasm)?)?,
+        &project,
+        &crate::game::install_dir()?,
+    )?;
     Ok(info.id)
 }
 
