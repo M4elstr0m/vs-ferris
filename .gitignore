@@ -5,3 +5,5 @@ target/
 .claude/settings.local.json
 /dist/
 examples/*/dist/
+examples/*/vsferris.lock
+crates/vsferris-cli/tests/*/vsferris.lock

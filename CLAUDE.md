@@ -34,6 +34,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 | `examples/bench` | What calls cost |
 | `site` | The website; its tutorials include `examples`, so keep their `ANCHOR` lines (ADR 0046) |
 | `crates/vsferris-cli/tests/otherlib`, `tests/bridge` | A C# mod and the Rust mod that binds it, run by `just smoke` |
+| `crates/vsferris-cli/tests/update.rs` | `otherlib` as an updated game: names stay, `check` reports, run by `just smoke` |
 
 ## Changing the API
 
@@ -60,6 +61,6 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 - Survival assets are in the `game` domain (`game:entities/lore/drifter.json`).
 - Entity AI only runs near a player, so a test that expects it brings one in (`test.join`).
 - The server handles a player's packets in order, which test players rely on. A game update can change the protocol: `host/Players.cs` is then what breaks.
-- A game update changes the bindings; `just check` shows what broke.
+- A game update changes the bindings. `just names` records what it adds in `bindgen/names.txt` (read the diff), then `just check` shows what broke.
 - An entity type JSON needs `client.behaviors`, even an empty one, or the asset loader throws.
 - .NET optimises hot code late during server start-up; measure with `DOTNET_TC_CallCountingDelayMs=0` or wait.

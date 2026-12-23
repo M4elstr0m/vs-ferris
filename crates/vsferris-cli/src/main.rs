@@ -5,6 +5,7 @@
 
 mod assets;
 mod build;
+mod changes;
 mod doctor;
 mod game;
 mod glue;

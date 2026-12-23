@@ -14,7 +14,7 @@ use vsferris_translate::{Options, interface, translate};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-use crate::{assets, game, glue, update};
+use crate::{assets, changes, game, glue, update};
 
 /// Where a mod project keeps the DLLs or zips of other mods it wants bindings for.
 pub const LIBRARIES_FOLDER: &str = "libs";
@@ -97,7 +97,7 @@ pub fn build(project: &Path, game: &Path, purpose: Purpose) -> Result<Built> {
     let project = std::path::absolute(project)?;
     let info = mod_info(&project)?;
     let shared = shared_target(&project);
-    let (wasm, target_dir) = compile_rust(&project, shared.as_deref(), purpose)?;
+    let (wasm, target_dir, now) = compile_reporting(&project, shared.as_deref(), purpose)?;
 
     // The C# project is the mod's own even when the Rust build is shared.
     let own = shared.map_or(target_dir, |_| project.join("target"));
@@ -118,6 +118,10 @@ pub fn build(project: &Path, game: &Path, purpose: Purpose) -> Result<Built> {
     fs::create_dir_all(&output)?;
     let zip = output.join(format!("{}_{}.zip", info.id, info.version));
     package(&zip, &project, &dll, &info.id)?;
+    // A test build also uses what only its tests reach, which the next release would drop.
+    if let Some(now) = now.filter(|_| purpose == Purpose::Release) {
+        changes::record(&project, &interface(&wasm)?, &now)?;
+    }
     Ok(Built {
         zip,
         id: info.id,
@@ -132,7 +136,7 @@ pub fn check(project: &Path) -> Result<String> {
     assets::check(&project.join("assets"))?;
     let shared = shared_target(&project);
     // As a test build, so that the tests are checked too.
-    let (wasm, _) = compile_rust(&project, shared.as_deref(), Purpose::Test)?;
+    let (wasm, _, _) = compile_reporting(&project, shared.as_deref(), Purpose::Test)?;
     generate(&fs::read(&wasm)?, &info.id).with_context(|| format!("in {}", info.id))?;
     Ok(info.id)
 }
@@ -199,10 +203,28 @@ pub fn shared_target(project: &Path) -> Option<PathBuf> {
         .map(|cache| cache.join("target"))
 }
 
+// Compiles, then says what changed in the game since the last build: above all when the mod no
+// longer compiles.
+fn compile_reporting(
+    project: &Path,
+    shared: Option<&Path>,
+    purpose: Purpose,
+) -> Result<(PathBuf, PathBuf, Option<changes::Game>)> {
+    let mut members = None;
+    let compiled = compile_rust(project, shared, purpose, &mut members);
+    let now = members.and_then(|path| changes::Game::read(&path).ok());
+    if let Some(report) = now.as_ref().and_then(|now| changes::report(project, now)) {
+        eprintln!("\n{report}");
+    }
+    let (wasm, target_dir) = compiled?;
+    Ok((wasm, target_dir, now))
+}
+
 fn compile_rust(
     project: &Path,
     shared: Option<&Path>,
     purpose: Purpose,
+    members: &mut Option<PathBuf>,
 ) -> Result<(PathBuf, PathBuf)> {
     let manifest = project.join("Cargo.toml").canonicalize()?;
     if let Some(warning) = update::pin_warning(&fs::read_to_string(&manifest)?) {
@@ -247,6 +269,15 @@ fn compile_rust(
     let stdout = child.stdout.take().context("cargo gave no output")?;
     for line in BufReader::new(stdout).lines() {
         let message: Value = serde_json::from_str(&line?).unwrap_or_default();
+        // The API's build script leaves the list of what this game offers.
+        if message["reason"] == "build-script-executed"
+            && let Some(listed) = message["out_dir"]
+                .as_str()
+                .map(|out| Path::new(out).join("members.txt"))
+                .filter(|listed| listed.is_file())
+        {
+            *members = Some(listed);
+        }
         let of_this_mod = message["reason"] == "compiler-artifact"
             && message["manifest_path"]
                 .as_str()

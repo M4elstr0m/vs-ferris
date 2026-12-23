@@ -35,6 +35,10 @@ cross:
 test:
     cargo test --workspace
 
+# Record the names of new game signatures, so that later updates keep them (needs the game)
+names $VSFERRIS_RECORD_NAMES="1":
+    cargo test --package vsferris --test names
+
 # Build every binding and override the API offers, one at a time (needs the game, a few minutes)
 bindings:
     cargo test --package vsferris-cli --release -- --ignored every_ --test-threads=1
@@ -42,6 +46,7 @@ bindings:
 # Run the test mods on a real dedicated server (needs the game, a few minutes)
 smoke: examples-test
     cargo test --package vsferris-cli --test server -- --ignored --nocapture
+    cargo test --package vsferris-cli --test update -- --ignored
 
 # Run the example mods' own tests inside the game, headless
 examples-test:

@@ -18,38 +18,81 @@ internal sealed class Namer
 
     private readonly HashSet<string> used = new(Reserved);
     private readonly Dictionary<string, List<(string Name, string Type)>> primaries = new();
+    private readonly NameBook book;
+    private readonly string scope;
+    // Recorded names by signature, and which signature each name waits for.
+    private readonly Dictionary<string, string> known = new();
+    private readonly Dictionary<string, string> held = new();
+    private readonly HashSet<string> claimed = new();
 
-    public Namer()
+    // `live` are the signatures that still exist: a name waits for one of them, never for a
+    // signature that is gone, so what replaces it can take over.
+    public Namer(NameBook book, string scope, IReadOnlySet<string> live = null)
     {
+        this.book = book;
+        this.scope = scope;
+        Hold(book.Scope(scope), live);
     }
 
-    private Namer(Namer other)
+    private Namer(Namer other, string scope, IReadOnlySet<string> live)
+        : this(other.book, scope, live)
     {
         used = new HashSet<string>(other.used);
-        primaries = new Dictionary<string, List<(string Name, string Type)>>(other.primaries);
+        primaries = new Dictionary<string, List<(string, string)>>(other.primaries);
     }
 
-    public Namer Copy() => new(this);
+    // A class starts from the names its parent has taken.
+    public Namer Copy(string scope, IReadOnlySet<string> live) => new(this, scope, live);
+
+    // A parent leaves to its descendants the names they already have.
+    public void Hold(IReadOnlyDictionary<string, string> recorded, IReadOnlySet<string> live = null)
+    {
+        foreach (var (key, name) in recorded)
+        {
+            if (live != null && !live.Contains(key)) continue;
+            if (!held.ContainsKey(name) && known.TryAdd(key, name)) held[name] = key;
+        }
+    }
 
     public void Allow(string name) => used.Remove(name);
+    public bool Taken(string name) => used.Contains(name) || held.ContainsKey(name);
 
-    public bool Taken(string name) => used.Contains(name);
+    public string Claim(string key, string name, IReadOnlyList<(string Name, string Type)> parameters = null) =>
+        Named(key, name, parameters, () => Choose(name, parameters));
 
-    // The form of an overload that spells out its optional arguments is named after the short one.
-    public string ClaimFull(string stem, string shortName, IReadOnlyList<(string Name, string Type)> parameters,
+    public string ClaimFull(string key, string stem, string shortName, IReadOnlyList<(string Name, string Type)> parameters,
         IReadOnlyList<(string Name, string Type)> optional)
     {
-        var wanted = shortName == stem
-            ? stem + "_with"
+        // Named after its short form, so the two read as a pair: `at_by_name` and `at_by_name_and_yaw`.
+        var wanted = shortName == stem ? stem + "_with"
             : shortName + "_and_" + string.Join("_", Naming.Coordinates(optional.Select(p => p.Name).ToList()).Take(2));
-        return used.Add(wanted) ? wanted : Claim(stem + "_with", parameters);
+        return Named(key, wanted, parameters, () => Take(wanted) ? wanted : Choose(stem + "_with", parameters));
     }
 
-    public string Claim(string name, IReadOnlyList<(string Name, string Type)> parameters = null)
+    private string Named(string key, string wanted, IReadOnlyList<(string Name, string Type)> parameters, Func<string> choose)
+    {
+        // Two members with one signature, such as a hiding `new` one, are told apart by order.
+        var unique = key;
+        for (var index = 2; !claimed.Add(unique); index++) unique = key + "#" + index;
+        key = unique;
+        string chosen;
+        if (known.TryGetValue(key, out var recorded) && used.Add(recorded))
+        {
+            chosen = recorded;
+            if (chosen == wanted && parameters != null) primaries.TryAdd(wanted, parameters.ToList());
+        }
+        else chosen = choose();
+        book.Record(scope, key, chosen);
+        return chosen;
+    }
+
+    private bool Take(string name) => !held.ContainsKey(name) && used.Add(name);
+
+    private string Choose(string name, IReadOnlyList<(string Name, string Type)> parameters)
     {
         parameters ??= Array.Empty<(string, string)>();
         var candidate = Names.Identifier(name);
-        if (used.Add(candidate))
+        if (Take(candidate))
         {
             primaries[name] = parameters.ToList();
             return candidate;
@@ -68,25 +111,25 @@ internal sealed class Namer
         {
             var stem = name.EndsWith("_" + first, StringComparison.Ordinal) ? name[..^(first.Length + 1)] : name;
             var worded = stem + "_" + extra[0];
-            if (used.Add(worded)) return worded;
+            if (Take(worded)) return worded;
         }
         for (var words = 2; words <= 3; words++)
         {
-            if (extra.Count > 0 && used.Add(name + joint + string.Join("_", extra.Take(words))))
+            if (extra.Count > 0 && Take(name + joint + string.Join("_", extra.Take(words))))
                 return name + joint + string.Join("_", extra.Take(words));
         }
 
         var changed = parameters.Where((p, i) => i >= primary.Count || primary[i].Type != p.Type).Select(p => p.Type).Distinct().Take(3).ToList();
-        if (changed.Count > 0 && used.Add(name + "_" + string.Join("_", changed)))
+        if (changed.Count > 0 && Take(name + "_" + string.Join("_", changed)))
             return name + "_" + string.Join("_", changed);
 
         var all = parameters.Select(p => p.Type).ToList();
-        if (all.Count is > 0 and <= 3 && used.Add(name + "_" + string.Join("_", all)))
+        if (all.Count is > 0 and <= 3 && Take(name + "_" + string.Join("_", all)))
             return name + "_" + string.Join("_", all);
 
         for (var index = 2; ; index++)
         {
-            if (used.Add(name + "_" + index)) return name + "_" + index;
+            if (Take(name + "_" + index)) return name + "_" + index;
         }
     }
 }

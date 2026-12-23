@@ -83,9 +83,45 @@ pub fn subscription(value: Option<Object>) -> Subscription {
     Subscription::from_raw(value.expect("a subscription").release())
 }
 
+/// The host function behind every late-bound member. Each has an import of its own name, so that
+/// a compiled mod says which members it uses.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! invoke_import {
+    ($name:literal) => {{
+        let host = $crate::import!(
+            @"rt",
+            $name,
+            fn(
+                operation: i32,
+                type_name: u32,
+                type_length: u32,
+                member: u32,
+                member_length: u32,
+                signature: u32,
+                signature_length: u32,
+                types: u32,
+                type_count: u32,
+                target: u32,
+                values: u32,
+                count: u32,
+                outs: u32,
+            ) -> u32
+        );
+        move |operation, type_name, type_length, member, member_length, signature, signature_length,
+              types, type_count, target, values, count, outs| unsafe {
+            host(
+                operation, type_name, type_length, member, member_length, signature,
+                signature_length, types, type_count, target, values, count, outs,
+            )
+        }
+    }};
+}
+
 #[doc(hidden)]
 #[allow(clippy::too_many_arguments)]
 pub fn dynamic(
+    host: impl Fn(i32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32,
     operation: i32,
     type_name: &'static str,
     member: &'static str,
@@ -95,45 +131,25 @@ pub fn dynamic(
     values: &[u32],
     outs: &mut [u32],
 ) -> Option<Object> {
-    let host = rt_import!(
-        "invoke",
-        fn(
-            operation: i32,
-            type_name: u32,
-            type_length: u32,
-            member: u32,
-            member_length: u32,
-            signature: u32,
-            signature_length: u32,
-            types: u32,
-            type_count: u32,
-            target: u32,
-            values: u32,
-            count: u32,
-            outs: u32,
-        ) -> u32
-    );
     let type_name = str_parts(type_name);
     let member = str_parts(member);
     let signature = str_parts(signature);
     let types = str_array(types);
-    object(unsafe {
-        host(
-            operation,
-            type_name.0,
-            type_name.1,
-            member.0,
-            member.1,
-            signature.0,
-            signature.1,
-            types.ptr(),
-            types.len(),
-            target,
-            values.as_ptr() as usize as u32,
-            values.len() as u32,
-            outs.as_mut_ptr() as usize as u32,
-        )
-    })
+    object(host(
+        operation,
+        type_name.0,
+        type_name.1,
+        member.0,
+        member.1,
+        signature.0,
+        signature.1,
+        types.ptr(),
+        types.len(),
+        target,
+        values.as_ptr() as usize as u32,
+        values.len() as u32,
+        outs.as_mut_ptr() as usize as u32,
+    ))
 }
 
 /// A sequence passed where the game wants an array or a list: a slice, a `Vec`, or a C# [`List`].

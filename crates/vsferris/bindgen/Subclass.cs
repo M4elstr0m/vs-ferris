@@ -20,6 +20,7 @@ internal sealed partial class Emitter
     private readonly SortedSet<string> notDerivable = new(StringComparer.Ordinal);
     private readonly SortedSet<string> notOverridable = new(StringComparer.Ordinal);
     private int checkedClasses;
+    private readonly Dictionary<TypeDef, List<TypeDef>> below = new();
 
     private const char Entry = '\u001f';
     private const char Field = '\u001e';
@@ -44,7 +45,7 @@ internal sealed partial class Emitter
     {
         public TypeDef Type;
         public ClassInfo Parent;
-        public Namer Names = new();
+        public Namer Names;
         public List<Member> Introduced = new();
         // Every virtual slot inherited or introduced, with whether it is still abstract here.
         public Dictionary<string, (Member Member, bool Abstract, string Stub)> Slots = new();
@@ -61,7 +62,15 @@ internal sealed partial class Emitter
     {
         EmitObjectClass();
         var concrete = model.Types.Where(t => !t.External && !t.IsStatic && !t.IsStruct && !t.Clr.IsInterface)
-            .OrderBy(Depth).ThenBy(t => t.Path, StringComparer.Ordinal);
+            .OrderBy(Depth).ThenBy(t => t.Path, StringComparer.Ordinal).ToList();
+        foreach (var type in concrete)
+        {
+            for (var parent = type.Base; parent != null; parent = parent.Base)
+            {
+                if (!below.TryGetValue(parent, out var list)) below[parent] = list = new();
+                list.Add(type);
+            }
+        }
         foreach (var type in concrete) Guard("the subclass macro of " + type.Clr.FullName, () => EmitClass(type));
         foreach (var type in model.Types.Where(t => !t.External && t.Clr.IsInterface))
             Guard("the interface macro of " + type.Clr.FullName, () => EmitInterface(type));
@@ -76,7 +85,7 @@ internal sealed partial class Emitter
 
     private void EmitObjectClass()
     {
-        objectClass = new ClassInfo();
+        objectClass = new ClassInfo { Names = new Namer(book, ClassScope(typeof(object))) };
         var method = typeof(object).GetMethod("ToString");
         var member = new Member
         {
@@ -85,7 +94,7 @@ internal sealed partial class Emitter
             Name = "ToString",
             Key = Slot(method),
             Result = new Kind { Shape = Shape.Str, Clr = typeof(string) },
-            Rust = objectClass.Names.Claim("to_string"),
+            Rust = objectClass.Names.Claim("m:ToString()", "to_string"),
         };
         objectClass.Introduced.Add(member);
         objectClass.Slots[member.Key] = (member, false, null);
@@ -94,8 +103,8 @@ internal sealed partial class Emitter
         ClassArms(arms, typeof(object), Array.Empty<Param>(), "", "crate::rt::Object", new List<string>());
         Arm(arms, member);
         WriteMacro("Object", "", arms, "", new[] { member.Rust });
-        checks.Add("n|C0|global::System.Object|||");
-        checks.Add("o|C0" + Tail(member) + "|with_this");
+        Check("n|C0|global::System.Object|||", "Object");
+        Check("o|C0" + Tail(member) + "|with_this", "Object::" + member.Rust);
         CheckRust("Object", null, "global::System.Object", new() { member }, Array.Empty<Param>());
         checkedClasses = 1;
     }
@@ -123,7 +132,6 @@ internal sealed partial class Emitter
         var parent = type.Base;
         while (parent != null && !classes.ContainsKey(parent)) parent = parent.Base;
         info.Parent = parent == null ? objectClass : classes[parent];
-        info.Names = info.Parent.Names.Copy();
         foreach (var (key, value) in info.Parent.Slots) info.Slots[key] = value;
         classes[type] = info;
 
@@ -135,9 +143,12 @@ internal sealed partial class Emitter
         var introduced = new List<Member>();
         var concreted = new List<Member>();
         foreach (var level in levels) Collect(info, level, introduced, concreted);
+        info.Names = info.Parent.Names.Copy(ClassScope(type.Clr), introduced.Select(Key).ToHashSet());
+        foreach (var descendant in below.GetValueOrDefault(type) ?? new())
+            info.Names.Hold(book.Scope(ClassScope(descendant.Clr)));
         foreach (var member in introduced.OrderByDescending(m => m.Abstract).ThenBy(m => m.Parameters.Count))
         {
-            member.Rust ??= info.Names.Claim(Stem(member), Signature(member.Parameters));
+            member.Rust ??= info.Names.Claim(Key(member), Stem(member), Signature(member.Parameters));
         }
         info.Introduced = introduced.OrderBy(m => m.Rust, StringComparer.Ordinal).ToList();
 
@@ -345,8 +356,8 @@ internal sealed partial class Emitter
         members = members.Where(m => info.Slots.TryGetValue(m.Key, out var slot) && slot.Member == m)
             .GroupBy(m => m.Rust).Select(g => g.First()).ToList();
 
-        checks.Add($"n|{id}|{Names.CSharp(info.Type.Clr)}|{string.Join(",", parameters.Select(p => p.Code))}|{required}|{Ancestors(info.Type.Clr)}");
-        foreach (var member in members) checks.Add("o|" + id + Tail(member) + "|with_this");
+        Check($"n|{id}|{Names.CSharp(info.Type.Clr)}|{string.Join(",", parameters.Select(p => p.Code))}|{required}|{Ancestors(info.Type.Clr)}", info.Type.Rust);
+        foreach (var member in members) Check("o|" + id + Tail(member) + "|with_this", $"{info.Type.Rust}::{member.Rust}");
         CheckRust(info.Type.Rust, info.Type, Names.CSharp(info.Type.Clr), members, parameters);
     }
 
@@ -378,7 +389,6 @@ internal sealed partial class Emitter
     {
         var members = new List<Member>();
         var stubs = new List<string>();
-        var names = new Namer();
         var interfaces = new[] { type.Clr }.Concat(type.Clr.GetInterfaces().Where(Model.IsPublicType).OrderBy(i => i.FullName, StringComparer.Ordinal));
         foreach (var source in interfaces)
         {
@@ -421,8 +431,9 @@ internal sealed partial class Emitter
             }
         }
 
+        var names = new Namer(book, "interface:" + Keys.Scope(type.Clr), members.Select(Key).ToHashSet());
         foreach (var member in members.OrderBy(m => m.Parameters.Count))
-            member.Rust = names.Claim(Stem(member), Signature(member.Parameters));
+            member.Rust = names.Claim(Key(member), Stem(member), Signature(member.Parameters));
         members = members.OrderBy(m => m.Rust, StringComparer.Ordinal).ToList();
 
         var gate = type.Feature == null ? "" : $"#[cfg(feature = \"{type.Feature}\")]\n";
@@ -440,8 +451,8 @@ internal sealed partial class Emitter
 
         var id = "C" + checkedClasses++;
         checks.Add($"n|{id}|global::System.Object|||");
-        checks.Add($"i|{id}|{Names.CSharp(type.Clr)}|{string.Join(Entry, entries)}");
-        foreach (var member in members) checks.Add("o|" + id + Tail(member) + "|with_this");
+        Check($"i|{id}|{Names.CSharp(type.Clr)}|{string.Join(Entry, entries)}", type.Rust);
+        foreach (var member in members) Check("o|" + id + Tail(member) + "|with_this", $"{type.Rust}::{member.Rust}");
 
         checkRust.Append(gate).Append("#[derive(Default)]\nstruct Check").Append(type.Rust).Append(";\n");
         checkRust.Append(gate).Append("#[vsferris::class]\nimpl Check").Append(type.Rust).Append(" {}\n");
@@ -544,6 +555,11 @@ internal sealed partial class Emitter
     }
 
     private static string Macro(string type) => type.Replace("crate::", "$crate::");
+
+    private static string ClassScope(Type type) => "class:" + Keys.Scope(type);
+
+    private static string Key(Member member) =>
+        $"{member.Kind}:{member.Name}({string.Join(",", member.Parameters.Select(p => (p.ByRef || p.Out ? "&" : "") + p.Kind.Clr))})";
 
     private string Stem(Member member)
     {
@@ -678,6 +694,12 @@ internal sealed partial class Emitter
     private static string ResultType(Member member) =>
         member.Result.Shape == Shape.Void ? "" : " -> " + Returned(member);
 
+    private void Check(string export, string rust)
+    {
+        checks.Add(export);
+        Name(export, rust);
+    }
+
     private static string Tail(Member member)
     {
         var codes = string.Join(",", member.Parameters.Select(p => p.OverrideCode));
@@ -727,7 +749,7 @@ internal sealed partial class Emitter
         var resultType = Types.Owned(member.Result, Types.IsService(member.Result.Clr));
         var kind = member.Kind switch { "g" => "BG", "s" => "BS", "xg" => "BXG", "xs" => "BXS", _ => member.Name.EndsWith('>') ? "BX" : "B" };
         var spec = Spec(kind, type.Clr, member.Name, codes, member.Result.Code, member.Access);
-        Import(spec);
+        Import(spec, $"{type.Rust}::base().{member.Rust}");
         Doc(text, member.Doc, $"`base.{member.Name}`.", "    ");
         text.Append("    #[inline]\n    pub fn ").Append(member.Rust).Append('(').Append(string.Join(", ", arguments)).Append(')')
             .Append(member.Result.Shape == Shape.Void ? "" : " -> " + resultType).Append(" {\n");

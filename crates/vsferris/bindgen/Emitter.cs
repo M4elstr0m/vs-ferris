@@ -21,12 +21,15 @@ internal sealed partial class Emitter
     // Every delegate type the API takes, by its C# name, with the feature that reaches it.
     private readonly SortedDictionary<string, (Kind Kind, string Feature)> delegates = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> delegateNames = new(StringComparer.Ordinal);
-    private readonly Namer delegateNamer = new();
+    private readonly NameBook book;
+    private readonly Namer delegateNamer;
 
-    public Emitter(Model model, string output)
+    public Emitter(Model model, string output, NameBook book)
     {
         this.model = model;
         this.output = output;
+        this.book = book;
+        delegateNamer = new Namer(book, "delegates");
     }
 
     private Family family;
@@ -43,6 +46,8 @@ internal sealed partial class Emitter
         WriteBindings();
         WriteCheck();
         WriteReport();
+        WriteMembers();
+        book.Save(Path.Combine(output, "names.txt"));
     }
 
     private void Guard(string what, Action emit)
@@ -112,7 +117,11 @@ internal sealed partial class Emitter
         text.Append(indent).Append("#[doc(alias = \"").Append(game).Append("\")]\n");
     }
 
-    private void Import(string spec) => imports.Add(spec);
+    private void Import(string spec, string rust, string obsolete = null)
+    {
+        imports.Add(spec);
+        Name(spec, rust, obsolete);
+    }
 
     private static string SpecFlags(bool hidden, bool onStruct) => (hidden ? "!" : "") + (onStruct ? "%" : "");
 
@@ -150,10 +159,11 @@ internal sealed partial class Emitter
         }
 
         var body = new StringBuilder();
-        var namer = new Namer();
         var sources = new List<Type> { type.Clr };
         if (type.Clr.IsInterface) sources.AddRange(FlattenedInterfaces(type));
         sources.AddRange(GenericBases(type));
+        var namer = new Namer(book, Keys.Scope(type.Clr),
+            Keys.Live(sources, type.Clr, extensions.GetValueOrDefault(type)));
 
         if (!type.IsStatic && !type.Clr.IsInterface && !type.Clr.IsAbstract) EmitConstructors(type, body, namer);
         foreach (var source in sources)
@@ -276,6 +286,7 @@ internal sealed partial class Emitter
         public string Overload;
         public string Doc;
         public bool Deprecated;
+        public string Obsolete;
     }
 
     private void EmitCall(TypeDef type, Call call, StringBuilder body)
@@ -331,7 +342,7 @@ internal sealed partial class Emitter
         var resultType = Types.Owned(call.Result, call.ResultRequired || call.Result.Shape is Shape.List or Shape.Map or Shape.Set);
         var spec = Spec(call.Kind, call.Declaring, call.Member, codes, call.Result.Code,
             call.Flags + (call.Generics.Length > 0 ? "|" + string.Join(";", call.Generics.Select(g => g.Name)) + "|" + call.Overload : ""));
-        Import(spec);
+        Import(spec, $"{type.Rust}::{call.Name}", call.Obsolete);
 
         var returns = new List<string>();
         if (call.Result.Shape != Shape.Void) returns.Add(resultType);
@@ -400,10 +411,12 @@ internal sealed partial class Emitter
                     Result = new Kind { Shape = Shape.Object, Clr = type.Clr, Def = type },
                     ResultRequired = true,
                     Name = shortName = variant.Suffix.Length == 0
-                        ? namer.Claim("new", Signature(variant.Parameters))
-                        : namer.ClaimFull("new", shortName, Signature(variant.Parameters), Optional(parameters)),
+                        ? namer.Claim(Keys.Method(constructor, variant.Parameters.Count, type.Clr), "new", Signature(variant.Parameters))
+                        : namer.ClaimFull(Keys.Method(constructor, variant.Parameters.Count, type.Clr), "new", shortName,
+                            Signature(variant.Parameters), Optional(parameters)),
                     Doc = type.Docs.Member(constructor),
                     Deprecated = Model.IsDeprecated(constructor),
+                    Obsolete = Model.ObsoleteMessage(constructor),
                 }, body);
             }
             Count(type.Clr, true);
@@ -454,7 +467,7 @@ internal sealed partial class Emitter
                 Skip(field, "constant of an unsupported type");
                 continue;
             }
-            var name = namer.Claim(Naming.Member(field.Name)).ToUpperInvariant().Replace("R#", "");
+            var name = namer.Claim(Keys.Constant(field, type.Clr), Naming.Member(field.Name)).ToUpperInvariant().Replace("R#", "");
             Doc(body, type.Docs.Member(field), $"`{source.Name}.{field.Name}`.", "    ");
             body.Append("    pub const ").Append(name).Append(": ").Append(rust).Append(" = ").Append(literal).Append(";\n\n");
             Count(source, true);
@@ -561,9 +574,10 @@ internal sealed partial class Emitter
                     Parameters = parameters,
                     Result = kind,
                     ResultRequired = Types.PresentInReturns(property.PropertyType, source, "", property.Name),
-                    Name = namer.Claim(indexed ? "get_at" : stem, Signature(parameters)),
+                    Name = namer.Claim(Keys.Get(property, type.Clr), indexed ? "get_at" : stem, Signature(parameters)),
                     Doc = type.Docs.Member(property),
                     Deprecated = Model.IsDeprecated(property),
+                    Obsolete = Model.ObsoleteMessage(property),
                 }, body);
             }
             if (setter == null) continue;
@@ -577,9 +591,10 @@ internal sealed partial class Emitter
                 Instance = !isStatic,
                 Parameters = given,
                 Result = new Kind { Shape = Shape.Void, Clr = typeof(void) },
-                Name = namer.Claim("set_" + stem, Signature(given)),
+                Name = namer.Claim(Keys.Set(property, type.Clr), "set_" + stem, Signature(given)),
                 Doc = type.Docs.Member(property),
                 Deprecated = Model.IsDeprecated(property),
+                Obsolete = Model.ObsoleteMessage(property),
             }, body);
         }
     }
@@ -620,9 +635,10 @@ internal sealed partial class Emitter
                 Instance = !field.IsStatic,
                 Result = kind.Shape == Shape.Delegate ? new Kind { Shape = Shape.Object, Clr = field.FieldType } : kind,
                 ResultRequired = Types.PresentInReturns(field.FieldType, source, "", field.Name),
-                Name = namer.Claim(stem),
+                Name = namer.Claim(Keys.Get(field, type.Clr), stem),
                 Doc = type.Docs.Member(field),
                 Deprecated = Model.IsDeprecated(field),
+                Obsolete = Model.ObsoleteMessage(field),
             }, body);
 
             if (!writable) continue;
@@ -636,13 +652,14 @@ internal sealed partial class Emitter
                 Instance = !field.IsStatic,
                 Parameters = given,
                 Result = new Kind { Shape = Shape.Void, Clr = typeof(void) },
-                Name = namer.Claim("set_" + stem, Signature(given)),
+                Name = namer.Claim(Keys.Set(field, type.Clr), "set_" + stem, Signature(given)),
                 Doc = type.Docs.Member(field),
                 Deprecated = Model.IsDeprecated(field),
+                Obsolete = Model.ObsoleteMessage(field),
             }, body);
 
             if (kind.Shape == Shape.Delegate && !hidden)
-                EmitSubscription(type, source, field.Name, kind, field.IsStatic, namer.Claim("add_" + stem), type.Docs.Member(field), body);
+                EmitSubscription(type, source, field.Name, kind, field.IsStatic, namer.Claim(Keys.Event(field, type.Clr), "add_" + stem), type.Docs.Member(field), body);
         }
     }
 
@@ -661,14 +678,14 @@ internal sealed partial class Emitter
             Count(source, true);
             var stem = Naming.Event(source, handled.Name);
             if (!stem.StartsWith("on_", StringComparison.Ordinal)) stem = "on_" + stem;
-            EmitSubscription(type, source, handled.Name, kind, add.IsStatic, namer.Claim(stem), type.Docs.Member(handled), body);
+            EmitSubscription(type, source, handled.Name, kind, add.IsStatic, namer.Claim(Keys.Event(handled, type.Clr), stem), type.Docs.Member(handled), body);
         }
     }
 
     private void EmitSubscription(TypeDef type, Type source, string member, Kind kind, bool isStatic, string name, string doc, StringBuilder body)
     {
         var spec = Spec(isStatic ? "a" : "A", source, member, new[] { kind.Code }, "o{global::System.Object}", SpecFlags(false, type.IsStruct));
-        Import(spec);
+        Import(spec, $"{type.Rust}::{name}");
         Doc(body, doc, $"Subscribes to `{source.Name}.{member}`.", "    ");
         Alias(body, name, member);
         body.Append("    #[inline]\n    pub fn ").Append(name).Append('(').Append(isStatic ? "" : "&self, ")
@@ -751,9 +768,12 @@ internal sealed partial class Emitter
         // An array overload already serves the same calls.
         if (spans && siblings != null && siblings.Any(other => other != method && SameButSpans(method, other))) return;
         var shortName = stem;
+        // An extension's first parameter is `self`, which its variants no longer list.
+        var self = extension ? 1 : 0;
         foreach (var variant in Variants(method, parameters.ToList(), siblings?.Where(s => s.Name == method.Name) ?? Enumerable.Empty<MethodBase>()))
         {
             var full = variant.Suffix.Length > 0;
+            var key = Keys.Method(method, variant.Parameters.Count + self, type.Clr);
             EmitCall(type, new Call
             {
                 Kind = extension ? "S" : generics.Length > 0 ? (method.IsStatic ? "x" : "X") : method.IsStatic ? "S" : "M",
@@ -768,12 +788,13 @@ internal sealed partial class Emitter
                 ResultRequired = Types.PresentInReturns(method.ReturnType, type.Clr, method.Name)
                     && !(method.Name == "GetBlock" && method.GetParameters().Any(p => p.ParameterType.Name == "AssetLocation")),
                 Name = shortName = full && generics.Length == 0
-                    ? namer.ClaimFull(stem, shortName, Signature(variant.Parameters), Optional(parameters))
-                    : namer.Claim(stem + variant.Suffix + (generics.Length > 0 && namer.Taken(stem + variant.Suffix) ? "_as" : ""), Signature(variant.Parameters)),
+                    ? namer.ClaimFull(key, stem, shortName, Signature(variant.Parameters), Optional(parameters))
+                    : namer.Claim(key, stem + variant.Suffix + (generics.Length > 0 && namer.Taken(stem + variant.Suffix) ? "_as" : ""), Signature(variant.Parameters)),
                 Generics = generics,
                 Overload = string.Join(",", method.GetParameters().Select(p => p.ParameterType.Name)),
                 Doc = type.Docs.Member(method),
                 Deprecated = Model.IsDeprecated(method),
+                Obsolete = Model.ObsoleteMessage(method),
             }, body);
         }
     }
@@ -808,7 +829,7 @@ internal sealed partial class Emitter
         if (!delegates.TryGetValue(key, out var known) || !Model.Implies(feature, known.Feature))
             delegates[key] = (kind, feature);
         if (!delegateNames.TryGetValue(key, out var name))
-            delegateNames[key] = name = delegateNamer.Claim(Stem(kind.Clr));
+            delegateNames[key] = name = delegateNamer.Claim(key, Stem(kind.Clr));
         return name;
 
         static string Stem(Type type) => type.IsGenericType
@@ -824,7 +845,7 @@ internal sealed partial class Emitter
         {
             var name = delegateNames[cs];
             var spec = $"D|{cs}|create|{kind.Code}|o{{{cs}}}|";
-            Import(spec);
+            Import(spec, "delegates::" + name);
             if (feature != null) text.Append($"    #[cfg(feature = \"{feature}\")]\n");
             text.Append($"    /// The C# `{kind.Clr.Name.Split('`')[0]}` running `handler`.\n");
             text.Append("    #[inline]\n    pub fn ").Append(name).Append("(handler: ").Append(ClosureBound(kind)).Append(") -> crate::rt::Object {\n");

@@ -49,4 +49,6 @@ Each record has: status, date, context, decision, consequences.
 | [0041](0041-the-reference-from-a-terminal.md) | The reference is searched from a terminal, and new mods say how |
 | [0042](0042-the-template-is-picked-in-ratatui.md) | The template is picked in a ratatui picker |
 | [0043](0043-a-mod-is-pinned-to-the-tools-api.md) | A mod is pinned to the API its tool was built with |
+| [0044](0044-names-are-recorded.md) | Rust names are recorded, so that a game update cannot move them |
+| [0045](0045-what-an-update-broke.md) | The tool says what a game update broke |
 | [0046](0046-the-website-is-a-book-and-a-reference.md) | The website is a book with the API reference beside it |
