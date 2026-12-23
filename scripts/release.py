@@ -221,7 +221,9 @@ The Windows and macOS builds are cross-compiled on Linux and have **never been r
 
 ##
 
-{compare}Do not hesitate to reach me, using the links on [my profile](https://github.com/M4elstr0m/)
+{compare}Please refer to the [README]({link}#readme) for requirements and further information.
+
+Do not hesitate to reach me, by creating an [issue]({link}/issues) or a [discussion]({link}/discussions) on this repository.
 """
 
 
