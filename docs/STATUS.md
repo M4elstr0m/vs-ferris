@@ -64,6 +64,14 @@ About half of the main API's items have a description, because the game document
 
 Next by hand: `vsferris play examples/pincer --world trial`, run `/giveitem pincer:pincer-dull`, hold it, and spawn a drifter nearby. For screens, `vsferris play examples/bugtracker --world trial` and press `J`.
 
+## First-use traps (found by trying them, 2026-12-23)
+
+- An override with a parameter left out gives two compiler errors that do not show the right signature clearly.
+- Without `#[vsferris::class(..)]`, or with an override name far from any of the game's, there are only unused warnings and `check` says the mod is fine; a test then times out.
+- `check` does not compare the class names in JSON with the mod's classes, or `t!` keys with the language file.
+- `vsferris test <folder>` takes the folder for a test name; `check` and `build` take a folder there.
+- "modinfo.json is required" does not say to run `init` or change folder; `new My-Mod` does not suggest `mymod`.
+
 ## Known limits
 
 - One lock per mod: calls from several game threads are serialised.
