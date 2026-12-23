@@ -76,7 +76,7 @@ Next by hand: `vsferris play examples/pincer --world trial`, run `/giveitem pinc
 - Some overload names are long.
 - The first build of the API takes about a minute; `engine` adds more and is off by default.
 - A mod made by a tool installed from this checkout depends on it by path; by `cargo install --git`, on the repository at the commit the tool was built from.
-- A daily update check and `vsferris upgrade` follow GitHub releases tagged `vX.Y.Z` (ADR 0038). There is no release yet. To make one, set the workspace version first, then tag that commit. The install that `upgrade` runs has never been run.
+- A daily update check and `vsferris upgrade` follow GitHub releases tagged `vX.Y.Z` (ADR 0038). There is no release yet. To make one, set the workspace version first (the path dependencies name it too), then tag that commit. Rehearsed on 2026-12-23 with two throwaway releases, since deleted: install from a tag, the notice, `upgrade` into a `--root` install and the pin warning all worked, on Linux only.
 - Test players send no movement or mining progress, run no client code, and depend on the game's protocol.
 - Licensed MPL 2.0 (ADR 0024). Nothing is published to crates.io.
 
