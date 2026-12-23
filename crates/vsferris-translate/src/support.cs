@@ -9,6 +9,7 @@
 
     private static Exception Trap(string reason) => new WasmTrapException(reason);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void Enter()
     {
         if (++depth > MaxCallDepth) throw Trap("call stack exhausted");
@@ -17,19 +18,41 @@
     private static int Address(int baseAddress, uint offset) =>
         checked((int)((ulong)unchecked((uint)baseAddress) + offset));
 
+    // Every machine the game runs on is little endian, as WebAssembly is, so a value is read
+    // straight from the bytes once it is known to lie within them.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private ref byte Cell(int a, int size)
+    {
+        var bytes = memory;
+        if ((uint)a > (long)bytes.Length - size) OutOfBounds();
+        return ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(bytes), (nint)(uint)a);
+    }
+
+    private static void OutOfBounds() => throw Trap("out of bounds memory access");
+
     private byte Load8(int a) => memory[a];
-    private short LoadI16(int a) => BinaryPrimitives.ReadInt16LittleEndian(memory.AsSpan(a, 2));
-    private int LoadI32(int a) => BinaryPrimitives.ReadInt32LittleEndian(memory.AsSpan(a, 4));
-    private long LoadI64(int a) => BinaryPrimitives.ReadInt64LittleEndian(memory.AsSpan(a, 8));
-    private float LoadF32(int a) => BinaryPrimitives.ReadSingleLittleEndian(memory.AsSpan(a, 4));
-    private double LoadF64(int a) => BinaryPrimitives.ReadDoubleLittleEndian(memory.AsSpan(a, 8));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private short LoadI16(int a) => Unsafe.ReadUnaligned<short>(ref Cell(a, 2));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private int LoadI32(int a) => Unsafe.ReadUnaligned<int>(ref Cell(a, 4));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private long LoadI64(int a) => Unsafe.ReadUnaligned<long>(ref Cell(a, 8));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private float LoadF32(int a) => Unsafe.ReadUnaligned<float>(ref Cell(a, 4));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private double LoadF64(int a) => Unsafe.ReadUnaligned<double>(ref Cell(a, 8));
 
     private void Store8(int a, byte v) => memory[a] = v;
-    private void StoreI16(int a, short v) => BinaryPrimitives.WriteInt16LittleEndian(memory.AsSpan(a, 2), v);
-    private void StoreI32(int a, int v) => BinaryPrimitives.WriteInt32LittleEndian(memory.AsSpan(a, 4), v);
-    private void StoreI64(int a, long v) => BinaryPrimitives.WriteInt64LittleEndian(memory.AsSpan(a, 8), v);
-    private void StoreF32(int a, float v) => BinaryPrimitives.WriteSingleLittleEndian(memory.AsSpan(a, 4), v);
-    private void StoreF64(int a, double v) => BinaryPrimitives.WriteDoubleLittleEndian(memory.AsSpan(a, 8), v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void StoreI16(int a, short v) => Unsafe.WriteUnaligned(ref Cell(a, 2), v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void StoreI32(int a, int v) => Unsafe.WriteUnaligned(ref Cell(a, 4), v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void StoreI64(int a, long v) => Unsafe.WriteUnaligned(ref Cell(a, 8), v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void StoreF32(int a, float v) => Unsafe.WriteUnaligned(ref Cell(a, 4), v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void StoreF64(int a, double v) => Unsafe.WriteUnaligned(ref Cell(a, 8), v);
 
     private int MemorySize() => memory.Length / PageSize;
 

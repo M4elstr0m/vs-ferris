@@ -11,6 +11,10 @@ use std::ops::Deref;
 use crate::rt::{Arg, ArgValue, Is, Object, ObjectType, OptionSlot, rt_import, str_parts};
 
 const WIDEST: usize = 5;
+// How many elements an iterator asks for at once: crossing into the game costs far more than
+// one element more. The first request is small, for a loop that stops early.
+const FIRST_READ: usize = 2;
+const READ: usize = 8;
 
 fn code<T: OptionSlot>() -> (u32, u32) {
     str_parts(T::CODE)
@@ -208,8 +212,34 @@ impl<T: OptionSlot> List<T> {
     }
 
     /// The elements in order, skipping `null` ones.
+    ///
+    /// They are read a few at a time, so a change made to the list during the loop may not be
+    /// seen by it.
     pub fn iter(&self) -> Iter<T, &Self> {
         Iter::new(self)
+    }
+
+    fn read(&self, start: usize, ready: &mut [Option<T>]) {
+        let host = rt_import!(
+            "list_read",
+            fn(list: u32, start: i32, count: i32, code: u32, length: u32, slots: u32)
+        );
+        let code = code::<T>();
+        let mut slots = [[0; WIDEST]; READ];
+        // SAFETY: the host writes `ready.len()` elements, which is at most `READ`.
+        unsafe {
+            host(
+                self.0.handle(),
+                start as i32,
+                ready.len() as i32,
+                code.0,
+                code.1,
+                slots.as_mut_ptr() as usize as u32,
+            )
+        };
+        for (item, slots) in ready.iter_mut().zip(&slots) {
+            *item = loaded(slots);
+        }
     }
 
     /// A copy of the elements, skipping `null` ones.
@@ -223,7 +253,10 @@ pub struct Iter<T, L> {
     list: L,
     index: usize,
     length: usize,
-    items: PhantomData<T>,
+    ready: [Option<T>; READ],
+    // Which of `ready` comes next, and how many of them were read.
+    next: usize,
+    filled: usize,
 }
 
 impl<T: OptionSlot, L: Borrow<List<T>>> Iter<T, L> {
@@ -233,7 +266,9 @@ impl<T: OptionSlot, L: Borrow<List<T>>> Iter<T, L> {
             list,
             index: 0,
             length,
-            items: PhantomData,
+            ready: std::array::from_fn(|_| None),
+            next: 0,
+            filled: 0,
         }
     }
 }
@@ -242,17 +277,28 @@ impl<T: OptionSlot, L: Borrow<List<T>>> Iterator for Iter<T, L> {
     type Item = T;
 
     fn next(&mut self) -> Option<T> {
-        while self.index < self.length {
-            self.index += 1;
-            if let Some(item) = self.list.borrow().get(self.index - 1) {
-                return Some(item);
+        loop {
+            while self.next < self.filled {
+                self.next += 1;
+                if let Some(item) = self.ready[self.next - 1].take() {
+                    return Some(item);
+                }
             }
+            if self.index >= self.length {
+                return None;
+            }
+            let most = if self.index == 0 { FIRST_READ } else { READ };
+            self.filled = most.min(self.length - self.index);
+            self.next = 0;
+            self.list
+                .borrow()
+                .read(self.index, &mut self.ready[..self.filled]);
+            self.index += self.filled;
         }
-        None
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        (0, Some(self.length - self.index))
+        (0, Some(self.length - self.index + self.filled - self.next))
     }
 }
 

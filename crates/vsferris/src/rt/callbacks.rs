@@ -14,7 +14,7 @@ struct Slab<T> {
     free: Vec<usize>,
 }
 
-impl<T: Clone> Slab<T> {
+impl<T> Slab<T> {
     const fn new() -> Self {
         Self {
             items: Vec::new(),
@@ -36,8 +36,8 @@ impl<T: Clone> Slab<T> {
         index as u32 + 1
     }
 
-    fn get(&self, id: u32) -> Option<T> {
-        self.items.get((id as usize).checked_sub(1)?)?.clone()
+    fn get(&self, id: u32) -> Option<&T> {
+        self.items.get((id as usize).checked_sub(1)?)?.as_ref()
     }
 
     fn remove(&mut self, id: u32) -> Option<T> {
@@ -53,13 +53,11 @@ impl<T: Clone> Slab<T> {
 type Instance = Rc<dyn Any>;
 
 // An object of a `#[class]`, with its type beside it so that a call need not ask the object.
-#[derive(Clone)]
 struct Held {
     class: TypeId,
     state: Instance,
 }
 
-#[derive(Clone)]
 struct Closure {
     run: Rc<dyn Fn(*mut u64)>,
     owner: Option<Instance>,
@@ -117,21 +115,22 @@ pub fn instantiate<T: RustClass, B: ObjectType>(state: T, id: &str, slots: &[u64
     super::required(handle, T::ID)
 }
 
-fn held(instance: u32) -> Option<Held> {
-    INSTANCES.with_borrow(|instances| instances.get(instance))
-}
+// The host releases objects and closures only between calls, never while one runs, so what the
+// tables hold stays alive for the length of a call without counting it again.
 
 #[doc(hidden)]
 pub fn invoke<T: 'static>(instance: u32, method: impl FnOnce(&T)) {
-    let held = held(instance).expect("the object was released");
-    assert!(
-        held.class == TypeId::of::<T>(),
-        "the object is not a {}",
-        type_name::<T>()
-    );
-    let pointer = Rc::as_ptr(&held.state);
+    let pointer = INSTANCES.with_borrow(|instances| {
+        let held = instances.get(instance).expect("the object was released");
+        assert!(
+            held.class == TypeId::of::<T>(),
+            "the object is not a {}",
+            type_name::<T>()
+        );
+        Rc::as_ptr(&held.state)
+    });
     let previous = CURRENT.replace(Some(pointer));
-    // SAFETY: the object is a `T`, as checked, and `held` keeps it alive across the call.
+    // SAFETY: the object is a `T`, as checked, and the table holds it until the call is over.
     method(unsafe { &*pointer.cast::<T>() });
     CURRENT.set(previous);
 }
@@ -154,8 +153,8 @@ pub fn this<T: Slot>(slots: *const u64) -> T {
 
 pub(super) fn state<T: 'static>(instance: u32) -> Option<Rc<T>> {
     INSTANCES
-        .with_borrow(|instances| instances.get(instance))
-        .and_then(|held| held.state.downcast().ok())
+        .with_borrow(|instances| instances.get(instance).map(|held| held.state.clone()))
+        .and_then(|state| state.downcast().ok())
 }
 
 /// Registers a closure the host can call through a C# delegate.
@@ -223,16 +222,22 @@ pub fn on<M: 'static, Arguments, Result, F: Handler<M, Arguments, Result>>(
 
 #[unsafe(no_mangle)]
 extern "C" fn vsf_closure(id: u32, slots: *mut u64) {
-    let closure = CLOSURES
-        .with_borrow(|closures| closures.get(id))
-        .expect("the closure was released");
-    match &closure.owner {
+    let (run, owner) = CLOSURES.with_borrow(|closures| {
+        let closure = closures.get(id).expect("the closure was released");
+        (
+            Rc::as_ptr(&closure.run),
+            closure.owner.as_ref().map(Rc::as_ptr),
+        )
+    });
+    // SAFETY: as for objects, the table holds the closure until the call is over.
+    let run = unsafe { &*run };
+    match owner {
         Some(owner) => {
-            let previous = CURRENT.replace(Some(Rc::as_ptr(owner)));
-            (closure.run)(slots);
+            let previous = CURRENT.replace(Some(owner));
+            run(slots);
             CURRENT.set(previous);
         }
-        None => (closure.run)(slots),
+        None => run(slots),
     }
 }
 
@@ -249,6 +254,7 @@ extern "C" fn vsf_release_instance(id: u32) {
     drop(instance);
 }
 
+#[cfg(target_arch = "wasm32")]
 const _: () = assert!(size_of::<Cell<Option<*const dyn Any>>>() <= size_of::<u64>());
 
 /// Where the object whose method is running is noted, for the host to save and restore.

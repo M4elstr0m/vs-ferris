@@ -380,12 +380,12 @@ internal static partial class Vsf
         {
             case 'z': PutBool(slot, value is true); return;
             case 'b': case 'B': case 'h': case 'H': case 'i': case 'l':
-                Put(slot, System.Convert.ToInt64(value)); return;
+                Put(slot, value is int small ? small : System.Convert.ToInt64(value)); return;
             case 'I': Put(slot, System.Convert.ToUInt32(value)); return;
             case 'L': Put(slot, unchecked((long)System.Convert.ToUInt64(value))); return;
             case 'c': Put(slot, System.Convert.ToChar(value)); return;
-            case 'f': PutFloat(slot, System.Convert.ToSingle(value)); return;
-            case 'd': PutDouble(slot, System.Convert.ToDouble(value)); return;
+            case 'f': PutFloat(slot, value is float single ? single : System.Convert.ToSingle(value)); return;
+            case 'd': PutDouble(slot, value is double number ? number : System.Convert.ToDouble(value)); return;
             case '$': PutString(slot, value?.ToString()); return;
             case 'e': case 'E': Put(slot, value == null ? 0 : System.Convert.ToInt64(value)); return;
             case 'p': Put(slot, value is UIntPtr unsigned ? unchecked((long)(ulong)unsigned) : value is IntPtr address ? (long)address : 0); return;

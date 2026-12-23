@@ -39,6 +39,27 @@ internal sealed partial class GuestModule
     private void rt_list_get(int list, int index, int code, int length, int slots) =>
         Vsf.WriteOptional(Vsf.Literal(code, length), slots, Sequences.At(Vsf.Get(list), index));
 
+    private const int WidestElement = 5 * 8;
+
+    private void rt_list_read(int list, int start, int count, int code, int length, int slots)
+    {
+        var target = Vsf.Get(list);
+        var description = Vsf.Literal(code, length);
+        if (target is IList items)
+        {
+            var end = Math.Min(start + count, items.Count);
+            for (var i = start; i < end; i++)
+                Vsf.WriteOptional(description, slots + (i - start) * WidestElement, items[i]);
+            return;
+        }
+        var index = 0;
+        foreach (var item in (IEnumerable)target)
+        {
+            if (index >= start) Vsf.WriteOptional(description, slots + (index - start) * WidestElement, item);
+            if (++index == start + count) return;
+        }
+    }
+
     private int rt_list_write(int list, int operation, int index, int code, int length, int slots)
     {
         var target = Vsf.Get(list);

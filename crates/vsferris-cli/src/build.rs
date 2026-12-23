@@ -281,6 +281,9 @@ fn compile_rust(
     let mut child = command
         .current_dir(project)
         .env("CARGO_PROFILE_RELEASE_PANIC", "abort")
+        // Every call into the game passes through small functions of the API, which only
+        // optimisation across crates inlines. It costs no build time worth naming.
+        .env("CARGO_PROFILE_RELEASE_LTO", "fat")
         .stdout(Stdio::piped())
         .spawn()
         .context("cannot run cargo")?;
