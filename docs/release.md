@@ -16,10 +16,10 @@ It needs `gh` (logged in), `zig`, `cargo-zigbuild` and the Rust targets listed a
 2. Sets the workspace version, if it differs.
 3. With `--draft` or `--publish`, runs `just check` and `just smoke`, then commits the version as `chore: release vX.Y.Z`. `--skip-tests` leaves the tests out.
 4. Builds `vsferris` for Linux (x86_64, arm64), Windows (x86_64) and macOS (x86_64, arm64), and packages each with the README and the licence. `checksums.txt` holds their SHA-256.
-5. Writes `dist/vX.Y.Z/RELEASE_NOTES.md` from `docs/release-notes/vX.Y.Z.md`, or, without that file, from the commits since the last tag.
+5. Writes the description to `dist/vX.Y.Z/RELEASE_NOTES.md`: how to install, a link comparing with the last release, and where to ask. It lists no changes (ADR 0060).
 6. Tags, pushes `main` and the tag, and creates the release with the packages.
 
-A dry run does steps 2, 4 and 5, and puts the version back. To write the notes by hand, add the file before releasing and commit it. A run that stops after its commit can be run again.
+A dry run does steps 2, 4 and 5, and puts the version back. A run that stops after its commit can be run again.
 
 ## A released program
 
