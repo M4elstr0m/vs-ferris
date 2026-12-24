@@ -7,7 +7,7 @@ vsferris := "cargo run --quiet --package vsferris-cli --"
 default:
     @just --list
 
-# Everything that must pass before merging (there is no CI)
+# What must pass before merging a change to the code (there is no CI, ADR 0061)
 check: fmt-check lint test bindings
 
 examples := "--mod examples/conch --mod examples/borrowck --mod examples/ferris --mod examples/bugtracker --mod examples/pincer --mod examples/clientcheck --mod crates/vsferris-cli/tests/features"
