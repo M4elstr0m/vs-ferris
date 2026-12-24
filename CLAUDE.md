@@ -7,7 +7,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 ## Rules
 
 - The command is `vsferris` (never `ferris`). The project is `vs-ferris`.
-- No CI. `just check` before merging; `just smoke` after touching the host, translator or API (it needs the game).
+- No CI. Check what a change can break, no more (ADR 0061): `just check` before merging a change to `crates/`, `examples/`, `Cargo.toml`, `Cargo.lock` or the `justfile`; `just smoke` after touching the host, translator or API (it needs the game); `cargo test --package vsferris-cli` after `docs/guide.md`. Other docs and scripts need neither: try what changed (a script without letting it publish).
 - Never run `just release` with `--draft` or `--publish` unless the user asks for that release (docs/release.md).
 - Never run `just client-check` or `vsferris play` without `--dry-run`: they open a game window.
 - Commit as you go, Conventional Commits, one coherent change each. Branches `type/short-description`, merged into `main` with `--no-ff`. When a piece of work is finished, checked and merged, push `main` (and `gh-pages` if it changed) without asking (ADR 0032). Co-author lines are allowed here.

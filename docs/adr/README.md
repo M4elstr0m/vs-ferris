@@ -65,3 +65,5 @@ Each record has: status, date, context, decision, consequences.
 | [0057](0057-event-names-are-listed-for-editors.md) | Event names are listed for editors |
 | [0058](0058-new-and-init-start-a-repository.md) | New and init start a repository |
 | [0059](0059-the-generated-api-is-written-as-many-files.md) | The generated API is written as many files |
+| [0060](0060-a-release-description-lists-no-changes.md) | A release description lists no changes |
+| [0061](0061-checks-follow-what-changed.md) | Checks follow what changed |

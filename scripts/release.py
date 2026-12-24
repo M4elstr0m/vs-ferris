@@ -33,18 +33,6 @@ TARGETS = [
 # The files that name the workspace version: its own, and the path dependencies between its crates.
 VERSIONED = ["Cargo.toml", "crates/vsferris/Cargo.toml", "crates/vsferris-cli/Cargo.toml"]
 
-SECTIONS = [
-    ("feat", "New"),
-    ("fix", "Fixes"),
-    ("perf", "Performance"),
-    ("refactor", "Refactoring"),
-    ("docs", "Documentation"),
-    ("test", "Tests"),
-    ("build", "Build"),
-    ("chore", "Chores"),
-]
-
-
 def fail(why):
     sys.exit(f"release: {why}")
 
@@ -178,27 +166,9 @@ def package(tag, programs, dist):
     return archives + [checksums]
 
 
-def changelog(since):
-    """The commits since a tag, grouped by their Conventional Commit type."""
-    log = read("git", "log", "--no-merges", "--format=%s", f"{since}..HEAD" if since else "HEAD")
-    parsed = [re.fullmatch(r"(\w+)(?:\(([^)]*)\))?!?: (.*)", line) for line in (log or "").split("\n")]
-    text = ""
-    for kind, title in SECTIONS:
-        lines = [
-            f"- **{found[2]}**: {found[3]}" if found[2] else f"- {found[3]}"
-            for found in parsed
-            if found and found[1] == kind and not found[3].startswith("release ")
-        ]
-        if lines:
-            text += f"## {title}\n\n" + "\n".join(lines) + "\n\n"
-    return text
-
-
 def notes(tag):
     earlier = [other for other in released_versions() if numbers(other) < numbers(tag)]
     previous = earlier[-1] if earlier else None
-    written = ROOT / "docs/release-notes" / f"{tag}.md"
-    body = written.read_text().strip() + "\n\n" if written.is_file() else changelog(previous)
     link = f"https://github.com/{REPOSITORY}"
     compare = f"**Full Changelog**: {link}/compare/{previous}...{tag}\n\n##\n\n" if previous else ""
     return f"""# **vs-ferris - {tag}**
@@ -207,7 +177,7 @@ def notes(tag):
 
 _Unofficial, free and open source (MPL 2.0). Not affiliated with Anego Studios._
 
-{body}## Install
+## Install
 
 With Rust installed, which building a mod needs anyway:
 
