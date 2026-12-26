@@ -12,7 +12,7 @@ use anyhow::{Context, Result, bail, ensure};
 use clap::ValueEnum;
 
 use crate::picker::{self, Choice};
-use crate::update;
+use crate::{style, update};
 
 /// What a project is made of; `$id` stands for the mod id.
 const MANIFEST: &str = r#"[package]
@@ -189,9 +189,13 @@ pub fn new(path: &Path, template: Option<Template>) -> Result<()> {
     ensure!(!path.exists(), "{} already exists", path.display());
     write_project(path, &id, choose(template, &id)?)?;
     println!(
-        "Created {}. Next: cd {} && vsferris test",
+        "{} {}. Next: {}",
+        style::paint(|palette| palette.strong, "Created"),
         path.display(),
-        path.display()
+        style::paint(
+            |palette| palette.accent,
+            &format!("cd {} && vsferris test", path.display())
+        )
     );
     Ok(())
 }
@@ -221,7 +225,11 @@ pub fn init(path: &Path, id: Option<&str>, template: Option<Template>) -> Result
         );
     }
     write_project(&folder, &id, choose(template, &id)?)?;
-    println!("Created the mod \"{id}\". Next: vsferris test");
+    println!(
+        "{} the mod \"{id}\". Next: {}",
+        style::paint(|palette| palette.strong, "Created"),
+        style::paint(|palette| palette.accent, "vsferris test")
+    );
     Ok(())
 }
 

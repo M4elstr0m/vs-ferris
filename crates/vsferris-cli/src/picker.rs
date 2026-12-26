@@ -7,10 +7,12 @@ use std::io;
 
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, List, ListItem, ListState, Padding, Paragraph};
 use ratatui::{Frame, TerminalOptions, Viewport};
+
+use crate::markdown::{self, Language};
+use crate::style::Palette;
 
 const HEIGHT: u16 = 20;
 // Narrower than this, the preview has no room to be read.
@@ -34,7 +36,7 @@ pub fn pick(id: &str, choices: &[Choice]) -> io::Result<Option<usize>> {
     let mut terminal = ratatui::try_init_with_options(TerminalOptions {
         viewport: Viewport::Inline(HEIGHT),
     })?;
-    let palette = Palette::new();
+    let palette = Palette::for_screen();
     let mut list = ListState::default().with_selected(Some(0));
     let mut area = Rect::default();
     let answer = loop {
@@ -90,38 +92,6 @@ fn press(key: KeyEvent, list: &mut ListState, count: usize) -> Step {
     Step::Stay
 }
 
-#[derive(Clone, Copy)]
-struct Palette {
-    accent: Style,
-    quiet: Style,
-    text: Style,
-    string: Style,
-    kind: Style,
-}
-
-impl Palette {
-    fn new() -> Self {
-        if std::env::var_os("NO_COLOR").is_some() {
-            let plain = Style::new();
-            return Palette {
-                accent: plain.add_modifier(Modifier::BOLD),
-                quiet: plain.add_modifier(Modifier::DIM),
-                text: plain,
-                string: plain,
-                kind: plain,
-            };
-        }
-        Palette {
-            // The orange of the crab.
-            accent: Style::new().fg(Color::Rgb(247, 116, 37)),
-            quiet: Style::new().fg(Color::DarkGray),
-            text: Style::new(),
-            string: Style::new().fg(Color::Green),
-            kind: Style::new().fg(Color::Cyan),
-        }
-    }
-}
-
 fn draw(frame: &mut Frame, id: &str, choices: &[Choice], list: &mut ListState, palette: Palette) {
     let [title, body, keys] = Layout::vertical([
         Constraint::Length(2),
@@ -129,7 +99,7 @@ fn draw(frame: &mut Frame, id: &str, choices: &[Choice], list: &mut ListState, p
         Constraint::Length(1),
     ])
     .areas(frame.area());
-    let bold = palette.accent.add_modifier(Modifier::BOLD);
+    let bold = palette.strong;
     frame.render_widget(
         Paragraph::new(Line::from(vec![
             Span::raw("🦀 "),
@@ -189,7 +159,7 @@ fn draw(frame: &mut Frame, id: &str, choices: &[Choice], list: &mut ListState, p
             .get(chosen)
             .map_or("", |choice| &choice.preview)
             .lines()
-            .map(|line| highlight(line, palette))
+            .map(|line| markdown::code(line, Language::Rust, palette))
             .collect();
         frame.render_widget(
             Paragraph::new(code).block(frame_of().title(" src/lib.rs ")),
@@ -201,42 +171,6 @@ fn draw(frame: &mut Frame, id: &str, choices: &[Choice], list: &mut ListState, p
         Paragraph::new("↑ ↓ choose   enter create   esc cancel").style(palette.quiet),
         keys,
     );
-}
-
-// Enough of Rust to make a short preview easy on the eyes.
-fn highlight(line: &str, palette: Palette) -> Line<'static> {
-    let trimmed = line.trim_start();
-    if trimmed.starts_with("//") {
-        return Line::styled(line.to_string(), palette.quiet);
-    }
-    if trimmed.starts_with("#[") {
-        return Line::styled(line.to_string(), palette.accent);
-    }
-    let mut spans = Vec::new();
-    for (number, part) in line.split('"').enumerate() {
-        if number % 2 == 1 {
-            spans.push(Span::styled(format!("\"{part}\""), palette.string));
-            continue;
-        }
-        for word in part.split_inclusive(|c: char| !c.is_alphanumeric() && c != '_') {
-            let name = word.trim_end_matches(|c: char| !c.is_alphanumeric() && c != '_');
-            let keyword = [
-                "async", "await", "else", "fn", "for", "if", "impl", "let", "match", "mut", "pub",
-                "return", "struct", "use",
-            ]
-            .contains(&name);
-            let style = if keyword {
-                palette.accent
-            } else if name.starts_with(|c: char| c.is_uppercase()) {
-                palette.kind
-            } else {
-                palette.text
-            };
-            spans.push(Span::styled(name.to_string(), style));
-            spans.push(Span::styled(word[name.len()..].to_string(), palette.text));
-        }
-    }
-    Line::from(spans)
 }
 
 #[cfg(test)]
@@ -260,7 +194,7 @@ mod tests {
         let mut terminal = Terminal::new(TestBackend::new(width, HEIGHT)).unwrap();
         let mut list = ListState::default().with_selected(Some(selected));
         terminal
-            .draw(|frame| draw(frame, "crabs", &choices(), &mut list, Palette::new()))
+            .draw(|frame| draw(frame, "crabs", &choices(), &mut list, Palette::plain()))
             .unwrap();
         terminal
             .backend()

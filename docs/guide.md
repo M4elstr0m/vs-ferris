@@ -132,6 +132,8 @@ The API is the game's own, so the [official API docs](https://apidocs.vintagesto
 
 Each item shows the C# it stands for and, for the API assembly, links its page in the official docs. In a mod's folder, `vsferris api OnBlockInteractStart` searches the same from a terminal.
 
+In a terminal, `api` and `guide` open a viewer: type to search, the arrows choose, Tab reads the text, Enter prints it and leaves, Esc leaves. With `--print`, or when the output goes to a pipe or a script, they print plain text instead. `NO_COLOR` turns the colours off.
+
 Names are Rust's: no `I` or `Enum` prefix, no `get_` on a getter, words written out. Every renamed item can still be searched by the game's name.
 
 | C# | Rust |
