@@ -6,6 +6,7 @@
 mod call;
 mod class;
 mod data;
+mod editor;
 mod exports;
 mod hooks;
 mod relaxed;
@@ -55,6 +56,9 @@ use hooks::Kind;
 /// `Default`. A method of the mod's own is marked `#[helper]`, or goes in a plain `impl` block:
 /// any other name is an error.
 ///
+/// In an editor, type `fn` and the start of a name: the methods of the base are offered, and the
+/// one accepted is written with its parameters.
+///
 /// An override takes the parameters it uses, by the names the game gives them, or all of them in
 /// order under any names. A type that overrides nothing can carry the attribute itself:
 /// `#[class(BlockEntity)] struct Counter { ... }`. Overrides are only found in an `impl` block that
@@ -72,13 +76,16 @@ pub fn class(arguments: TokenStream, item: TokenStream) -> TokenStream {
         Some(path) => class::last_segment(path),
         None => quote::format_ident!("Object"),
     };
-    match parse_macro_input!(item as Item) {
-        Item::Impl(block) => class::expand(block, &base, true, arguments.name).into(),
-        Item::Struct(item) => class::declare(&item, &base, arguments.name).into(),
-        other => syn::Error::new_spanned(other, "expected `impl Type` or `struct Type`")
-            .to_compile_error()
-            .into(),
-    }
+    // Made from the tokens, so that it is there while the block does not parse.
+    let offered = editor::offer(&base, &item.clone().into());
+    let expanded = match syn::parse::<Item>(item) {
+        Ok(Item::Impl(block)) => class::expand(block, &base, true, arguments.name),
+        Ok(Item::Struct(item)) => class::declare(&item, &base, arguments.name),
+        Ok(other) => syn::Error::new_spanned(other, "expected `impl Type` or `struct Type`")
+            .to_compile_error(),
+        Err(error) => error.to_compile_error(),
+    };
+    quote::quote!(#offered #expanded).into()
 }
 
 /// Implements a C# interface: `#[implements(Renderer)] impl Outline { ... }`.
@@ -89,8 +96,12 @@ pub fn class(arguments: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro_attribute]
 pub fn implements(arguments: TokenStream, item: TokenStream) -> TokenStream {
     let interface = class::last_segment(parse_macro_input!(arguments as Path));
-    let block = parse_macro_input!(item as ItemImpl);
-    class::expand(block, &interface, false, None).into()
+    let offered = editor::offer(&interface, &item.clone().into());
+    let expanded = match syn::parse::<ItemImpl>(item) {
+        Ok(block) => class::expand(block, &interface, false, None),
+        Err(error) => error.to_compile_error(),
+    };
+    quote::quote!(#offered #expanded).into()
 }
 
 fn hook(kind: Kind, arguments: TokenStream, item: TokenStream) -> TokenStream {

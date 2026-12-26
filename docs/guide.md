@@ -158,7 +158,7 @@ Names are Rust's: no `I` or `Enum` prefix, no `get_` on a getter, words written 
 
 ## Deriving from game classes
 
-In an editor with rust-analyzer, the class names complete inside `#[vsferris::class(..)]`, and hovering one lists every method you can write, inherited ones included, with when the game calls it. `#[vsferris::implements(..)]` does the same for interfaces.
+In an editor with rust-analyzer, the class names complete inside `#[vsferris::class(..)]`, hovering one lists every method you can write, inherited ones included, with when the game calls it, and typing `fn` inside the block offers them and writes their parameters. `#[vsferris::implements(..)]` does the same for interfaces.
 
 Any overridable class: behaviors, blocks, items, block entities, entities, AI tasks, GUI dialogs, renderers. The mod registers each with the game under its type's name, which is what the JSON asset says; `#[vsferris::class(Base, name = "other")]` picks another.
 
