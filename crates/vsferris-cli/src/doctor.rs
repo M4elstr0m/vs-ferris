@@ -9,7 +9,7 @@ use std::process::Command;
 
 use anyhow::{Result, ensure};
 
-use crate::game;
+use crate::{game, style};
 
 const DOTNET_MAJOR: u32 = 10;
 
@@ -33,19 +33,24 @@ pub fn doctor() -> Result<()> {
             found: wasm_target(),
         },
     ];
+    let ok = style::paint(|palette| palette.good, "ok");
+    let note = style::paint(|palette| palette.quiet, "note");
     for check in &checks {
         match &check.found {
-            Ok(found) => println!("ok       {}: {found}", check.what),
-            Err(problem) => println!("missing  {}: {problem}", check.what),
+            Ok(found) => println!("{ok}       {}: {found}", check.what),
+            Err(problem) => {
+                let missing = style::paint(|palette| palette.bad, "missing");
+                println!("{missing}  {}: {problem}", check.what);
+            }
         }
     }
     match game::data_dir() {
-        Ok(data) => println!("ok       game data folder: {}", data.display()),
-        Err(_) => println!("note     no game data folder yet; `install` needs --data-path"),
+        Ok(data) => println!("{ok}       game data folder: {}", data.display()),
+        Err(_) => println!("{note}     no game data folder yet; `install` needs --data-path"),
     }
     if let Some(cache) = game::cache_dir() {
         println!(
-            "note     builds are shared in {} (safe to delete)",
+            "{note}     builds are shared in {} (safe to delete)",
             cache.display()
         );
     }
@@ -53,7 +58,7 @@ pub fn doctor() -> Result<()> {
         checks.iter().all(|check| check.found.is_ok()),
         "this machine is not ready yet"
     );
-    println!("Ready.");
+    println!("{}", style::paint(|palette| palette.strong, "Ready."));
     Ok(())
 }
 

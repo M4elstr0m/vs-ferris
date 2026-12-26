@@ -16,7 +16,7 @@ use std::time::{Duration, Instant, SystemTime};
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::build::{self, Purpose};
-use crate::game;
+use crate::{game, style};
 
 const POLL: Duration = Duration::from_millis(500);
 const STOP_PATIENCE: Duration = Duration::from_secs(30);
@@ -232,7 +232,8 @@ pub fn test(paths: &[PathBuf], options: &TestOptions) -> Result<()> {
     } else {
         vec![None]
     };
-    println!("Running {} test(s)...", selected.len());
+    let running = format!("Running {} test(s)...", selected.len());
+    println!("{}", style::paint(|palette| palette.quiet, &running));
     let mut report = Report::default();
     for only in runs {
         let data_path = folder.join("data");
@@ -241,9 +242,21 @@ pub fn test(paths: &[PathBuf], options: &TestOptions) -> Result<()> {
         }
         run_tests(&game, &data_path, &mods, &built, only, options, &mut report)?;
     }
+    let bad_if = |count: usize, text: String| {
+        if count == 0 {
+            text
+        } else {
+            style::paint(|palette| palette.bad, &text)
+        }
+    };
     println!(
-        "{} passed, {} failed, {} error(s) outside the tests",
-        report.passed, report.failed, report.errors
+        "{}, {}, {}",
+        style::paint(|palette| palette.good, &format!("{} passed", report.passed)),
+        bad_if(report.failed, format!("{} failed", report.failed)),
+        bad_if(
+            report.errors,
+            format!("{} error(s) outside the tests", report.errors)
+        )
     );
     ensure!(
         report.failed == 0 && report.passed == selected.len(),
@@ -322,7 +335,7 @@ fn run_tests(
         };
         // The frames of translated code name nothing a mod author wrote.
         if (report.read(&line) && !line.contains(".GuestModule")) || options.verbose {
-            println!("{line}");
+            println!("{}", highlighted(&line));
         }
         if let Some((name, limit)) = beginning(&line) {
             running = Some(name.to_owned());
@@ -356,6 +369,23 @@ fn beginning(line: &str) -> Option<(&str, Duration)> {
     let (name, limit) = rest.split_once(" begins, limit ")?;
     let seconds = limit.strip_suffix(" s")?.parse().ok()?;
     Some((name, Duration::from_secs(seconds)))
+}
+
+// A line of the server's output, with what it says about a test in colour.
+fn highlighted(line: &str) -> String {
+    if let Some(start) = line
+        .strip_suffix("ok")
+        .filter(|start| start.ends_with("... "))
+    {
+        return format!("{start}{}", style::paint(|palette| palette.good, "ok"));
+    }
+    if let Some(start) = line.strip_suffix("FAILED") {
+        return format!("{start}{}", style::paint(|palette| palette.bad, "FAILED"));
+    }
+    if line.contains("[Server Error]") || line.contains("[Server Fatal]") {
+        return style::paint(|palette| palette.bad, line);
+    }
+    line.to_string()
 }
 
 #[derive(Default)]

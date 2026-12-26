@@ -10,12 +10,15 @@ mod doctor;
 mod game;
 mod glue;
 mod locate;
+mod markdown;
 mod picker;
 mod reference;
 mod relaxed;
 mod run;
 mod scaffold;
+mod style;
 mod update;
+mod viewer;
 
 use std::path::PathBuf;
 
@@ -26,7 +29,7 @@ use crate::build::Purpose;
 use crate::scaffold::Template;
 
 #[derive(Parser)]
-#[command(name = "vsferris", version, about)]
+#[command(name = "vsferris", version, about, styles = style::help())]
 struct Cli {
     #[command(subcommand)]
     action: Action,
@@ -55,9 +58,10 @@ enum Action {
         template: Option<Template>,
     },
     /// Search the API by Rust or C# name; a type's name alone shows the type.
+    ///
+    /// In a terminal this opens a viewer that searches as you type. Piped, it prints.
     Api {
         /// Words that must all appear in a name or signature.
-        #[arg(required = true)]
         words: Vec<String>,
         /// The mod project whose API is searched.
         #[arg(long = "mod", value_name = "FOLDER", default_value = ".")]
@@ -65,11 +69,17 @@ enum Action {
         /// The most results to print.
         #[arg(long, default_value_t = 15)]
         limit: usize,
+        /// Print the results instead of opening the viewer.
+        #[arg(long)]
+        print: bool,
     },
-    /// Print a section of the guide, or list the sections.
+    /// Read the guide: in a viewer in a terminal, else a section or the list of sections.
     Guide {
         /// Words of the section's heading.
         words: Vec<String>,
+        /// Print the section instead of opening the viewer.
+        #[arg(long)]
+        print: bool,
     },
     /// Check that this machine can build mods.
     Doctor,
@@ -157,13 +167,17 @@ fn main() -> Result<()> {
     if matches!(action, Action::Serve { .. } | Action::Play { .. })
         && let Some(notice) = notice.take()
     {
-        eprintln!("{notice}");
+        eprintln!("{}", style::notice(&notice));
     }
     let result = run(action);
     if let Some(notice) = notice {
-        eprintln!("\n{notice}");
+        eprintln!("\n{}", style::notice(&notice));
     }
     result
+}
+
+fn done(word: &str) -> String {
+    style::paint(|palette| palette.strong, word)
 }
 
 fn run(action: Action) -> Result<()> {
@@ -174,19 +188,21 @@ fn run(action: Action) -> Result<()> {
             words,
             project,
             limit,
-        } => reference::api(&project, &words, limit),
-        Action::Guide { words } => reference::guide(&words),
+            print,
+        } => reference::api(&project, &words, limit, print),
+        Action::Guide { words, print } => reference::guide(&words, print),
         Action::Doctor => doctor::doctor(),
         Action::Upgrade => update::upgrade(),
         Action::RefreshLatestRelease => update::refresh().map(drop),
         Action::Build { path } => {
             let built = build::build(&path, &game::install_dir()?, Purpose::Release)?;
-            println!("Built {}", built.zip.display());
+            println!("{} {}", done("Built"), built.zip.display());
             Ok(())
         }
         Action::Check { paths } => {
             for path in &paths {
-                println!("{} is fine", build::check(path)?);
+                let name = build::check(path)?;
+                println!("{name} {}", style::paint(|palette| palette.good, "is fine"));
             }
             Ok(())
         }
@@ -220,7 +236,7 @@ fn run(action: Action) -> Result<()> {
             let built = build::build(&path, &game::install_dir()?, Purpose::Release)?;
             let mods = data_path.map_or_else(game::data_dir, Ok)?.join("Mods");
             let target = build::install(&built.zip, &mods)?;
-            println!("Installed {}", target.display());
+            println!("{} {}", done("Installed"), target.display());
             Ok(())
         }
         Action::Serve {

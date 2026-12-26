@@ -28,7 +28,7 @@ Every generated item shows its C# declaration and, for the API assembly, links t
 
 - `vsferris test` runs `#[vsferris::test]` functions on a headless server; `check`, `serve`, `play` and `doctor` serve daily work (ADR 0027, 0037).
 - Tests are end to end (ADR 0030): they can wait, have a time limit, and bring in players who join over the network, chat, use items and blocks, hit creatures and send the mod's messages. `test NAME`, `--isolated`, `--standard-world`.
-- `vsferris api` and `vsferris guide` search the reference from a terminal; new mods get a `CLAUDE.md` that says so (ADR 0041).
+- `vsferris api` and `vsferris guide` search the reference from a terminal; new mods get a `CLAUDE.md` that says so (ADR 0041). For a person they open a viewer and other commands show colour; piped output is plain (ADR 0062, not released yet; tried in a pseudo terminal on Linux only).
 - Shortcuts for items, players, spawning, sounds, settings and simple screens (ADR 0028).
 - Examples with assets and tests, themed on Rust: `conch`, `borrowck`, `ferris`, `bugtracker`, `pincer` (ADR 0029, 0031).
 - A `&self` method of a `#[class]` block that the class does not have is an error, naming the nearest one if it looks misspelled. Overrides name only the parameters they use (ADR 0047).
