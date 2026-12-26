@@ -34,7 +34,7 @@
             const path_to_root = "../";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-066dfbc4.js";
+            window.path_to_searchindex_js = "../searchindex-23b1e7a2.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-f856ecfb.js"></script>
@@ -179,6 +179,7 @@
                         <h1 id="finding-things-in-the-api"><a class="header" href="#finding-things-in-the-api">Finding things in the API</a></h1>
 <p>The API is the game’s own, so the <a href="https://apidocs.vintagestory.at/">official API docs</a> and C# tutorials apply. <code>just docs-open</code> builds the Rust reference, with the game’s documentation on every item.</p>
 <p>Each item shows the C# it stands for and, for the API assembly, links its page in the official docs. In a mod’s folder, <code>vsferris api OnBlockInteractStart</code> searches the same from a terminal.</p>
+<p>In a terminal, <code>api</code> and <code>guide</code> open a viewer: type to search, the arrows choose, Tab reads the text, Enter prints it and leaves, Esc leaves. With <code>--print</code>, or when the output goes to a pipe or a script, they print plain text instead. <code>NO_COLOR</code> turns the colours off.</p>
 <p>Names are Rust’s: no <code>I</code> or <code>Enum</code> prefix, no <code>get_</code> on a getter, words written out. Every renamed item can still be searched by the game’s name.</p>
 <div class="table-wrapper">
 <table>
