@@ -60,7 +60,8 @@ About half of the main API's items have a description, because the game document
 - In VSCodium's rust-analyzer 0.3.3025, driven over its protocol on a fresh mod (2026-12-23): ready in 7 s once built, about 2 GB of memory (about 6 GB at most while it builds the API), completion and hover, errors on save inside tests too. No window was opened, so how it looks on screen was not checked.
 - The same server on the split API (ADR 0059): going to a definition lands in a file under 1 MB, which highlights in about a second, with hover and further jumps. Every example of the documentation compiles (`just bindings`).
 - In the same server: hovering a name inside `class(..)` or `implements(..)` lists its methods, a letter typed there completes the names, and a mod using the attributes shows no false errors (ADR 0063).
-- In the same server: typing `fn` in a `class(..)` or `implements(..)` block offers the base's methods, and all 399 offered for six bases compiled as written (ADR 0064, not released yet). Hovering such a method's name shows the game's description.
+- In the same server: typing `fn` in a `class(..)` or `implements(..)` block offers the base's methods, and all 399 offered for six bases compiled as written (ADR 0064). Hovering such a method's name shows the game's description.
+- Known fault: a mod that depends on `vsferris` but uses nothing of it (only empty modules, say) fails to build with C# errors about missing `export_vsf_*` names (0.1.2 and 0.1.4 both).
 
 ## Not verified
 
@@ -85,7 +86,7 @@ What a person checks at the game, step by step: [client-test.md](client-test.md)
 - Some overload names are long.
 - The first build of the API takes about a minute; `engine` adds more and is off by default.
 - A mod made by a tool installed from this checkout depends on it by path; by `cargo install --git`, on the repository at the commit the tool was built from.
-- A daily update check and `vsferris upgrade` follow GitHub releases tagged `vX.Y.Z` (ADR 0038). v0.1.0 to v0.1.3 were released from 2026-12-23 to 2026-12-26 with `just release` (docs/release.md, ADR 0048); a fresh `cargo install --git --tag`, `new` and `test` were tried from the first two, and `upgrade` from 0.1.1 to 0.1.2 and from 0.1.2 to 0.1.3, each followed by moving a mod to the new API, on Linux only. Rehearsed on 2026-12-23 with two throwaway releases, since deleted: install from a tag, the notice, `upgrade` into a `--root` install and the pin warning all worked, on Linux only.
+- A daily update check and `vsferris upgrade` follow GitHub releases tagged `vX.Y.Z` (ADR 0038). v0.1.0 to v0.1.4 were released from 2026-12-23 to 2026-12-26 with `just release` (docs/release.md, ADR 0048); a fresh `cargo install --git --tag`, `new` and `test` were tried from the first two, and `upgrade` from 0.1.1 to 0.1.2, from 0.1.2 to 0.1.3 and from 0.1.2 to 0.1.4, each followed by moving a mod to the new API, on Linux only. Rehearsed on 2026-12-23 with two throwaway releases, since deleted: install from a tag, the notice, `upgrade` into a `--root` install and the pin warning all worked, on Linux only.
 - Test players send no movement or mining progress, run no client code, and depend on the game's protocol.
 - Licensed MPL 2.0 (ADR 0024). Nothing is published to crates.io.
 
