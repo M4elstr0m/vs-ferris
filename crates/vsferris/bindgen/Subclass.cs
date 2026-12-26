@@ -195,7 +195,9 @@ internal sealed partial class Emitter
         }
         foreach (var member in info.Introduced) Arm(arms, member);
         var fallback = info.Parent.Type == null ? "Object" : info.Parent.Type.Rust;
-        WriteMacro(type.Rust, gate, arms, fallback, info.Introduced);
+        var inherited = new List<Member>();
+        for (var level = info.Parent; level != null; level = level.Parent) inherited.AddRange(level.Introduced);
+        WriteMacro(type.Rust, gate, arms, fallback, info.Introduced, inherited);
 
         var parents = new List<string>();
         for (var level = info.Parent; level != null && level != objectClass; level = level.Parent)
@@ -371,7 +373,7 @@ internal sealed partial class Emitter
     /// <summary>Rust that overrides each member once, so that every macro arm is type-checked.</summary>
     // Only an editor expands these, so the compile check does it in its place.
     private void CheckOffered(string gate, string macro) =>
-        checkRust.Append(gate).Append("const _: () = {\n    vsferris::__vs_").Append(macro).Append("!(@editor []);\n};\n");
+        checkRust.Append(gate).Append("const _: () = {\n    #[allow(unused_imports)]\n    use vsferris::prelude::*;\n    vsferris::__vs_").Append(macro).Append("!(@editor []);\n};\n");
 
     private void CheckRust(string macro, TypeDef type, string csharp, List<Member> members, IReadOnlyList<Param> parameters)
     {
@@ -632,7 +634,8 @@ internal sealed partial class Emitter
     }
 
     // An unknown name falls off the end of the chain silently; `@overrides` is what reports it.
-    private void WriteMacro(string name, string gate, StringBuilder arms, string fallback, IReadOnlyList<Member> members)
+    private void WriteMacro(string name, string gate, StringBuilder arms, string fallback, IReadOnlyList<Member> members,
+        IReadOnlyList<Member> inherited = null)
     {
         var parent = string.IsNullOrEmpty(fallback) ? "::core::option::Option::None" : $"::core::option::Option::Some(&$crate::__vs_{fallback}!(@overrides))";
         macros.Append(gate).Append("#[doc(hidden)]\n#[macro_export]\nmacro_rules! __vs_").Append(name).Append(" {\n");
@@ -643,7 +646,10 @@ internal sealed partial class Emitter
         macros.Append(string.IsNullOrEmpty(fallback)
             ? "    (@fn $($rest:tt)*) => {};\n"
             : $"    (@fn $($rest:tt)*) => {{\n        $crate::__vs_{fallback}!(@fn $($rest)*);\n    }};\n");
-        OfferedArm(fallback, members);
+        // A member declared again would be in the trait twice, so such a class writes the whole list
+        // itself, its own first.
+        var again = inherited != null && inherited.Any(i => members.Any(m => m.Rust == i.Rust));
+        OfferedArm(again ? null : fallback, again ? members.Concat(inherited).ToList() : members);
         macros.Append("}\n\n");
     }
 
@@ -652,7 +658,7 @@ internal sealed partial class Emitter
     private void OfferedArm(string fallback, IReadOnlyList<Member> members)
     {
         var offered = new StringBuilder("$($items)*");
-        foreach (var member in members)
+        foreach (var member in members.DistinctBy(m => m.Rust))
         {
             offered.Append("\n            ");
             if (!string.IsNullOrEmpty(member.Doc)) offered.Append("#[doc = ").Append(Quote(member.Doc)).Append("] ");
