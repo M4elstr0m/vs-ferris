@@ -13,6 +13,9 @@ internal sealed partial class Emitter
 {
     private readonly StringBuilder macros = new();
     private readonly StringBuilder baseCalls = new();
+    // What an editor shows for the name inside `#[class(..)]` and `#[implements(..)]`.
+    private readonly StringBuilder baseHints = new();
+    private readonly StringBuilder interfaceHints = new();
     private readonly List<string> checks = new();
     private readonly StringBuilder checkRust = new();
     private readonly Dictionary<TypeDef, ClassInfo> classes = new();
@@ -187,13 +190,17 @@ internal sealed partial class Emitter
                 var makers = parameters.Select(p => p.Kind.Shape == Shape.Delegate ? Delegate(p.Kind, type.Feature) : null).ToList();
                 ClassArms(arms, type.Clr, parameters, required, type.Path, makers);
                 AddCheck(info, parameters, required);
+                WriteClassHint(info, gate, parameters);
             }
         }
         foreach (var member in info.Introduced) Arm(arms, member);
         var fallback = info.Parent.Type == null ? "Object" : info.Parent.Type.Rust;
         WriteMacro(type.Rust, gate, arms, fallback, info.Introduced.Select(m => m.Rust));
 
-        if (info.Introduced.Count > 0) DocumentOverrides(type, info.Introduced);
+        var parents = new List<string>();
+        for (var level = info.Parent; level != null && level != objectClass; level = level.Parent)
+            if (level.Introduced.Count > 0) parents.Add($"`{level.Type.Rust}`");
+        if (info.Introduced.Count > 0) DocumentOverrides(type, info.Introduced, parents);
     }
 
     private void Collect(ClassInfo info, Type level, List<Member> introduced, List<Member> concreted)
@@ -465,14 +472,93 @@ internal sealed partial class Emitter
         }
         checkRust.Append("}\n\n");
 
-        if (members.Count > 0) DocumentOverrides(type, members);
+        if (members.Count > 0) DocumentOverrides(type, members, new List<string>());
+        WriteInterfaceHint(type, gate, members);
     }
 
-    private void DocumentOverrides(TypeDef type, List<Member> members)
+    private void WriteClassHint(ClassInfo info, string gate, IReadOnlyList<Param> constructor)
+    {
+        var name = info.Type.Rust;
+        var text = new StringBuilder($"# `#[vsferris::class({name})]`\n\n{About(info.Type)}\n\n");
+        text.Append("## What you can write in the `impl` block\n\n");
+        text.Append($"Take only the parameters you use, by these names. Declare `this: &{name}` after `&self` for the game's object; `this.base().method(..)` calls what you override. Methods of your own are marked `#[helper]` or go in a plain `impl`.\n\n");
+        if (name == "ModSystem")
+            text.Append("Methods marked `#[vsferris::on(..)]`, `#[command(..)]`, `#[every(..)]` or `#[on_message]` work here too.\n\n");
+        if (name == "BlockEntity") text.Append("Methods marked `#[every(..)]` run while the block is loaded.\n\n");
+        if (constructor.Count > 0)
+        {
+            var taken = string.Join(", ", constructor.Select(p => $"{p.Name}: {Short(ParameterType(p))}"));
+            text.Append($"The game makes one with `({taken})`: take them in `fn new(..) -> Self`, or derive `Default`.\n\n");
+        }
+
+        // Members of the class and of every class above it that can still be overridden. The
+        // classes of the game's content are thousands, so what they inherit is only named there:
+        // repeating every description would weigh more than the editor should hold.
+        var brief = info.Type.Clr.Assembly.GetName().Name != "VintagestoryAPI";
+        var written = new HashSet<string>();
+        for (var level = info; level != null && level != objectClass; level = level.Parent)
+        {
+            var members = level.Introduced
+                .Where(m => info.Slots.TryGetValue(m.Key, out var slot) && slot.Member == m && written.Add(m.Rust))
+                .OrderByDescending(m => info.Slots[m.Key].Abstract).ThenBy(m => m.Rust, StringComparer.Ordinal).ToList();
+            if (members.Count == 0) continue;
+            if (level != info) text.Append($"## From `{level.Type.Rust}`\n\n");
+            if (brief && level != info)
+                text.Append($"Hover `{level.Type.Rust}` in `class(..)` for what they do: ")
+                    .Append(string.Join(", ", members.Select(m => $"`{m.Rust}`"))).Append(".\n");
+            else
+                foreach (var member in members) Describe(text, member, info.Slots[member.Key].Abstract);
+            text.Append('\n');
+        }
+
+        WriteHint(baseHints, gate, name, text.ToString());
+    }
+
+    private void WriteInterfaceHint(TypeDef type, string gate, List<Member> members)
+    {
+        var text = new StringBuilder($"# `#[vsferris::implements({type.Rust})]`\n\n{About(type)}\n\n");
+        text.Append($"## What you can write in the `impl` block\n\nTake only the parameters you use, by these names. The type also needs `#[vsferris::class]`.\n\n");
+        foreach (var member in members) Describe(text, member, false);
+        WriteHint(interfaceHints, gate, type.Rust, text.ToString());
+    }
+
+    private void Describe(StringBuilder text, Member member, bool required)
+    {
+        var parameters = string.Concat(member.Parameters.Select(p => $", {p.Name}: {Short(ParameterType(p))}"));
+        text.Append($"- `fn {member.Rust}(&self{parameters}){Short(ResultType(member))}`");
+        if (required) text.Append(" (required)");
+        var says = FirstSentence(member.Doc);
+        if (says.Length > 0) text.Append("  \n  ").Append(says);
+        text.Append('\n');
+    }
+
+    private static string About(TypeDef type) => FirstSentence(type.Docs.Type(type.Clr));
+
+    // Empty when the game says nothing, which the generated text shows by naming the member only.
+    private static string FirstSentence(string doc)
+    {
+        if (string.IsNullOrEmpty(doc)) return "";
+        var paragraph = doc.Split("\n\n")[0].Replace('\n', ' ').Trim();
+        if (System.Text.RegularExpressions.Regex.IsMatch(paragraph, "^`[^` ]+`\\.$") || paragraph.StartsWith('#')) return "";
+        var end = System.Text.RegularExpressions.Regex.Match(paragraph, "(?<!e\\.g|i\\.e)\\.\\s+(?=[A-Z])");
+        return end.Success ? paragraph[..(end.Index + 1)] : paragraph;
+    }
+
+    private static void WriteHint(StringBuilder hints, string gate, string name, string text)
+    {
+        hints.Append(gate);
+        foreach (var line in text.TrimEnd().Split('\n')) hints.Append("///").Append(line.Length > 0 ? " " : "").Append(line).Append('\n');
+        // The closing brace on its own line is where a generated file may be cut.
+        hints.Append("pub struct ").Append(name).Append(" {\n}\n\n");
+    }
+
+    private void DocumentOverrides(TypeDef type, List<Member> members, List<string> parents)
     {
         var attribute = type.Clr.IsInterface ? "implements" : "class";
         var text = new StringBuilder("///\n/// # Overridable in Rust\n///\n");
-        text.Append($"/// With `#[vsferris::{attribute}({type.Rust})]`{(type.Clr.IsInterface ? "" : ", in addition to what the parent class offers")}. Take the parameters you use, by these names:\n///\n/// ```text\n");
+        var inherited = parents.Count == 0 ? ""
+            : $", as can those of {string.Join(", ", parents)} (hover the name inside `class(..)` in an editor for the whole list)";
+        text.Append($"/// With `#[vsferris::{attribute}({type.Rust})]` these can be written{inherited}. Take the parameters you use, by these names:\n///\n/// ```text\n");
         foreach (var member in members)
         {
             text.Append("/// fn ").Append(member.Rust).Append("(&self, this: &").Append(type.Rust);

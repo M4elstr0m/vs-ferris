@@ -42,6 +42,12 @@ internal sealed partial class Emitter
         WriteEventNames(rest, "__ServerEvents", "ServerEventApi", "EventApi");
         WriteEventNames(rest, "__ClientEvents", "ClientEventApi", "EventApi");
         Include(text, "shared", rest.ToString());
+        foreach (var (module, hints) in new[] { ("__bases", baseHints), ("__interfaces", interfaceHints) })
+        {
+            text.Append("#[doc(hidden)]\npub mod ").Append(module).Append(" {\n");
+            Include(text, module.TrimStart('_'), hints.ToString());
+            text.Append("}\n");
+        }
         Include(text, "macros", macros.ToString(), MacroPartLines);
         Include(text, "base_calls", baseCalls.ToString());
         File.WriteAllText(Path.Combine(output, "bindings.rs"), text.ToString());

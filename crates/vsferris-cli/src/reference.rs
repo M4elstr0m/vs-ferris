@@ -158,7 +158,11 @@ fn declarations(source: &str, items: &mut Vec<Item>) {
             continue;
         }
         let in_trait = matches!(open.last(), Some((false, owner)) if owner.starts_with("trait "));
-        if let Some(mut item) = declared(text, in_trait) {
+        // What a module of the macros declares is not part of the API.
+        let internal = open
+            .iter()
+            .any(|(module, name)| *module && name.starts_with("__"));
+        if let Some(mut item) = declared(text, in_trait).filter(|_| !internal) {
             let owner = open.last().filter(|(module, _)| !module);
             let owner = owner.map(|(_, name)| name.trim_start_matches("trait "));
             item.base = owner.is_some_and(|name| name.starts_with("base "));

@@ -21,7 +21,7 @@ pub struct Text {
 
 // rust-analyzer keeps an expansion until the Rust code of the call changes, so a key added to the
 // language file would stay an error in the editor. The compiler, run on each save, checks it.
-fn in_editor() -> bool {
+pub(crate) fn in_editor() -> bool {
     std::env::current_exe()
         .ok()
         .and_then(|path| Some(path.file_name()?.to_str()?.starts_with("rust-analyzer")))
