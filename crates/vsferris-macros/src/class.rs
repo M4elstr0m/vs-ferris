@@ -10,6 +10,7 @@ use syn::{
 };
 
 use crate::hooks::{self, Kind, Owner, takes_this};
+use crate::text::in_editor;
 
 pub struct Arguments {
     pub base: Option<Path>,
@@ -71,6 +72,14 @@ pub fn expand(
     }
 
     let dispatch = format_ident!("__vs_{}", base);
+    // In an editor the base's name stands for its page of what can be written, not for the macro
+    // that shares it.
+    let dispatch = if in_editor() {
+        Ident::new(&dispatch.to_string(), Span::call_site())
+    } else {
+        dispatch
+    };
+    let hint = hint(base, is_class);
     let mut errors = Vec::new();
     let mut members = Vec::new();
     for item in &mut block.items {
@@ -174,6 +183,8 @@ pub fn expand(
 
     let errors = errors.iter().map(syn::Error::to_compile_error);
     quote! {
+        // First: an editor completes the name where it first finds it in what the macro writes.
+        #hint
         // Names and signatures of overrides are the game's to choose.
         #[allow(clippy::wrong_self_convention, clippy::too_many_arguments)]
         #block
@@ -199,6 +210,26 @@ fn declared(method: &ImplItemFn, takes_this: bool) -> Vec<Ident> {
             _ => Ident::new("_", proc_macro2::Span::call_site()),
         })
         .collect()
+}
+
+// Hovering the base's name shows what can be written under it, and typing it completes.
+fn hint(base: &Ident, is_class: bool) -> Option<proc_macro2::TokenStream> {
+    // Every object can be derived from, and nobody types that name.
+    if base == "Object" {
+        return None;
+    }
+    let module = Ident::new(
+        if is_class { "bases" } else { "interfaces" },
+        Span::call_site(),
+    );
+    Some(quote! {
+        #[allow(unexpected_cfgs)]
+        const _: () = {
+            #[cfg(rust_analyzer)]
+            #[allow(unused_imports)]
+            use ::vsferris::__private::#module::#base;
+        };
+    })
 }
 
 /// `#[class(Base)]` on the type itself, for one that overrides nothing.

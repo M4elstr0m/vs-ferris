@@ -68,3 +68,4 @@ Each record has: status, date, context, decision, consequences.
 | [0060](0060-a-release-description-lists-no-changes.md) | A release description lists no changes |
 | [0061](0061-checks-follow-what-changed.md) | Checks follow what changed |
 | [0062](0062-a-person-gets-a-viewer-and-colour-a-pipe-gets-text.md) | A person gets a viewer and colour, a pipe gets text |
+| [0063](0063-hovering-says-what-can-be-written.md) | Hovering says what can be written |

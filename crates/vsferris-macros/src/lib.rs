@@ -20,6 +20,35 @@ use hooks::Kind;
 
 /// Makes a Rust type a subclass of a C# class: `#[class(Block)] impl Lantern { ... }`.
 ///
+/// # What goes in the parentheses
+///
+/// The game class yours is a kind of. In an editor, type a letter to complete it, and **hover the
+/// name to see every method you can write** and when the game calls each. The usual ones:
+///
+/// | Base | For |
+/// |---|---|
+/// | `ModSystem` | code that runs when the mod loads, on the server, the client or both |
+/// | `Block`, `BlockBehavior` | what a block does |
+/// | `BlockEntity`, `BlockEntityBehavior` | a block with state of its own |
+/// | `Item`, `CollectibleBehavior` | what an item does in the hand |
+/// | `Entity`, `EntityBehavior` | creatures, and what they do as time passes |
+/// | `AiTaskBase` | something a creature decides to do |
+/// | `GuiDialog`, `HudElement` | windows and what stays on screen |
+///
+/// From a terminal, `vsferris api ModSystem` shows the same.
+///
+/// ```ignore
+/// #[derive(Default)]
+/// struct Radio;
+///
+/// #[vsferris::class(ModSystem)]
+/// impl Radio {
+///     fn start_client_side(&self, api: ClientApi) {}
+/// }
+/// ```
+///
+/// # What goes in the block
+///
 /// A method that takes `&self` and has the name of a C# member overrides it. Declare
 /// `this: &Block` as the first argument to receive the C# object, or leave it out. A function
 /// named `new` receives the arguments of the C# constructor; without one the type must implement
@@ -54,7 +83,9 @@ pub fn class(arguments: TokenStream, item: TokenStream) -> TokenStream {
 
 /// Implements a C# interface: `#[implements(Renderer)] impl Outline { ... }`.
 ///
-/// The type also needs `#[class]` or `#[class(SomeBase)]` on one of its `impl` blocks.
+/// The type also needs `#[class]` or `#[class(SomeBase)]` on one of its `impl` blocks. In an
+/// editor, type a letter inside the parentheses to complete the interface, and hover its name to
+/// see the methods to write. `Renderer`, which draws every frame, is one.
 #[proc_macro_attribute]
 pub fn implements(arguments: TokenStream, item: TokenStream) -> TokenStream {
     let interface = class::last_segment(parse_macro_input!(arguments as Path));
@@ -84,14 +115,25 @@ fn hook(kind: Kind, arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// }
 /// ```
 ///
-/// The event is one of `api.event()`'s, without its `on_`: the server's, or the client's when
-/// written `client::name`. The arguments are those the event gives.
+/// # What goes in the parentheses
+///
+/// An event of `api.event()`, without its `on_`: the server's, or the client's when written
+/// `client::name`. In an editor, type a letter to complete it, and hover a name to see when it
+/// happens and what your function receives. Often used:
+///
+/// - `player_loaded`, `player_ready`: a player is in the world
+/// - `block_placed`, `block_broken`: a player changed a block
+/// - `entity_death`, `save_game_loaded`
+/// - `client::level_finalize`: the client's world is ready
+/// - `client::key_down`, `client::mouse_down`
 #[proc_macro_attribute]
 pub fn on(arguments: TokenStream, item: TokenStream) -> TokenStream {
     hook(Kind::Event, arguments, item)
 }
 
 /// Calls a function again and again on the server: `#[every(500ms)]` or `#[every(2s)]`.
+///
+/// The function takes nothing; as a method, `&self` and, if wanted, `this`.
 ///
 /// On a free function, a method of a `ModSystem`, or a method of a `BlockEntity`, which then runs
 /// for as long as that block entity is loaded.
@@ -197,6 +239,9 @@ pub fn event(arguments: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// Tally { squashed: 3 }.send_to(&player);
 /// ```
+///
+/// It gets `send_to(&player)` and `broadcast()` for the server, and `send_to_server()` for the
+/// client. Receive it with [`macro@on_message`].
 #[proc_macro_attribute]
 pub fn message(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     let item = parse_macro_input!(item as ItemStruct);
@@ -224,9 +269,19 @@ pub fn message(_arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// }
 /// ```
 ///
-/// `key` is the hot key that opens and closes it, and `name` what the controls settings call that
-/// key. Besides `view`, `opened` and `closed` may be written; the block may hold other methods.
-/// The type is `Default`, and gets the methods of `vsferris::Screen`.
+/// # What goes in the parentheses
+///
+/// `key` is the hot key that opens and closes it, such as `J`, and `name` what the controls
+/// settings call that key. Both may be left out.
+///
+/// # What goes in the block
+///
+/// - `fn view(&self) -> Panel`, required: what the dialog shows. A `Panel` is made of `title`,
+///   `text` and `button`, and `width` sets how wide it is
+/// - `fn opened(&self)` and `fn closed(&self)`, when something should happen then
+/// - any other method of your own
+///
+/// The type is `Default`, and gets `open()`, `close()`, `toggle()` and `is_open()`.
 #[proc_macro_attribute]
 pub fn screen(arguments: TokenStream, item: TokenStream) -> TokenStream {
     let arguments = parse_macro_input!(arguments as screen::Arguments);
@@ -274,6 +329,14 @@ pub fn t(input: TokenStream) -> TokenStream {
 /// The function takes nothing, a `ServerApi` or a `vsferris::testing::Test`, and may be
 /// `async`. The server keeps ticking while it waits, and `Test::join` brings in players: see the
 /// `vsferris::testing` module. It is left out of the mods you ship.
+///
+/// # What a test can do
+///
+/// - `test.join(name)`, `test.api()`, `test.origin()`, `test.wait(..)`, `test.ticks(..)`,
+///   `test.until(..)`
+/// - a player: `say`, `hears`, `heard`, `hold`, `select_slot`, `use_item`, `use_item_on`,
+///   `use_block`, `place_block`, `break_block`, `attack`, `interact`, `move_to`, `send`,
+///   `receive`, `respawn`, `leave`
 ///
 /// ```ignore
 /// #[vsferris::test]

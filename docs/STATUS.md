@@ -59,6 +59,7 @@ About half of the main API's items have a description, because the game document
 - In a real client on Linux (`just client-check`, 12 of 12, 2026-12-23): a renderer receives frames, a HUD element and screens with and without a key open, redraw and close, a sound is played, messages go to the server and back, and the server writes to chat, gives an item and reads the held one. A person watching confirmed the panels, the sound and the keys.
 - In VSCodium's rust-analyzer 0.3.3025, driven over its protocol on a fresh mod (2026-12-23): ready in 7 s once built, about 2 GB of memory (about 6 GB at most while it builds the API), completion and hover, errors on save inside tests too. No window was opened, so how it looks on screen was not checked.
 - The same server on the split API (ADR 0059): going to a definition lands in a file under 1 MB, which highlights in about a second, with hover and further jumps. Every example of the documentation compiles (`just bindings`).
+- In the same server: hovering a name inside `class(..)` or `implements(..)` lists its methods, a letter typed there completes the names, and a mod using the attributes shows no false errors (ADR 0063, not released yet).
 
 ## Not verified
 
