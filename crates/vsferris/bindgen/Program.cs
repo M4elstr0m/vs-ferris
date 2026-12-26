@@ -5,9 +5,9 @@ using System.Reflection;
 using System.Runtime.Loader;
 using Bindgen;
 
-if (args.Length != 4)
+if (args.Length != 5)
 {
-    Console.Error.WriteLine("usage: bindgen <game folder> <output folder> <examples folder> <names file>");
+    Console.Error.WriteLine("usage: bindgen <game folder> <output folder> <examples folder> <names file> <prelude>");
     return 2;
 }
 
@@ -67,7 +67,7 @@ foreach (var path in libraries)
 model.AddExternal();
 model.Resolve(book);
 
-new Emitter(model, output, book) { Libraries = libraries }.Run();
+new Emitter(model, output, book) { Libraries = libraries, Prelude = Prelude.Read(Path.GetFullPath(args[4])) }.Run();
 // A renamed or removed member would otherwise lose its example without a word.
 var unused = Docs.Examples.Keys.Except(Docs.Shown).ToList();
 if (unused.Count > 0)

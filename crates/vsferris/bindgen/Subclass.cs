@@ -105,7 +105,7 @@ internal sealed partial class Emitter
         var arms = new StringBuilder();
         ClassArms(arms, typeof(object), Array.Empty<Param>(), "", "crate::rt::Object", new List<string>());
         Arm(arms, member);
-        WriteMacro("Object", "", arms, "", new[] { member.Rust });
+        WriteMacro("Object", "", arms, "", new[] { member });
         Check("n|C0|global::System.Object|||", "Object");
         Check("o|C0" + Tail(member) + "|with_this", "Object::" + member.Rust);
         CheckRust("Object", null, "global::System.Object", new() { member }, Array.Empty<Param>());
@@ -195,7 +195,9 @@ internal sealed partial class Emitter
         }
         foreach (var member in info.Introduced) Arm(arms, member);
         var fallback = info.Parent.Type == null ? "Object" : info.Parent.Type.Rust;
-        WriteMacro(type.Rust, gate, arms, fallback, info.Introduced.Select(m => m.Rust));
+        var inherited = new List<Member>();
+        for (var level = info.Parent; level != null; level = level.Parent) inherited.AddRange(level.Introduced);
+        WriteMacro(type.Rust, gate, arms, fallback, info.Introduced, inherited);
 
         var parents = new List<string>();
         for (var level = info.Parent; level != null && level != objectClass; level = level.Parent)
@@ -369,11 +371,16 @@ internal sealed partial class Emitter
     }
 
     /// <summary>Rust that overrides each member once, so that every macro arm is type-checked.</summary>
+    // Only an editor expands these, so the compile check does it in its place.
+    private void CheckOffered(string gate, string macro) =>
+        checkRust.Append(gate).Append("const _: () = {\n    #[allow(unused_imports)]\n    use vsferris::prelude::*;\n    vsferris::__vs_").Append(macro).Append("!(@editor []);\n};\n");
+
     private void CheckRust(string macro, TypeDef type, string csharp, List<Member> members, IReadOnlyList<Param> parameters)
     {
         var gate = type?.Feature == null ? "" : $"#[cfg(feature = \"{type.Feature}\")]\n";
         var name = "Check" + macro;
         var path = type?.Path ?? "crate::rt::Object";
+        CheckOffered(gate, macro);
         checkRust.Append(gate).Append("#[derive(Default)]\nstruct ").Append(name).Append(";\n");
         checkRust.Append(gate).Append("#[vsferris::class(").Append(macro).Append(")]\nimpl ").Append(name).Append(" {\n");
         if (parameters.Count > 0)
@@ -454,13 +461,14 @@ internal sealed partial class Emitter
         arms.Append("            #[unsafe(export_name = concat!(\"i|\", $id, ").Append(Quote(marker)).Append("))]\n");
         arms.Append("            extern \"C\" fn shim() {}\n        };\n    };\n");
         foreach (var member in members) Arm(arms, member);
-        WriteMacro(type.Rust, gate, arms, null, members.Select(m => m.Rust));
+        WriteMacro(type.Rust, gate, arms, null, members);
 
         var id = "C" + checkedClasses++;
         checks.Add($"n|{id}|global::System.Object|||");
         Check($"i|{id}|{Names.CSharp(type.Clr)}|{string.Join(Entry, entries)}", type.Rust);
         foreach (var member in members) Check("o|" + id + Tail(member) + "|with_this", $"{type.Rust}::{member.Rust}");
 
+        CheckOffered(gate, type.Rust);
         checkRust.Append(gate).Append("#[derive(Default)]\nstruct Check").Append(type.Rust).Append(";\n");
         checkRust.Append(gate).Append("#[vsferris::class]\nimpl Check").Append(type.Rust).Append(" {}\n");
         checkRust.Append(gate).Append("#[vsferris::implements(").Append(type.Rust).Append(")]\nimpl Check").Append(type.Rust).Append(" {\n");
@@ -481,7 +489,7 @@ internal sealed partial class Emitter
         var name = info.Type.Rust;
         var text = new StringBuilder($"# `#[vsferris::class({name})]`\n\n{About(info.Type)}\n\n");
         text.Append("## What you can write in the `impl` block\n\n");
-        text.Append($"Take only the parameters you use, by these names. Declare `this: &{name}` after `&self` for the game's object; `this.base().method(..)` calls what you override. Methods of your own are marked `#[helper]` or go in a plain `impl`.\n\n");
+        text.Append($"Take only the parameters you use, by these names. Declare `this: &{name}` after `&self` for the game's object; `this.base().method(..)` calls what you override. Methods of your own are marked `#[helper]` or go in a plain `impl`. Typing `fn` and the start of a name offers the methods below.\n\n");
         if (name == "ModSystem")
             text.Append("Methods marked `#[vsferris::on(..)]`, `#[command(..)]`, `#[every(..)]` or `#[on_message]` work here too.\n\n");
         if (name == "BlockEntity") text.Append("Methods marked `#[every(..)]` run while the block is loaded.\n\n");
@@ -517,7 +525,7 @@ internal sealed partial class Emitter
     private void WriteInterfaceHint(TypeDef type, string gate, List<Member> members)
     {
         var text = new StringBuilder($"# `#[vsferris::implements({type.Rust})]`\n\n{About(type)}\n\n");
-        text.Append($"## What you can write in the `impl` block\n\nTake only the parameters you use, by these names. The type also needs `#[vsferris::class]`.\n\n");
+        text.Append($"## What you can write in the `impl` block\n\nTake only the parameters you use, by these names. The type also needs `#[vsferris::class]`. Typing `fn` and the start of a name offers the methods below.\n\n");
         foreach (var member in members) Describe(text, member, false);
         WriteHint(interfaceHints, gate, type.Rust, text.ToString());
     }
@@ -626,19 +634,52 @@ internal sealed partial class Emitter
     }
 
     // An unknown name falls off the end of the chain silently; `@overrides` is what reports it.
-    private void WriteMacro(string name, string gate, StringBuilder arms, string fallback, IEnumerable<string> names)
+    private void WriteMacro(string name, string gate, StringBuilder arms, string fallback, IReadOnlyList<Member> members,
+        IReadOnlyList<Member> inherited = null)
     {
         var parent = string.IsNullOrEmpty(fallback) ? "::core::option::Option::None" : $"::core::option::Option::Some(&$crate::__vs_{fallback}!(@overrides))";
         macros.Append(gate).Append("#[doc(hidden)]\n#[macro_export]\nmacro_rules! __vs_").Append(name).Append(" {\n");
         macros.Append(arms);
         macros.Append("    (@overrides) => {\n        $crate::rt::Overrides {\n            class: ").Append(Quote(name))
-            .Append(",\n            names: &[").Append(string.Join(", ", names.Select(Quote))).Append("],\n            parent: ")
+            .Append(",\n            names: &[").Append(string.Join(", ", members.Select(m => Quote(m.Rust)))).Append("],\n            parent: ")
             .Append(parent).Append(",\n        }\n    };\n");
         macros.Append(string.IsNullOrEmpty(fallback)
             ? "    (@fn $($rest:tt)*) => {};\n"
             : $"    (@fn $($rest:tt)*) => {{\n        $crate::__vs_{fallback}!(@fn $($rest)*);\n    }};\n");
+        // A member declared again would be in the trait twice, so such a class writes the whole list
+        // itself, its own first.
+        var again = inherited != null && inherited.Any(i => members.Any(m => m.Rust == i.Rust));
+        OfferedArm(again ? null : fallback, again ? members.Concat(inherited).ToList() : members);
         macros.Append("}\n\n");
     }
+
+    // What an editor offers while a method is being written: a trait of every method, which each
+    // class adds its own to before handing on to its parent. The compiler never expands it.
+    private void OfferedArm(string fallback, IReadOnlyList<Member> members)
+    {
+        var offered = new StringBuilder("$($items)*");
+        foreach (var member in members.DistinctBy(m => m.Rust))
+        {
+            offered.Append("\n            ");
+            if (!string.IsNullOrEmpty(member.Doc)) offered.Append("#[doc = ").Append(Quote(member.Doc)).Append("] ");
+            offered.Append("fn ").Append(member.Rust).Append("(&self");
+            foreach (var param in member.Parameters)
+                offered.Append(", ").Append(param.Name).Append(": ").Append(Typed(ParameterType(param)));
+            offered.Append(')').Append(Typed(ResultType(member))).Append(" { loop {} }");
+        }
+        macros.Append("    (@editor [$($items:tt)*]) => {\n        ");
+        if (string.IsNullOrEmpty(fallback))
+            macros.Append("#[allow(dead_code, unused_variables)]\n        trait __VsOverridable {\n            ")
+                .Append(offered).Append("\n        }\n");
+        else
+            macros.Append($"$crate::__vs_{fallback}!(@editor [").Append(offered).Append("]);\n");
+        macros.Append("    };\n");
+    }
+
+    // An editor writes a bare name as it stands and a path in full, so what the prelude brings in
+    // goes by its name.
+    private string Typed(string type) => System.Text.RegularExpressions.Regex.Replace(type, "crate::[A-Za-z0-9_:]+",
+        path => Prelude.Contains(path.Value) ? Short(path.Value) : Macro(path.Value));
 
     private static string Macro(string type) => type.Replace("crate::", "$crate::");
 

@@ -60,6 +60,7 @@ About half of the main API's items have a description, because the game document
 - In VSCodium's rust-analyzer 0.3.3025, driven over its protocol on a fresh mod (2026-12-23): ready in 7 s once built, about 2 GB of memory (about 6 GB at most while it builds the API), completion and hover, errors on save inside tests too. No window was opened, so how it looks on screen was not checked.
 - The same server on the split API (ADR 0059): going to a definition lands in a file under 1 MB, which highlights in about a second, with hover and further jumps. Every example of the documentation compiles (`just bindings`).
 - In the same server: hovering a name inside `class(..)` or `implements(..)` lists its methods, a letter typed there completes the names, and a mod using the attributes shows no false errors (ADR 0063).
+- In the same server: typing `fn` in a `class(..)` or `implements(..)` block offers the base's methods, and all 399 offered for six bases compiled as written (ADR 0064, not released yet). Hovering such a method's name shows the game's description.
 
 ## Not verified
 

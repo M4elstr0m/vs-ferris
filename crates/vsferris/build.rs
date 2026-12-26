@@ -24,6 +24,7 @@ fn main() {
     println!("cargo::rerun-if-changed={}", names.display());
     println!("cargo::rerun-if-changed=bindgen");
     println!("cargo::rerun-if-changed=locate.rs");
+    println!("cargo::rerun-if-changed=src/prelude.rs");
     let game = match locate::install_dir() {
         Ok(game) => game,
         Err(message) => panic!("{message}"),
@@ -48,7 +49,8 @@ fn main() {
             .arg(&game)
             .arg(&out)
             .arg("bindgen/examples")
-            .arg(&names),
+            .arg(&names)
+            .arg("src/prelude.rs"),
     );
 }
 
