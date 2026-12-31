@@ -72,3 +72,4 @@ Each record has: status, date, context, decision, consequences.
 | [0064](0064-method-names-complete-in-class-blocks.md) | Method names complete in class blocks |
 | [0065](0065-a-mod-that-uses-nothing-still-builds.md) | A mod that uses nothing still builds |
 | [0066](0066-main-follows-1-23.md) | Main follows 1.23 from its release candidates |
+| [0067](0067-bytes-are-read-from-where-the-stream-is.md) | Bytes are read from where the stream is |
