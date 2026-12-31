@@ -46,6 +46,16 @@ impl Game {
         Ok(Self::parse(&text))
     }
 
+    fn member(&self, identity: &str) -> Option<&Member> {
+        self.members.get(identity).or_else(|| {
+            let wanted = by_position(identity)?;
+            self.members
+                .iter()
+                .find(|(listed, _)| by_position(listed).as_ref() == Some(&wanted))
+                .map(|(_, member)| member)
+        })
+    }
+
     fn parse(text: &str) -> Self {
         let mut game = Self::default();
         for line in text.lines() {
@@ -161,7 +171,7 @@ fn compare(lock: &Lock, game: &Game) -> Option<String> {
             continue;
         };
         let title = format!("{}  (C# {})", used.rust, member.signature());
-        match game.members.get(identity) {
+        match game.member(identity) {
             None => {
                 gone.insert(title, advice(game, &member, used));
             }
@@ -340,6 +350,41 @@ fn identity(name: &str) -> Option<String> {
         _ => return None,
     };
     Some(kept.join("|"))
+}
+
+// A generic member with its type parameters numbered: a game update may rename them, which
+// changes nothing for a mod.
+fn by_position(identity: &str) -> Option<String> {
+    let mut fields: Vec<String> = identity.split('|').map(str::to_owned).collect();
+    if !matches!(fields.first()?.as_str(), "X" | "x" | "S") {
+        return None;
+    }
+    let names: Vec<String> = fields
+        .get(5)
+        .filter(|names| !names.is_empty())?
+        .split(';')
+        .map(str::to_owned)
+        .collect();
+    for (position, name) in names.iter().enumerate() {
+        let (written, placed) = (format!("g{{{name}}}"), format!("g{{{position}}}"));
+        fields[3] = fields[3].replace(&written, &placed);
+        fields[4] = fields[4].replace(&written, &placed);
+        if let Some(types) = fields.get_mut(6) {
+            let numbered: Vec<String> = types
+                .split(',')
+                .map(|type_name| {
+                    if type_name == name {
+                        position.to_string()
+                    } else {
+                        type_name.to_owned()
+                    }
+                })
+                .collect();
+            *types = numbered.join(",");
+        }
+    }
+    fields.remove(5);
+    Some(fields.join("|"))
 }
 
 /// One identity taken apart.
@@ -531,6 +576,20 @@ o|C7|m|global::Game.Races|OnPick|i|v|public|with_this\tRaces::on_pick\t
             !report.contains("shout") && !report.contains("on_pick"),
             "{report}"
         );
+    }
+
+    #[test]
+    fn a_renamed_type_parameter_is_not_a_change() {
+        let generic = |name: &str| {
+            Game::parse(&format!(
+                "X|global::Game.Races|Choose|i,g{{{name}}}|g{{{name}}}||{name}|Int32,{name}\tRaces::choose\t\n"
+            ))
+        };
+        let lock = Lock {
+            game: String::new(),
+            uses: generic("T").members,
+        };
+        assert_eq!(compare(&lock, &generic("TRace")), None);
     }
 
     #[test]
