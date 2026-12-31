@@ -4,7 +4,6 @@
 //! `vsferris doctor`: is this machine ready to build mods?
 
 use std::fs;
-use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Result, ensure};
@@ -64,23 +63,8 @@ pub fn doctor() -> Result<()> {
 
 fn the_game() -> Result<String, String> {
     let folder = game::install_dir().map_err(|error| error.to_string())?;
-    let version = game_version(&folder).unwrap_or_else(|| "unknown version".to_owned());
+    let version = game::version(&folder).unwrap_or_else(|| "unknown version".to_owned());
     Ok(format!("{version} in {}", folder.display()))
-}
-
-// The game marks its version with an empty file in its assets.
-fn game_version(folder: &Path) -> Option<String> {
-    fs::read_dir(folder.join("assets"))
-        .ok()?
-        .filter_map(Result::ok)
-        .find_map(|entry| {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            Some(
-                name.strip_prefix("version-")?
-                    .strip_suffix(".txt")?
-                    .to_owned(),
-            )
-        })
 }
 
 fn output(program: &str, arguments: &[&str]) -> Option<String> {

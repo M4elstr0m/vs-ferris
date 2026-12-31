@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::io::{self, BufRead, BufReader, Write};
 use std::net::TcpListener;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
@@ -62,10 +62,20 @@ fn server_command(game: &Path, data_path: &Path, mods: &Path, port: u16) -> Comm
     server
 }
 
+// Since 1.23 the game refuses to touch a mod's settings under a path with `..` in it.
+fn data_folder(path: impl AsRef<Path>) -> Result<PathBuf> {
+    let path = std::path::absolute(path)?;
+    if !path.components().any(|part| part == Component::ParentDir) {
+        return Ok(path);
+    }
+    fs::create_dir_all(&path)?;
+    Ok(path.canonicalize()?)
+}
+
 /// Runs a server on the mods, and with `watch` restarts it whenever their files change.
 pub fn serve(paths: &[PathBuf], data_path: PathBuf, port: u16, watch: bool) -> Result<()> {
     let game = game::install_dir()?;
-    let data_path = std::path::absolute(data_path)?;
+    let data_path = data_folder(data_path)?;
     let mods = data_path.join("vsferris-mods");
     prepare(paths, &game, &mods, Purpose::Release)?;
     if !watch {
@@ -212,7 +222,7 @@ pub fn test(paths: &[PathBuf], options: &TestOptions) -> Result<()> {
     let game = game::install_dir()?;
     let first = paths.first().context("name a mod to test")?;
     // Only ever a folder of ours: it is emptied before each run.
-    let folder = std::path::absolute(first)?.join("target/vsferris-test");
+    let folder = data_folder(first)?.join("target/vsferris-test");
     let mods = folder.join("mods");
     let built = prepare(paths, &game, &mods, Purpose::Test)?;
     let filter = options.filter.as_deref().unwrap_or_default();
@@ -466,7 +476,7 @@ pub fn play(
     let first = paths.first().context("name a mod to run")?;
     let mods = std::path::absolute(first)?.join("target/vsferris-client");
     let built = prepare(paths, &game, &mods, Purpose::Release)?;
-    let data_path = data_path.map(std::path::absolute).transpose()?;
+    let data_path = data_path.map(data_folder).transpose()?;
 
     // The game refuses two copies of a mod, so an installed one gets in the way.
     let installed = data_path.clone().or_else(|| game::data_dir().ok());

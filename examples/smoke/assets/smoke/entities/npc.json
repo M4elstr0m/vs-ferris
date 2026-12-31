@@ -9,6 +9,10 @@
     "behaviors": []
   },
   "server": {
-    "behaviors": [{ "code": "health", "currenthealth": 10, "maxhealth": 10 }]
+    "behaviors": [
+      { "code": "controlledphysics", "stepHeight": 1.1 },
+      { "code": "health", "currenthealth": 10, "maxhealth": 10 },
+      { "code": "taskai", "aitasks": [{ "code": "smokepatrol", "priority": 10, "slot": 5 }] }
+    ]
   }
 }

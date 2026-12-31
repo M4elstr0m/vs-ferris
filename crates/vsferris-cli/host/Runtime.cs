@@ -110,6 +110,38 @@ internal static partial class Vsf
         call(started.Slots);
     });
 
+#if !VSF_BEFORE_1_23
+    public delegate void SpanAction(ref BinarySpanReader reader);
+
+    public delegate T SpanFunc<out T>(ref BinarySpanReader reader);
+
+    // The game's own adapter reads a MemoryStream from its start and leaves its position alone.
+    public static T ReadSpan<T>(System.IO.BinaryReader reader, SpanFunc<T> read)
+    {
+        var stream = reader.BaseStream;
+        var start = stream.Position;
+        ReadOnlySpan<byte> rest;
+        if (stream is System.IO.MemoryStream memory && memory.TryGetBuffer(out var held)) rest = held.AsSpan((int)start);
+        else
+        {
+            var copy = new byte[stream.Length - start];
+            stream.ReadExactly(copy);
+            rest = copy;
+        }
+        var span = new BinarySpanReader(rest);
+        var result = read(ref span);
+        stream.Position = start + span.CurrentOffset;
+        return result;
+    }
+
+    public static void ReadSpan(System.IO.BinaryReader reader, SpanAction read) =>
+        ReadSpan(reader, (ref BinarySpanReader span) =>
+        {
+            read(ref span);
+            return 0;
+        });
+#endif
+
     /// <summary>Keeps a mod system's fields with the world.</summary>
     public static void Keep(ICoreServerAPI api, string name, Action<ITreeAttribute> save, Action<ITreeAttribute> load)
     {
@@ -117,7 +149,12 @@ internal static partial class Vsf
         api.Event.SaveGameLoaded += () =>
         {
             var bytes = api.WorldManager.SaveGame.GetData(key);
-            if (bytes != null) load(TreeAttribute.CreateFromBytes(bytes));
+            if (bytes == null) return;
+#if VSF_BEFORE_1_23
+            load(TreeAttribute.CreateFromBytes(bytes));
+#else
+            load(TreeAttribute.CreateFromBytes(new ReadOnlySpan<byte>(bytes)));
+#endif
         };
         api.Event.GameWorldSave += () =>
         {

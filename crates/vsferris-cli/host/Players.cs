@@ -65,6 +65,10 @@ internal sealed class TestPlayer
         if (connected && !identified)
         {
             identified = true;
+#if !VSF_BEFORE_1_23
+            // Since 1.23 the server ignores a new connection until it has asked for a token.
+            Send(new Packet_Client { Id = 33, LoginTokenQuery = new Packet_LoginTokenQuery() });
+#endif
             Send(new Packet_Client
             {
                 Id = 1,
@@ -79,8 +83,12 @@ internal sealed class TestPlayer
                 },
             });
         }
+#if VSF_BEFORE_1_23
         NetIncomingMessage incoming;
         while (lost == null && (incoming = connection.ReadMessage()) != null)
+#else
+        while (lost == null && connection.TryReadMessage(out var incoming))
+#endif
         {
             var packet = new Packet_Server();
             Packet_ServerSerializer.DeserializeBuffer(incoming.message, incoming.messageLength, packet);
@@ -142,7 +150,18 @@ internal sealed class TestPlayer
     public string NextMessage(string channel) =>
         messages.TryGetValue(channel, out var queue) && queue.Count > 0 ? queue.Dequeue() : null;
 
-    private void Send(Packet_Client packet) => connection.Send(Packet_ClientSerializer.SerializeToBytes(packet));
+    private void Send(Packet_Client packet)
+    {
+        // The serializer's own array ends in unused zeros, which 1.23 refuses.
+        var stream = new CitoMemoryStream();
+        Packet_ClientSerializer.Serialize(stream, packet);
+        var bytes = stream.GetBuffer()[..stream.Position()];
+#if VSF_BEFORE_1_23
+        connection.Send(bytes);
+#else
+        connection.SendUncompressed(bytes);
+#endif
+    }
 
     public void SendMessage(string channel, string json)
     {

@@ -18,8 +18,7 @@ pub fn with_binary_reader(span: &str, reader: &str, body: &str) -> String {
 /// Makes `call`, which takes `ref {name}`, over the bytes left in the `BinaryReader` `source`.
 pub fn with_span_reader(source: &str, name_in_call: &str, call: &str) -> String {
     format!(
-        "{DATASTRUCTURES}.BinarySpanReaderExtensions.UnsafeActAsBinarySpanReader({source}, \
-         (ref {DATASTRUCTURES}.BinarySpanReader {name_in_call}) => {call})"
+        "Vsf.ReadSpan({source}, (ref {DATASTRUCTURES}.BinarySpanReader {name_in_call}) => {call})"
     )
 }
 

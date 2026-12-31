@@ -145,7 +145,11 @@ internal sealed partial class Emitter
 
         var introduced = new List<Member>();
         var concreted = new List<Member>();
-        foreach (var level in levels) Collect(info, level, introduced, concreted);
+        var record = IsRecord(type.Clr);
+        if (!record)
+        {
+            foreach (var level in levels) Collect(info, level, introduced, concreted);
+        }
         info.Names = info.Parent.Names.Copy(ClassScope(type.Clr), introduced.Select(Key).ToHashSet());
         foreach (var descendant in below.GetValueOrDefault(type) ?? new())
             info.Names.Hold(book.Scope(ClassScope(descendant.Clr)));
@@ -167,11 +171,12 @@ internal sealed partial class Emitter
             Reason = "overrides a member the game forbids calling",
             Assembly = type.Clr.Assembly.GetName().Name,
         });
-        var constructor = type.Clr.IsSealed || forbidden ? null : ChooseConstructor(type.Clr);
+        var constructor = type.Clr.IsSealed || forbidden || record ? null : ChooseConstructor(type.Clr);
         var parameters = constructor == null ? null : Parameters(constructor, type, out _);
         if (parameters != null && parameters.Any(p => p.ByRef || p.Out)) parameters = null;
         if (parameters == null && !type.Clr.IsSealed)
-            notDerivable.Add(type.Clr.FullName + (forbidden ? ": the game forbids calling a member it overrides"
+            notDerivable.Add(type.Clr.FullName + (record ? ": a C# record, which only a record can derive from"
+                : forbidden ? ": the game forbids calling a member it overrides"
                 : constructor == null ? ": no public or protected constructor" : ": its constructor cannot be called from Rust"));
         if (parameters != null)
         {
@@ -301,6 +306,8 @@ internal sealed partial class Emitter
         }
         return default;
     }
+
+    private static bool IsRecord(Type type) => type.GetMethod("<Clone>$") != null;
 
     // Overriding or hiding, the forbidden declaration is what `base.X()` would resolve to.
     private static bool ForbidsBaseCalls(Type type)

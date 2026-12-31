@@ -424,6 +424,7 @@ fn project_file(id: &str, libraries: &[String], documented: bool) -> String {
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>none</DebugType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);$(VsfGame)</DefineConstants>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <MSBuildWarningsAsMessages>MSB3246;MSB3277;MSB3243</MSBuildWarningsAsMessages>{documentation}
   </PropertyGroup>
@@ -473,12 +474,20 @@ pub fn alias(path: &str) -> String {
     }
 }
 
+// What the hand-written host is compiled with where an older game spells something differently.
+fn host_constant(game: &Path) -> Option<&'static str> {
+    game::version(game)?
+        .starts_with("1.22.")
+        .then_some("VSF_BEFORE_1_23")
+}
+
 pub(crate) fn compile_csharp(work: &Path, id: &str, game: &Path) -> Result<PathBuf> {
     let output = Command::new("dotnet")
         .args([
             "build", "-c", "Release", "-o", "out", "--nologo", "-v", "quiet",
         ])
         .arg(format!("-p:VintageStory={}", game.display()))
+        .args(host_constant(game).map(|name| format!("-p:VsfGame={name}")))
         .arg(format!("{id}.csproj"))
         .current_dir(work)
         .env("DOTNET_NOLOGO", "1")

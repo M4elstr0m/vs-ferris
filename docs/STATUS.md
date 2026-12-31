@@ -2,22 +2,19 @@
 
 Last updated: 2026-12-31. Game 1.23.0-rc.1 (ADR 0066), Linux only.
 
-## The 1.23 port is not verified
+## 1.23
 
-`main` carries the port, merged on request before its tests were run. The latest release, v0.1.4, is for 1.22.7.
+`main` follows 1.23 and still builds against 1.22.7 (ADRs 0066, 0067). The latest release, v0.1.4, is for 1.22.7 only.
 
-- Passed against 1.23.0-rc.1: formatting, lint and the unit tests (`just check` up to its last step).
-- Not finished: `just bindings` (every binding, override and example compiles). Not run: `just smoke`, the benchmarks, a client, and a build against 1.22.7 with the new generator and glue.
-- The rc.1 dedicated server package lacks the client's libraries, so it was generated with those of a 1.22.7 install beside it, chosen with `VINTAGE_STORY`. Nothing was tried with a 1.23 client.
+- Verified on both 1.23.0-rc.1 and 1.22.7: `just check` and `just smoke`.
+- Not run on 1.23: a client (none is installed, so screens, hotkeys, sounds and rendering are untried) and the benchmarks.
+- No test calls or overrides the new `SerializedData` packet handlers inside the game; they are only compiled. The `byte[]` ones, which the game now marks obsolete, are not tested there either.
+- The rc.1 dedicated server package lacks the client's libraries, so the API was generated with those of a 1.22.7 install linked into its `Lib/`, chosen with `VINTAGE_STORY`.
 - The website has not been rebuilt for 1.23.
-
-Next: run `just check` and `just smoke` with `VINTAGE_STORY` on 1.23, then `just check` on 1.22.7.
-
-The sections below say what was verified on 1.22.7.
 
 ## Coverage
 
-On 1.23.0-rc.1, 44,411 of 44,423 public and protected members the generator counts are bound (on 1.22.7, all 40,352), generic methods and types included. Every virtual method can be overridden, and every class with a public or protected constructor can be derived from (the 20 others cannot be derived from C# either). Not counted: compiler-generated members, explicit interface implementations and members the game marks unusable. The generator writes its report to `coverage.md` in its output folder (`target/*/*/build/vsferris/*/out/`).
+On 1.23.0-rc.1, 44,413 of 44,423 public and protected members the generator counts are bound (on 1.22.7, all 40,352), generic methods and types included. Every virtual method can be overridden, and every class with a public or protected constructor can be derived from (the 20 others cannot be derived from C# either). Not counted: compiler-generated members, explicit interface implementations and members the game marks unusable. The generator writes its report to `coverage.md` in its output folder (`target/*/*/build/vsferris/*/out/`).
 
 Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the environment work. A mod can also bind other mods' DLLs, run work on other cores, catch game failures, patch with Harmony (prefix, postfix, finalizer, transpiler) and use `rand`.
 
