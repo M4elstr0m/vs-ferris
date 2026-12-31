@@ -19,17 +19,7 @@ fn stand_in(exports: &[String], namespace: &str) -> String {
          internal struct Checkpoint {{ }}\n    \
          internal Checkpoint Save() => default;\n    \
          internal void Restore(Checkpoint checkpoint) {{ }}\n    \
-         private void Initialize() {{ }}\n    \
-         internal void export_vsf_init() {{ }}\n    \
-         internal int export_vsf_slots() => 0;\n    \
-         internal int export_vsf_current() => 0;\n    \
-         internal void export_vsf_release_closure(int id) {{ }}\n    \
-         internal void export_vsf_release_instance(int id) {{ }}\n    \
-         internal void export_vsf_closure(int id, int slots) {{ }}\n    \
-         internal int export_vsf_alloc(int size, int align) => 0;\n    \
-         internal void export_vsf_free(int pointer, int size, int align) {{ }}\n    \
-         internal void export_vsf_run(int run) {{ }}\n    \
-         internal long export_vsf_job(int trampoline, int work, int pointer, int length) => 0;\n"
+         private void Initialize() {{ }}\n"
     );
     for (index, name) in exports.iter().enumerate() {
         let member = export_member(index, name);
@@ -168,4 +158,17 @@ fn every_example_compiles() {
         status.success(),
         "an example of the documentation does not compile"
     );
+}
+
+#[test]
+fn a_mod_without_the_runtime_gets_one_that_does_nothing() {
+    let interface = Interface {
+        imports: Vec::new(),
+        signatures: Vec::new(),
+        exports: Vec::new(),
+        libraries: Vec::new(),
+        api: String::new(),
+    };
+    let glue = super::generate(&interface, "VsFerris.empty").expect("an empty mod has glue");
+    assert!(glue.contains("void export_vsf_init()"));
 }

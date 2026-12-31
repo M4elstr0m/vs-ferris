@@ -21,6 +21,25 @@ use delegates::Delegates;
 
 pub use classes::test_export;
 
+/// Whether the module carries the vsferris runtime. Rust does not link a crate nothing refers to.
+pub fn has_runtime(interface: &Interface) -> bool {
+    interface.exports.iter().any(|name| name == "vsf_init")
+}
+
+// What the host calls in the runtime, for a mod that has none and so nothing to run.
+const IDLE_RUNTIME: &str = "\
+    internal void export_vsf_init() { }
+    internal int export_vsf_slots() => 0;
+    internal int export_vsf_current() => 0;
+    internal void export_vsf_release_closure(int id) { }
+    internal void export_vsf_release_instance(int id) { }
+    internal void export_vsf_closure(int id, int slots) { }
+    internal int export_vsf_alloc(int size, int align) => 0;
+    internal void export_vsf_free(int pointer, int size, int align) { }
+    internal void export_vsf_run(int run) { }
+    internal long export_vsf_job(int trampoline, int work, int pointer, int length) => 0;
+";
+
 /// The names under which a mod's classes are known to the game.
 pub fn registered_names(interface: &Interface) -> Result<Vec<String>> {
     let exports: Vec<(String, &str)> = interface
@@ -73,6 +92,12 @@ pub fn generate(interface: &Interface, namespace: &str) -> Result<String> {
         .collect();
     let api = exports::generate(id, &interface.api, &exports, &fired)?;
 
+    let idle = if has_runtime(interface) {
+        ""
+    } else {
+        IDLE_RUNTIME
+    };
+
     let aliases: String = interface
         .libraries
         .iter()
@@ -85,7 +110,7 @@ pub fn generate(interface: &Interface, namespace: &str) -> Result<String> {
          extern alias VSSurvivalMod;\nextern alias VSCreativeMod;\n\
          using System;\n\
          using System.Runtime.CompilerServices;\n\nnamespace {namespace}\n{{\n\n\
-         internal sealed unsafe partial class GuestModule\n{{\n{}{guards}{}}}\n\n\
+         internal sealed unsafe partial class GuestModule\n{{\n{idle}{}{guards}{}}}\n\n\
          internal static unsafe class Delegates\n{{\n{}}}\n\n{}{}{tests}}}\n\n\
          // The mod's own classes, apart so that their names cannot hide the host's.\n\
          namespace {namespace}.Classes\n{{\n\n{}}}\n",

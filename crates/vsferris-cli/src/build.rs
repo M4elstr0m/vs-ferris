@@ -171,7 +171,14 @@ fn generate(wasm: &[u8], id: &str) -> Result<(String, String)> {
             class: "GuestModule",
         },
     )?;
-    let glue = glue::generate(&interface(wasm)?, &namespace)?;
+    let interface = interface(wasm)?;
+    if !glue::has_runtime(&interface) {
+        eprintln!(
+            "{}",
+            style::notice("nothing in this mod uses vsferris yet, so it does nothing in the game")
+        );
+    }
+    let glue = glue::generate(&interface, &namespace)?;
     Ok((module, glue))
 }
 
