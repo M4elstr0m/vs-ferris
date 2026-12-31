@@ -58,7 +58,7 @@ Write Vintage Story mods entirely in Rust. Mods build into ordinary mod zips.
 
 ## Game facts learned the hard way
 
-- The API is generated from the installed game (1.22.7, .NET 10), found through `VINTAGE_STORY` or the usual install folders. Its `VintagestoryAPI.xml` documents the API.
+- The API is generated from the installed game, found through `VINTAGE_STORY` or the usual install folders. `main` targets 1.23 (ADR 0066; .NET 10). Its `VintagestoryAPI.xml` documents the API.
 - Entity behaviors run in list order. To change damage, a behavior must come before `health` (patch with `add` at `/server/behaviors/0`).
 - Timers registered during start-up all fire on the first tick once loading ends, if it took longer than their delay. Chain them.
 - `BlockBehavior.OnBlockBroken` is obsolete; the API uses `OnBlockRemoved`.

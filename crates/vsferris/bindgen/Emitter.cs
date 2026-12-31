@@ -742,6 +742,8 @@ internal sealed partial class Emitter
         }
         var spans = parameters.Any(p => p.Kind.Span);
         if (spans && !method.IsPublic) (result, reason) = (null, "non-public member taking a Span");
+        if (parameters.Any(p => p.Kind.Wrap != Wrap.None) && (!method.IsPublic || generics.Length > 0))
+            (result, reason) = (null, "non-public or generic member taking a stack-only type");
         if (result == null)
         {
             if (!EmitDynamicMethod(type, method, body, namer, extension, siblings) && !extension) Skip(method, reason);

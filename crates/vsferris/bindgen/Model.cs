@@ -308,6 +308,17 @@ internal sealed class Model
 
     private Kind Span(Type type, TypeDef context, ref string reason, int depth)
     {
+        if (type.FullName == "Vintagestory.API.Datastructures.SerializedData")
+        {
+            var item = new Kind { Shape = Shape.U8, Clr = typeof(byte) };
+            return new Kind { Shape = Shape.Array, Clr = typeof(byte[]), Items = new[] { item }, Wrap = Wrap.Data };
+        }
+        if (type.FullName == "Vintagestory.API.Datastructures.BinarySpanReader")
+        {
+            var reader = Classify(typeof(BinaryReader), context, out reason, depth);
+            if (reader != null) reader.Wrap = Wrap.Reader;
+            return reader;
+        }
         if (type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(Span<>) || type.GetGenericTypeDefinition() == typeof(ReadOnlySpan<>)))
         {
             var element = type.GetGenericArguments()[0];
@@ -349,12 +360,12 @@ internal sealed class Model
         var invoke = type.GetMethod("Invoke");
         if (invoke == null) return null;
         var result = Classify(invoke.ReturnType, context, out _, depth + 1);
-        if (result == null || result.Span || result.Shape is Shape.Delegate or Shape.Generic) return null;
+        if (result == null || result.Span || result.Wrap != Wrap.None || result.Shape is Shape.Delegate or Shape.Generic) return null;
         var parameters = new List<Param>();
         foreach (var info in invoke.GetParameters())
         {
             var param = Parameter(info, context, out _, depth + 1);
-            if (param == null || param.Kind.Span || param.Kind.Shape is Shape.Generic) return null;
+            if (param == null || param.Kind.Span || param.Kind.Wrap != Wrap.None || param.Kind.Shape is Shape.Generic) return null;
             parameters.Add(param);
         }
         if (parameters.Count > 16) return null;
@@ -414,7 +425,7 @@ internal sealed class Model
         {
             Name = info.Name ?? "value",
             Kind = kind,
-            ByRef = type.IsByRef && !info.IsOut && !info.IsIn,
+            ByRef = type.IsByRef && !info.IsOut && !info.IsIn && kind.Wrap != Wrap.Reader,
             Out = type.IsByRef && info.IsOut && !info.IsIn,
             In = type.IsByRef && info.IsIn,
             Optional = optional,

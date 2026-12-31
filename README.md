@@ -12,7 +12,7 @@
 
 ![Stars Badge](https://img.shields.io/github/stars/M4elstr0m/vs-ferris?style=flat&color=yellow&label=Stars)
 ![License Badge](https://img.shields.io/badge/License-MPL--2.0-lightgrey)
-![Vintage Story Badge](https://img.shields.io/badge/Vintage_Story-1.22.7-green)
+![Vintage Story Badge](https://img.shields.io/badge/Vintage_Story-1.23.0--rc.1-green)
 
 </div>
 
@@ -63,7 +63,7 @@
 
 You need:
 
-- Vintage Story 1.22.7
+- Vintage Story 1.23.0-rc.1 (1.23 is not final yet)
 - Rust, with `rustup target add wasm32-wasip1`
 - The .NET 10 SDK
 - [just](https://github.com/casey/just) (optional)
