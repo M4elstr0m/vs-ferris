@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-7877cd99.js";
+            window.path_to_searchindex_js = "searchindex-59127216.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-f856ecfb.js"></script>
@@ -229,7 +229,7 @@ fn hello() -&gt; String {
 </table>
 </div>
 <h2 id="state-of-the-project"><a class="header" href="#state-of-the-project">State of the project</a></h2>
-<p>vs-ferris works with Vintage Story 1.22.7. It is developed and tested on Linux; <strong>Windows and macOS are untested</strong>. It is young: 0.1.0 is its first release. <a href="#questions-and-limits">Questions and limits</a> lists what it cannot do.</p>
+<p>vs-ferris targets Vintage Story 1.23, from its release candidate 1.23.0-rc.1, and still builds for 1.22.7. It is developed and tested on Linux; <strong>Windows and macOS are untested</strong>. It is young. <a href="#questions-and-limits">Questions and limits</a> lists what it cannot do.</p>
 <p>vs-ferris is free software under the Mozilla Public License 2.0. It is not affiliated with Anego Studios; Vintage Story is theirs.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="why-mod-in-rust"><a class="header" href="#why-mod-in-rust">Why mod in Rust?</a></h1>
@@ -293,7 +293,7 @@ fn hello() -&gt; String {
 <h1 id="install"><a class="header" href="#install">Install</a></h1>
 <h2 id="what-you-need"><a class="header" href="#what-you-need">What you need</a></h2>
 <ul>
-<li><strong>Vintage Story 1.22.7</strong>, installed. The API is generated from it.</li>
+<li><strong>Vintage Story 1.23.0-rc.1 or 1.22.7</strong>, installed. The API is generated from it, so your mod is built for the version you have.</li>
 <li><strong>Rust</strong>, from <a href="https://rustup.rs/">rustup</a>.</li>
 <li><strong>The .NET 10 SDK.</strong></li>
 </ul>
@@ -1710,7 +1710,7 @@ Gone or changed (1):
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="questions-and-limits"><a class="header" href="#questions-and-limits">Questions and limits</a></h1>
 <p><strong>Do players need anything?</strong> No. They install the zip like any mod.</p>
-<p><strong>Which game version?</strong> 1.22.7. The API is generated from the installed game, so it follows yours, but other versions are untested.</p>
+<p><strong>Which game version?</strong> 1.23, from its release candidate 1.23.0-rc.1 until the stable version, and 1.22.7. The API is generated from the installed game, so a mod is built for the version you have and is not promised to load on another. 1.23 has been tried on a dedicated server only, not yet with a game client. Other versions are untested.</p>
 <p><strong>Windows and macOS?</strong> Untested. Linux is what vs-ferris is developed and tested on.</p>
 <p><strong>Can my mod use other mods?</strong> Yes: put their zip or DLL in <code>libs/</code>. See <a href="#other-mods">Other mods</a>.</p>
 <p><strong>Who owns my mod?</strong> You, under any licence you like. What <code>vsferris new</code> writes is yours without conditions. vs-ferris itself is under the Mozilla Public License 2.0.</p>

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["NaturalShape","ShapeCell"]};
+window.SIDEBAR_ITEMS = {"struct":["NaturalShape","SchematicPlacementData","ShapeCell","StructurePlacement"]};
