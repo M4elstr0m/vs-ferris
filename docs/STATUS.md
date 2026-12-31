@@ -4,13 +4,13 @@ Last updated: 2026-12-31. Game 1.23.0-rc.1 (ADR 0066), Linux only.
 
 ## 1.23
 
-`main` follows 1.23 and still builds against 1.22.7 (ADRs 0066, 0067). The latest release, v0.1.4, is for 1.22.7 only.
+`main` follows 1.23 and still builds against 1.22.7 (ADRs 0066, 0067). The latest release is v0.2.0, the first for both.
 
 - Verified on both 1.23.0-rc.1 and 1.22.7: `just check` and `just smoke`.
 - Not run on 1.23: a client (none is installed, so screens, hotkeys, sounds and rendering are untried) and the benchmarks.
 - No test calls or overrides the new `SerializedData` packet handlers inside the game; they are only compiled. The `byte[]` ones, which the game now marks obsolete, are not tested there either.
 - The rc.1 dedicated server package lacks the client's libraries, so the API was generated with those of a 1.22.7 install linked into its `Lib/`, chosen with `VINTAGE_STORY`.
-- The website has not been rebuilt for 1.23.
+- The website was rebuilt for 0.2.0, with the reference generated from 1.23.0-rc.1.
 
 ## Coverage
 
@@ -97,7 +97,7 @@ What a person checks at the game, step by step: [client-test.md](client-test.md)
 - Some overload names are long.
 - The first build of the API takes about a minute; `engine` adds more and is off by default.
 - A mod made by a tool installed from this checkout depends on it by path; by `cargo install --git`, on the repository at the commit the tool was built from.
-- A daily update check and `vsferris upgrade` follow GitHub releases tagged `vX.Y.Z` (ADR 0038). v0.1.0 to v0.1.4 were released from 2026-12-23 to 2026-12-26 with `just release` (docs/release.md, ADR 0048); a fresh `cargo install --git --tag`, `new` and `test` were tried from the first two, and `upgrade` from 0.1.1 to 0.1.2, from 0.1.2 to 0.1.3 and from 0.1.2 to 0.1.4, each followed by moving a mod to the new API, on Linux only. Rehearsed on 2026-12-23 with two throwaway releases, since deleted: install from a tag, the notice, `upgrade` into a `--root` install and the pin warning all worked, on Linux only.
+- A daily update check and `vsferris upgrade` follow GitHub releases tagged `vX.Y.Z` (ADR 0038). v0.1.0 to v0.2.0 were released from 2026-12-23 to 2026-12-31 with `just release` (docs/release.md, ADR 0048); a fresh `cargo install --git --tag`, `new` and `test` were tried from the first two, and `upgrade` from 0.1.1 to 0.1.2, from 0.1.2 to 0.1.3 and from 0.1.2 to 0.1.4, each followed by moving a mod to the new API, on Linux only. A copy of an outside mod pinned to an older commit passed `vsferris check` with the v0.2.0 Linux package on 1.22.7 and 1.23.0-rc.1. Rehearsed on 2026-12-23 with two throwaway releases, since deleted: install from a tag, the notice, `upgrade` into a `--root` install and the pin warning all worked, on Linux only.
 - Test players send no movement or mining progress, run no client code, and depend on the game's protocol.
 - Licensed MPL 2.0 (ADR 0024). Nothing is published to crates.io.
 
