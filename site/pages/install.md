@@ -2,7 +2,7 @@
 
 ## What you need
 
-- **Vintage Story 1.23.0-rc.1**, installed. The API is generated from it.
+- **Vintage Story 1.23.0-rc.1 or 1.22.7**, installed. The API is generated from it, so your mod is built for the version you have.
 - **Rust**, from [rustup](https://rustup.rs/).
 - **The .NET 10 SDK.**
 

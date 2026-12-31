@@ -63,7 +63,7 @@
 
 You need:
 
-- Vintage Story 1.23.0-rc.1 (1.23 is not final yet)
+- Vintage Story 1.23.0-rc.1 (1.23 is not final yet) or 1.22.7
 - Rust, with `rustup target add wasm32-wasip1`
 - The .NET 10 SDK
 - [just](https://github.com/casey/just) (optional)
