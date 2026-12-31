@@ -14,6 +14,7 @@ use vsferris::game_content::RefList;
 use vsferris::game_content::{IWorldMapManager, MapAppSide, WorldMapManager};
 use vsferris::prelude::*;
 use vsferris::rt::NativeBuffer;
+use vsferris::system::io::{BinaryReader, BinaryWriter, MemoryStream};
 use vsferris::{patch, storage};
 
 const DRIFTER: &str = "game:drifter-normal";
@@ -44,6 +45,7 @@ struct Smoke {
     listener: Cell<i64>,
     spawned: RefCell<Vec<Entity>>,
     drifter: RefCell<Option<Entity>>,
+    walker: RefCell<Option<Entity>>,
     renamed: RefCell<Option<ItemStack>>,
 }
 
@@ -163,6 +165,13 @@ impl Smoke {
         let drifter = world.class_registry().create_entity(&kind);
         drifter.pos().set_pos_vec3d(spawn);
         world.spawn_entity(&drifter);
+        // The AI task is on a creature of the mod's own: where a game creature keeps its tasks
+        // moves with the game's updates.
+        let walker = world.entity_type("smoke:npc").expect("the npc type");
+        let walker = world.class_registry().create_entity(&walker);
+        walker.pos().set_pos_vec3d(spawn);
+        world.spawn_entity(&walker);
+        *self.walker.borrow_mut() = Some(walker);
         check(
             "entity code",
             drifter.code().is_some_and(|code| code == DRIFTER),
@@ -181,7 +190,8 @@ impl Smoke {
         check("set health", health.health() == 8.0);
         let blow = DamageSource::new();
         blow.set_source(EnumDamageSource::Internal);
-        blow.set_type(DamageType::BluntAttack);
+        // Unlike blunt blows since 1.23, a drifter takes piercing ones in full.
+        blow.set_type(DamageType::PiercingAttack);
         drifter.receive_damage(&blow, 4.0);
         check("damage altered by entity behavior", health.health() == 6.0);
 
@@ -239,9 +249,11 @@ impl Smoke {
         );
         if let Some(drifter) = self.drifter.borrow().as_ref() {
             check("spawn event", self.spawned.borrow().contains(drifter));
-            let patrol = drifter
-                .behavior_as::<EntityBehaviorTaskAi>()
-                .and_then(|ai| ai.task_manager());
+            let patrol = self.walker.borrow().as_ref().and_then(|walker| {
+                walker
+                    .behavior_as::<EntityBehaviorTaskAi>()
+                    .and_then(|ai| ai.task_manager())
+            });
             check(
                 "AI task written in Rust is installed",
                 patrol.as_ref().is_some_and(|tasks| {
@@ -829,6 +841,7 @@ fn check_failures(api: &ServerApi) {
 #[derive(Default)]
 struct Npc {
     greeted: Cell<u32>,
+    read: Cell<u32>,
 }
 
 #[vsferris::class(EntityAgent)]
@@ -846,6 +859,11 @@ impl Npc {
 
     fn info_text(&self) -> String {
         "A traveller".to_owned()
+    }
+
+    fn from_bytes(&self, this: &EntityAgent, reader: Option<BinaryReader>, is_sync: bool) {
+        self.read.set(self.read.get() + 1);
+        this.base().from_bytes(reader, is_sync);
     }
 }
 
@@ -941,7 +959,33 @@ impl Smoke {
                 .and_then(|properties| properties.attributes())
                 .is_some_and(|a| a.get_at("greeting").as_string() == "well met"),
         );
+        check_reading(&npc);
     }
+}
+
+// The game reads bytes its own way since 1.23: an override gets them, and hands them on.
+fn check_reading(npc: &Entity) {
+    let attributes = npc.watched_attributes();
+    attributes.set_int("seen", 7);
+    let bytes = MemoryStream::new();
+    let writer = BinaryWriter::new(&bytes);
+    writer.write_i32(123);
+    npc.to_bytes(&writer, false);
+    writer.write_i32(456);
+    attributes.set_int("seen", 0);
+    bytes.set_position(0);
+    let reader = BinaryReader::new(&bytes);
+    let before = reader.read_int32();
+    npc.from_bytes(&reader, false);
+    check(
+        "an override reads the game's bytes",
+        npc.rust_state::<Npc>()
+            .is_some_and(|npc| npc.read.get() == 1),
+    );
+    check(
+        "and hands them on to the game",
+        before == 123 && attributes.get_int("seen") == 7 && reader.read_int32() == 456,
+    );
 }
 
 // The hand-written shortcuts that need no player.

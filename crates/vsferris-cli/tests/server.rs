@@ -57,7 +57,11 @@ fn build_the_library_and_its_callers(root: &Path, data: &Path) {
 #[test]
 #[ignore = "needs a Vintage Story install"]
 fn mods_work_on_a_real_server() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    // Without the `..`, which the game refuses in the path of a mod's settings since 1.23.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("the repository");
     let data = root.join("target/vsferris-smoke");
     if data.exists() {
         std::fs::remove_dir_all(&data).expect("cannot clear the old test world");
