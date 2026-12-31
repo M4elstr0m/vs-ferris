@@ -7,7 +7,7 @@ authors.workspace = true
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "Builds Rust mods into Vintage Story mod zips"
+description = "Unofficial Rust modding API for VintageStory 🦀"
 
 [[bin]]
 name = "vsferris"
