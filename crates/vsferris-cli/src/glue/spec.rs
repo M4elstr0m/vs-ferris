@@ -22,6 +22,10 @@ pub enum Code {
         element: Box<Code>,
     },
     Nullable(Box<Code>),
+    /// The game's `SerializedData`, crossing as its bytes.
+    Data,
+    /// A `ref BinarySpanReader`, crossing as a `BinaryReader` over the same bytes.
+    SpanReader,
     Delegate {
         name: String,
         parameters: Vec<Param>,
@@ -110,6 +114,14 @@ impl Reader<'_> {
                 }
             }
             '?' => Code::Nullable(Box::new(self.code()?)),
+            'Q' => match self.code()? {
+                Code::Array(element) if *element == Code::Scalar('B') => Code::Data,
+                _ => bail!("serialized data that is not bytes at {}", self.rest),
+            },
+            'W' => match self.code()? {
+                Code::Object(_) => Code::SpanReader,
+                _ => bail!("a span reader that is not an object at {}", self.rest),
+            },
             'F' => {
                 let name = self.braced()?;
                 if !self.eat('(') {

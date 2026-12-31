@@ -111,6 +111,8 @@ struct Argument {
     address: Option<String>,
     /// Gives Rust what the call wrote into an array it lent as writable.
     copy_back: Option<String>,
+    /// The `BinaryReader` the call is made over, for a `ref BinarySpanReader`.
+    reader: Option<String>,
 }
 
 pub(super) fn verbatim(name: &str) -> String {
@@ -210,6 +212,18 @@ fn argument(
 ) -> Result<Argument> {
     let code = &parameter.code;
     let local = format!("a{index}");
+    if *code == Code::SpanReader {
+        let handle = signature.add("int");
+        let value = format!("ref vsfReader{index}");
+        return Ok(Argument {
+            plain: value.clone(),
+            value,
+            code: code.clone(),
+            address: None,
+            copy_back: None,
+            reader: Some(format!("(global::System.IO.BinaryReader)Vsf.Get({handle})")),
+        });
+    }
     if matches!(parameter.passing, Passing::Ref | Passing::Out) {
         let address = signature.add("int");
         let value = if parameter.passing == Passing::Out {
@@ -226,6 +240,7 @@ fn argument(
             code: code.clone(),
             address: Some(address),
             copy_back: None,
+            reader: None,
         });
     }
 
@@ -308,6 +323,12 @@ fn argument(
             format!("(Type)Vsf.Get({handle})")
         }
         Code::Span { .. } => bail!("a span parameter outside an override"),
+        Code::Data => {
+            let (pointer, length) = (signature.add("int"), signature.add("int"));
+            let bytes = format!("Vsf.ReadArray<byte>({pointer}, {length})");
+            format!("new {}({bytes})", types::name(code))
+        }
+        Code::SpanReader => bail!("a span reader is handled before"),
         Code::Scalar(_) | Code::Enum { .. } | Code::Pointer(_) => {
             let value = signature.add(types::wasm(code));
             types::lift(code, &value)
@@ -320,6 +341,7 @@ fn argument(
         code: code.clone(),
         address: None,
         copy_back,
+        reader: None,
     })
 }
 
@@ -487,6 +509,14 @@ impl Imports {
             }
         };
 
+        let call = arguments
+            .iter()
+            .enumerate()
+            .fold(call, |call, (i, argument)| match &argument.reader {
+                Some(source) => types::with_span_reader(source, &format!("vsfReader{i}"), &call),
+                None => call,
+            });
+
         let mut after = String::new();
         for argument in &arguments {
             if let Some(copy_back) = &argument.copy_back {
@@ -515,14 +545,18 @@ impl Imports {
         let (returns, statement) = match result {
             Code::Void => ("void", format!("{call};")),
             Code::Text => ("long", format!("return Vsf.Pack({call});")),
-            Code::Vector(_) | Code::Array(_) | Code::Nullable(_) | Code::Span { .. } => {
+            Code::Vector(_)
+            | Code::Array(_)
+            | Code::Nullable(_)
+            | Code::Span { .. }
+            | Code::Data => {
                 let address = signature.add("int");
                 ("void", types::write(result, &address, &call))
             }
             Code::Object(_) | Code::Generic(_) | Code::Open(_) | Code::Delegate { .. } => {
                 ("int", format!("return Vsf.Add({call});"))
             }
-            Code::TypeToken(_) => bail!("an unexpected result type"),
+            Code::TypeToken(_) | Code::SpanReader => bail!("an unexpected result type"),
             Code::Scalar(_) | Code::Enum { .. } | Code::Pointer(_) => (
                 types::wasm(result),
                 format!("return {};", types::lower(result, &call)),

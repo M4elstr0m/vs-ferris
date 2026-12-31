@@ -34,7 +34,12 @@ internal static class Keys
         member.DeclaringType == owner ? "" : member.DeclaringType + "::";
 
     private static string Types(IEnumerable<ParameterInfo> parameters) =>
-        string.Join(",", parameters.Select(p => p.ParameterType.ToString()));
+        string.Join(",", parameters.Select(p => Spelled(p.ParameterType)));
+
+    // Rust passes a `BinaryReader` for the reader 1.23 reads saved bytes with, so the name stays.
+    private static string Spelled(Type type) => type.ToString() == "Vintagestory.API.Datastructures.BinarySpanReader&"
+        ? typeof(BinaryReader).ToString()
+        : type.ToString();
 
     private static string Indexes(MemberInfo member) =>
         member is PropertyInfo property && property.GetIndexParameters() is { Length: > 0 } indexes

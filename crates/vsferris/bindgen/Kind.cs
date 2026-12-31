@@ -9,6 +9,16 @@ internal enum Shape
     Str, Object, Enum, Value, Array, Nullable, Delegate, List, Map, Set, Generic, Pointer,
 }
 
+// A stack-only type of the game's that the host builds around what crosses.
+internal enum Wrap
+{
+    None,
+    // `SerializedData`, crossing as its bytes.
+    Data,
+    // `ref BinarySpanReader`, crossing as a `BinaryReader` over the same bytes.
+    Reader,
+}
+
 // How one C# type crosses the boundary.
 internal sealed class Kind
 {
@@ -24,6 +34,7 @@ internal sealed class Kind
     public string Open;
     // A Span the game may write into.
     public bool WritableSpan;
+    public Wrap Wrap;
 
     public bool IsPrimitive => Shape is >= Shape.Bool and <= Shape.Char;
 
@@ -32,7 +43,7 @@ internal sealed class Kind
     public int Width => Shape switch { Shape.Value => 5, Shape.Nullable => 2, Shape.Void => 0, _ => 1 };
 
     /// <summary>The type code understood by the glue generator and by the host's marshaller.</summary>
-    public string Code => Open ?? Shape switch
+    public string Code => Wrap switch { Wrap.Data => "Q", Wrap.Reader => "W", _ => "" } + (Open ?? Shape switch
     {
         Shape.Void => "v",
         Shape.Bool => "z",
@@ -57,7 +68,7 @@ internal sealed class Kind
         Shape.Generic => "g{" + Clr.Name + "}",
         Shape.Pointer => "p{" + Names.CSharp(Clr) + "}",
         _ => "o{" + Names.CSharp(Clr) + "}",
-    };
+    });
 
     public bool Is64BitEnum
     {
@@ -79,7 +90,8 @@ internal sealed class Param
     public bool Optional;
     public bool NullDefault;
 
-    public string Code => (Out ? ">" : ByRef ? "&" : In ? "^" : "") + Kind.Code;
+    // A reader is `ref` in C# only: Rust passes and receives it by value.
+    public string Code => (Kind.Wrap == Wrap.Reader ? "&" : Out ? ">" : ByRef ? "&" : In ? "^" : "") + Kind.Code;
 
     /// <summary>As Code, but saying what a C# override has to declare.</summary>
     public string OverrideCode => Kind.Span && Kind.Shape == Shape.Array ? (Kind.WritableSpan ? "S" : "R") + Kind.Code : Code;

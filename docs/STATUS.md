@@ -1,10 +1,23 @@
 # Status
 
-Last updated: 2026-12-23. Game 1.22.7, Linux only.
+Last updated: 2026-12-31. Game 1.23.0-rc.1 (ADR 0066), Linux only.
+
+## The 1.23 port is not verified
+
+`main` carries the port, merged on request before its tests were run. The latest release, v0.1.4, is for 1.22.7.
+
+- Passed against 1.23.0-rc.1: formatting, lint and the unit tests (`just check` up to its last step).
+- Not finished: `just bindings` (every binding, override and example compiles). Not run: `just smoke`, the benchmarks, a client, and a build against 1.22.7 with the new generator and glue.
+- The rc.1 dedicated server package lacks the client's libraries, so it was generated with those of a 1.22.7 install beside it, chosen with `VINTAGE_STORY`. Nothing was tried with a 1.23 client.
+- The website has not been rebuilt for 1.23.
+
+Next: run `just check` and `just smoke` with `VINTAGE_STORY` on 1.23, then `just check` on 1.22.7.
+
+The sections below say what was verified on 1.22.7.
 
 ## Coverage
 
-Every public and protected member the generator counts is bound (40,352 of 40,352), generic methods and types included. Every virtual method can be overridden, and every class with a public or protected constructor can be derived from (the 20 others cannot be derived from C# either). Not counted: compiler-generated members, explicit interface implementations and members the game marks unusable. The generator writes its report to `coverage.md` in its output folder (`target/*/*/build/vsferris/*/out/`).
+On 1.23.0-rc.1, 44,411 of 44,423 public and protected members the generator counts are bound (on 1.22.7, all 40,352), generic methods and types included. Every virtual method can be overridden, and every class with a public or protected constructor can be derived from (the 20 others cannot be derived from C# either). Not counted: compiler-generated members, explicit interface implementations and members the game marks unusable. The generator writes its report to `coverage.md` in its output folder (`target/*/*/build/vsferris/*/out/`).
 
 Mods compile for `wasm32-wasip1`, so `std::fs`, `std::time`, `println!` and the environment work. A mod can also bind other mods' DLLs, run work on other cores, catch game failures, patch with Harmony (prefix, postfix, finalizer, transpiler) and use `rand`.
 
@@ -61,7 +74,7 @@ About half of the main API's items have a description, because the game document
 - The same server on the split API (ADR 0059): going to a definition lands in a file under 1 MB, which highlights in about a second, with hover and further jumps. Every example of the documentation compiles (`just bindings`).
 - In the same server: hovering a name inside `class(..)` or `implements(..)` lists its methods, a letter typed there completes the names, and a mod using the attributes shows no false errors (ADR 0063).
 - In the same server: typing `fn` in a `class(..)` or `implements(..)` block offers the base's methods, and all 399 offered for six bases compiled as written (ADR 0064). Hovering such a method's name shows the game's description.
-- Known fault: a mod that depends on `vsferris` but uses nothing of it (only empty modules, say) fails to build with C# errors about missing `export_vsf_*` names (0.1.2 and 0.1.4 both).
+- A mod that depends on `vsferris` but uses nothing of it builds, and says it does nothing (ADR 0065; tried once with `vsferris test` on 1.22.7). Up to 0.1.4 it fails to build.
 
 ## Not verified
 
@@ -69,6 +82,7 @@ About half of the main API's items have a description, because the game document
 - Bindings not exercised by the tests compile but have not run. Non-public members bind through `UnsafeAccessor`, which .NET resolves on first use.
 - Windows and macOS: the tool type-checks for both (`just cross`) and has never run on either.
 - Game 1.22.8: nothing has been built or tested against it.
+- Game 1.23: see the top of this file.
 
 What a person checks at the game, step by step: [client-test.md](client-test.md).
 

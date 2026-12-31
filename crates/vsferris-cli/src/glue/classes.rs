@@ -562,6 +562,7 @@ fn body(id: &str, method: &Override, parameters: &[Param], fallback: &str) -> St
     let mut defaults = String::new();
     let mut writes = String::new();
     let mut reads = String::new();
+    let mut guest = format!("Vsf.Guest.{}(instance, call.Slots);", method.export);
     // Slot 0 carries `this`, whether or not the method asks for it.
     let mut at = 1;
     if method.with_this {
@@ -579,6 +580,13 @@ fn body(id: &str, method: &Override, parameters: &[Param], fallback: &str) -> St
         };
         if parameter.passing == Passing::Out {
             let _ = writeln!(defaults, "        {local} = default;");
+        }
+        if parameter.code == Code::SpanReader {
+            let reader = format!("vsfReader{i}");
+            let lent = format!("{{ Vsf.PutObject({address}, {reader}); {guest} }}");
+            guest = types::with_binary_reader(&local, &reader, &lent);
+            at += types::width(&parameter.code);
+            continue;
         }
         let _ = writeln!(
             writes,
@@ -618,11 +626,11 @@ fn body(id: &str, method: &Override, parameters: &[Param], fallback: &str) -> St
     format!(
         "{{\n{defaults}        if (instance != 0)\n        {{\n            lock (Vsf.Gate)\n            {{\n                \
          var call = Vsf.Begin({slots});\n                try\n                {{\n{writes}                        \
-         Vsf.Guest.{}(instance, call.Slots);\n{reads}                        {returned}\n                }}\n                \
+         {guest}\n{reads}                        {returned}\n                }}\n                \
          catch (global::System.Exception e)\n                {{\n                    Vsf.Fail(call, \"{id}.{}\", e);\n                }}\n                \
          finally\n                {{\n                    Vsf.End(call);\n                }}\n            }}\n        }}\n        \
          {fallback}\n        }}",
-        method.export, method.member
+        method.member
     )
 }
 

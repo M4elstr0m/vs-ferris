@@ -6,6 +6,23 @@
 
 use super::spec::Code;
 
+const DATASTRUCTURES: &str = "global::Vintagestory.API.Datastructures";
+
+/// Runs `body` over a `BinaryReader` on the bytes of the `ref BinarySpanReader` named `span`.
+pub fn with_binary_reader(span: &str, reader: &str, body: &str) -> String {
+    format!(
+        "{DATASTRUCTURES}.BinarySpanReaderExtensions.ActAsBinaryReader(ref {span}, {reader} => {body});"
+    )
+}
+
+/// Makes `call`, which takes `ref {name}`, over the bytes left in the `BinaryReader` `source`.
+pub fn with_span_reader(source: &str, name_in_call: &str, call: &str) -> String {
+    format!(
+        "{DATASTRUCTURES}.BinarySpanReaderExtensions.UnsafeActAsBinarySpanReader({source}, \
+         (ref {DATASTRUCTURES}.BinarySpanReader {name_in_call}) => {call})"
+    )
+}
+
 /// How C# spells the type.
 pub fn name(code: &Code) -> String {
     match code {
@@ -27,6 +44,8 @@ pub fn name(code: &Code) -> String {
         .into(),
         Code::Text => "string".into(),
         Code::Array(element) => format!("{}[]", name(element)),
+        Code::Data => format!("{DATASTRUCTURES}.SerializedData"),
+        Code::SpanReader => format!("{DATASTRUCTURES}.BinarySpanReader"),
         Code::Span { writable, element } => format!(
             "System.{}Span<{}>",
             if *writable { "" } else { "ReadOnly" },
@@ -114,6 +133,13 @@ pub fn write(code: &Code, address: &str, value: &str) -> String {
         Code::Enum { .. } => format!("Vsf.Put({address}, unchecked((long)({value})));"),
         Code::Text => format!("Vsf.PutString({address}, {value});"),
         Code::Pointer(_) => format!("Vsf.Put({address}, {});", lower(code, value)),
+        Code::Data => write(
+            &Code::Array(Box::new(Code::Scalar('B'))),
+            address,
+            &format!("{value}.AsBinaryReader().RemainingBytes.ToArray()"),
+        ),
+        // Only an override receives one, and it lends the reader instead.
+        Code::SpanReader => String::new(),
         Code::Span { element, .. } => write(
             &Code::Array(element.clone()),
             address,
@@ -150,7 +176,16 @@ pub fn read(code: &Code, address: &str, ownership: Ownership) -> String {
     let taken = ownership == Ownership::Taken;
     match code {
         // Spans are only ever written, and copied back with `CopyTo`.
-        Code::Void | Code::Span { .. } => "default".into(),
+        Code::Void | Code::Span { .. } | Code::SpanReader => "default".into(),
+        Code::Data => format!(
+            "new {}({})",
+            name(code),
+            read(
+                &Code::Array(Box::new(Code::Scalar('B'))),
+                address,
+                ownership
+            )
+        ),
         Code::Scalar(scalar) => match scalar {
             'z' => format!("Vsf.Slot({address}) != 0"),
             'i' => format!("Vsf.SlotInt({address})"),
