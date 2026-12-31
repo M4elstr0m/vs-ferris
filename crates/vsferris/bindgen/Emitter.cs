@@ -742,8 +742,17 @@ internal sealed partial class Emitter
         }
         var spans = parameters.Any(p => p.Kind.Span);
         if (spans && !method.IsPublic) (result, reason) = (null, "non-public member taking a Span");
-        if (parameters.Any(p => p.Kind.Wrap != Wrap.None) && (!method.IsPublic || generics.Length > 0))
-            (result, reason) = (null, "non-public or generic member taking a stack-only type");
+        var wrapped = parameters.Any(p => p.Kind.Wrap != Wrap.None);
+        if (wrapped && !method.IsPublic) (result, reason) = (null, "non-public member taking a stack-only type");
+        // A generic method is called by reflection, which cannot be given a stack-only value.
+        if (generics.Length > 0 && (spans || wrapped))
+        {
+            if (extension) return;
+            if (siblings != null && siblings.Any(other => other != method && ServedByArrays(method, other)))
+                Count(method.DeclaringType, true);
+            else Skip(method, "generic member taking a stack-only type");
+            return;
+        }
         if (result == null)
         {
             if (!EmitDynamicMethod(type, method, body, namer, extension, siblings) && !extension) Skip(method, reason);
@@ -808,6 +817,19 @@ internal sealed partial class Emitter
         method.Name is "op_Implicit" or "op_Explicit"
             ? Naming.Conversion(method)
             : Naming.Method(method.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute)) ? type.Clr : method.DeclaringType, method.Name, family);
+
+    private static bool ServedByArrays(MethodInfo stackOnly, MethodInfo arrays)
+    {
+        static string Crossing(ParameterInfo parameter)
+        {
+            var type = parameter.ParameterType.IsByRef ? parameter.ParameterType.GetElementType() : parameter.ParameterType;
+            if (type.FullName == "Vintagestory.API.Datastructures.SerializedData") return typeof(byte[]).ToString();
+            return type.IsByRefLike && type.IsGenericType ? type.GetGenericArguments()[0] + "[]" : type.ToString();
+        }
+
+        return stackOnly.Name == arrays.Name && !arrays.GetParameters().Any(p => p.ParameterType.IsByRefLike)
+            && stackOnly.GetParameters().Select(Crossing).SequenceEqual(arrays.GetParameters().Select(Crossing));
+    }
 
     private static bool SameButSpans(MethodInfo spans, MethodInfo arrays)
     {

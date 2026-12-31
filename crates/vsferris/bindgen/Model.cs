@@ -256,7 +256,8 @@ internal sealed class Model
     public Kind Classify(Type type, TypeDef context, out string reason, int depth = 0)
     {
         reason = null;
-        if (type.IsByRef) type = type.GetElementType();
+        var byRef = type.IsByRef;
+        if (byRef) type = type.GetElementType();
         if (depth > 3) { reason = "type nests too deeply"; return null; }
 
         var primitive = Primitive(type);
@@ -266,7 +267,7 @@ internal sealed class Model
         // An address crosses as a number.
         if ((type.IsPointer && IsPublicType(type)) || type == typeof(IntPtr) || type == typeof(UIntPtr))
             return new Kind { Shape = Shape.Pointer, Clr = type };
-        if (type.IsByRefLike) return Span(type, context, ref reason, depth);
+        if (type.IsByRefLike) return Span(type, byRef, context, ref reason, depth);
         if (!IsPublicType(type)) { reason = "uses a type that is not public"; return null; }
         if (type.IsGenericParameter) return new Kind { Shape = Shape.Generic, Clr = type };
 
@@ -306,14 +307,14 @@ internal sealed class Model
         return Collection(type, context, depth) ?? Wrapper(type, context, depth) ?? Opaque(type, type, context);
     }
 
-    private Kind Span(Type type, TypeDef context, ref string reason, int depth)
+    private Kind Span(Type type, bool byRef, TypeDef context, ref string reason, int depth)
     {
         if (type.FullName == "Vintagestory.API.Datastructures.SerializedData")
         {
             var item = new Kind { Shape = Shape.U8, Clr = typeof(byte) };
             return new Kind { Shape = Shape.Array, Clr = typeof(byte[]), Items = new[] { item }, Wrap = Wrap.Data };
         }
-        if (type.FullName == "Vintagestory.API.Datastructures.BinarySpanReader")
+        if (byRef && type.FullName == "Vintagestory.API.Datastructures.BinarySpanReader")
         {
             var reader = Classify(typeof(BinaryReader), context, out reason, depth);
             if (reader != null) reader.Wrap = Wrap.Reader;
