@@ -2,7 +2,7 @@
 
 **Do players need anything?** No. They install the zip like any mod.
 
-**Which game version?** 1.23, from its release candidate 1.23.0-rc.1 until the stable version. The API is generated from the installed game, so it follows yours, but other versions are untested.
+**Which game version?** 1.23, from its release candidate 1.23.0-rc.1 until the stable version, and 1.22.7. The API is generated from the installed game, so a mod is built for the version you have and is not promised to load on another. 1.23 has been tried on a dedicated server only, not yet with a game client. Other versions are untested.
 
 **Windows and macOS?** Untested. Linux is what vs-ferris is developed and tested on.
 
